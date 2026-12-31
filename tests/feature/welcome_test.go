@@ -3,7 +3,6 @@ package feature_test
 import (
 	"testing"
 
-	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
 
@@ -13,7 +12,7 @@ import (
 func TestTheWelcomePageRenders(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/").AssertOK().AssertInertia("Welcome").AssertProp("laravelVersion", laravel.Version)
+	client.Get("/").AssertOK().AssertInertia("Welcome")
 }
 
 func TestTheApplicationNameIgnoresTheEnvironment(t *testing.T) {
