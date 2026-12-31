@@ -1,5 +1,6 @@
 The MIT License (MIT)
 
+Copyright (c) 2026 Maxime Lafontaine
 Copyright (c) Laravel Holdings Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
