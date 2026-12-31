@@ -32,6 +32,8 @@ read the Base UI version of the examples.
     toast.success('Item saved.');
     ```
 
+Notifications appear at the top right of the screen.
+
 ## Add a component
 
 1. Check that the component isn't already in `resources/js/components/ui/`.
