@@ -1,9 +1,9 @@
-# Conserve les modules et la compilation Go entre les redémarrages.
+# Keeps the Go modules and build cache between restarts.
 web_environment:
     - GOMODCACHE=/mnt/ddev-global-cache/go/mod
     - GOCACHE=/mnt/ddev-global-cache/go/build
 
-# Serveur Go, file d'attente et Vite, avec rechargement automatique.
+# Go server, queue worker and Vite, with automatic reload.
 web_extra_daemons:
     - name: laravel
       command: /mnt/ddev_config/laravel-dev.sh

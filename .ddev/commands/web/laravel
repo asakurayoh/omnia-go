@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+## Description: Run the Laravel CLI in the web container
+## Usage: laravel [command] [flags]
+## Example: "ddev laravel migrate"
+## ExecRaw: true
+
+cd /var/www/html && exec laravel "$@"

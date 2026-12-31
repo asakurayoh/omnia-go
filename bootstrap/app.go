@@ -30,7 +30,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			// En local, le routeur ddev termine le TLS.
+			// Locally, the DDEV router terminates TLS.
 			if cfg.App.Env == config.Local {
 				m.TrustedProxies = []string{"*"}
 			}

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+## Description: Run every check to pass before a commit: format, lint and tests of Go, types, format and lint of the frontend
+## Usage: check
+## Example: "ddev check"
+## ExecRaw: true
+
+# Changes no file. Prints one line per check, then the output of those that failed, and fails if any did.
+
+set -uo pipefail
+cd /var/www/html
+
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+# Stopping the command (Ctrl+C) stops the checks that run in the background too.
+trap 'trap - INT TERM; kill 0' INT TERM
+
+check() {
+    local name=$1 start=$SECONDS status=passed
+    shift
+    "$@" >"$logs/$name" 2>&1 </dev/null || {
+        status=FAILED
+        touch "$logs/$name.failed"
+    }
+    printf '%-10s %s (%ss)\n' "$name" "$status" "$((SECONDS - start))"
+}
+
+gofmt_check() {
+    local files
+    # Without this, a Git failure would leave the list empty and pass.
+    git ls-files >/dev/null || return 1
+    files=$(git ls-files -z --cached --others --exclude-standard -- '*.go' | xargs -0 -r ls -d 2>/dev/null | xargs -r gofmt -l 2>&1)
+    [[ -z "$files" ]] || { printf 'Run gofmt -w on:\n%s\n' "$files"; return 1; }
+}
+
+check gofmt gofmt_check &
+check vet go vet ./... &
+check test go test ./... &
+check types npm run types:check &
+check lint npm run check &
+wait
+
+failed=0
+for name in gofmt vet test types lint; do
+    [[ -e "$logs/$name.failed" ]] || continue
+    failed=1
+    printf '\n=== %s ===\n' "$name"
+    cat "$logs/$name"
+done
+
+[[ $failed -eq 0 ]] && printf '\nAll checks passed.\n'
+exit "$failed"

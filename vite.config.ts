@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-// Dans ddev, Vite est servi par le routeur HTTPS.
+// In DDEV, the HTTPS router serves Vite.
 const ddevUrl = process.env.DDEV_PRIMARY_URL;
 
 export default defineConfig(({ isSsrBuild }) => ({
@@ -16,7 +16,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['.ddev/**', '**/*.md', 'resources/views/**'],
+        ignorePatterns: ['.ddev/**', '.claude/**', 'skills-lock.json', '**/*.md', 'resources/views/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({
