@@ -6,6 +6,8 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 // In DDEV, the HTTPS router serves Vite.
 const ddevUrl = process.env.DDEV_PRIMARY_URL;
+// Another device can't reach the DDEV address: it needs its own (see docs/remote-access.md).
+const remoteUrl = process.env.REMOTE_URL && new URL(process.env.REMOTE_URL).origin;
 
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
@@ -35,9 +37,9 @@ export default defineConfig(({ isSsrBuild }) => ({
                   host: '0.0.0.0',
                   port: 5173,
                   strictPort: true,
-                  origin: `${ddevUrl}:5173`,
-                  cors: { origin: ddevUrl },
-                  allowedHosts: ['.ddev.site'],
+                  origin: `${remoteUrl || ddevUrl}:5173`,
+                  cors: { origin: remoteUrl ? [ddevUrl, remoteUrl] : ddevUrl },
+                  allowedHosts: remoteUrl ? ['.ddev.site', new URL(remoteUrl).hostname] : ['.ddev.site'],
               }
             : { host: 'localhost' }),
         watch: { ignored: ['**/storage/**'] },
