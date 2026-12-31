@@ -64,5 +64,9 @@ read the Base UI version of the examples.
 Edit its file in `resources/js/components/ui/`. Don't run `shadcn add` with `--overwrite` on a component that you
 changed: it replaces your version.
 
-The colors and the corner radius are CSS variables in `resources/css/app.css`. They are the neutral defaults of
-shadcn/ui, until Omnia has its own theme. Dark mode values are in the `prefers-color-scheme: dark` block of that file.
+The colors and the corner radius are CSS variables in `resources/css/app.css`:
+
+- The colors are the neutral defaults of shadcn/ui, until Omnia has its own theme. Dark mode values are in the
+  `prefers-color-scheme: dark` block.
+- `--radius` sets the rounded corners of every component. In your own code, use the classes `rounded-sm` to
+  `rounded-4xl`, which follow it, not `rounded` or a fixed value such as `rounded-[8px]`.
