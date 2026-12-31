@@ -33,6 +33,7 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
 ## Documentation
 
 - [Installation](docs/installation.md): install Omnia step by step, run a second copy and fix common problems
+- [Interface components](docs/ui-components.md): use, add and change the shadcn/ui components
 
 ## Contributing
 

@@ -1,0 +1,63 @@
+# Interface components
+
+How to use, add and change the interface components. They come from [shadcn/ui](https://ui.shadcn.com/docs/components),
+which copies their code into `resources/js/components/ui/`: the project owns it, and you can edit it.
+
+## Use a component
+
+Import it from `@/components/ui/`:
+
+```tsx
+import { Button } from '@/components/ui/button';
+
+export function SaveButton() {
+    return <Button type="submit">Save</Button>;
+}
+```
+
+The components are built on [Base UI](https://base-ui.com/react/overview/quick-start), not Radix: on the shadcn/ui site,
+read the Base UI version of the examples.
+
+## Show a notification
+
+1. Render `<Toaster />`, from `@/components/ui/sonner`, once in the page or its layout. No page renders it yet.
+2. Call `toast` from `sonner`:
+
+    ```tsx
+    import { toast } from 'sonner';
+
+    toast.success('Item saved.');
+    ```
+
+## Add a component
+
+1. Check that the component isn't already in `resources/js/components/ui/`.
+2. Copy it into the project, for example the table:
+
+    ```sh
+    ddev exec npx shadcn add table
+    ```
+
+3. If the component imports `next-themes`, remove the import and the `useTheme()` call, and set `theme="system"`: the
+   application follows the system's light or dark mode. Then remove the package:
+
+    ```sh
+    ddev npm uninstall next-themes
+    ```
+
+4. Format the new files, then run the checks:
+
+    ```sh
+    ddev npm run check:fix
+    ddev check
+    ```
+
+5. Review the changes with `git diff`.
+
+## Change a component
+
+Edit its file in `resources/js/components/ui/`. Don't run `shadcn add` with `--overwrite` on a component that you
+changed: it replaces your version.
+
+The colors and the corner radius are CSS variables in `resources/css/app.css`. They are the neutral defaults of
+shadcn/ui, until Omnia has its own theme. Dark mode values are in the `prefers-color-scheme: dark` block of that file.

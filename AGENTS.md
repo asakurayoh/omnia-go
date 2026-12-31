@@ -15,6 +15,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
 - `resources/js/pages/` — Inertia React page components.
+- `resources/js/components/ui/` — Interface components from shadcn/ui, copied into the project (see `docs/ui-components.md`).
+- `resources/js/lib/` — Shared frontend helpers (`cn` for class names).
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 - `docs/` — Project documentation for developers; update it with every feature.
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
