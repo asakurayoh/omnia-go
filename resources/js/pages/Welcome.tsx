@@ -2,7 +2,7 @@ import { Wordmark } from '../components/wordmark';
 
 export default function Welcome() {
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white p-6 text-center text-[#18181b] dark:bg-[#18181b] dark:text-[#fafafa]">
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-white p-6 text-center text-[#18181b] dark:bg-[#18181b] dark:text-[#fafafa]">
             <h1 className="w-full max-w-[150px] sm:max-w-[200px]">
                 <Wordmark className="h-auto w-full" />
             </h1>
