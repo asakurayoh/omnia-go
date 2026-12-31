@@ -43,8 +43,8 @@ Notifications appear at the top right of the screen.
     ddev exec npx shadcn add table
     ```
 
-3. If the component imports `next-themes`, remove the import and the `useTheme()` call, and set `theme="system"`: the
-   application follows the system's light or dark mode. Then remove the package:
+3. If the component imports `next-themes`, remove the import and the `useTheme()` call, and
+   use `useColorMode()`, from `@/lib/color-mode`, instead. Then remove the package:
 
     ```sh
     ddev npm uninstall next-themes
@@ -69,6 +69,7 @@ changed: it replaces your version.
 The colors and the corner radius are CSS variables in `resources/css/app.css`:
 
 - The colors are the neutral defaults of shadcn/ui, until Omnia has its own theme. Dark mode values are in the
-  `prefers-color-scheme: dark` block.
+  `.dark` block: a script in `resources/views/app.html` sets this class from the system's light or dark mode, or from the
+  mode chosen with `setColorMode()`, from `@/lib/color-mode`.
 - `--radius` sets the rounded corners of every component. In your own code, use the classes `rounded-sm` to
   `rounded-4xl`, which follow it, not `rounded` or a fixed value such as `rounded-[8px]`.
