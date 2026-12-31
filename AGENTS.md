@@ -19,13 +19,13 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `resources/js/lib/` — Shared frontend helpers (`cn` for class names, the color mode, `toast` for notifications).
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 - `docs/` — Project documentation for developers; update it with every feature.
-- `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
+- `.claude/agents/` — Project subagents (`implementer`, `pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings: a hook on `git commit` that reminds to run `ddev check` and both reviewers.
 - `.ddev/` — The DDEV development environment: Go and the Laravel CLI (`web-build/Dockerfile`), the application's processes (`config.go.yaml`, `laravel-dev.sh`), and the `check` and `laravel` commands (`commands/web/`).
 
 ## Commands
 
-Everything runs in DDEV; the host only needs Docker, DDEV and Git. Never run `go`, `npm`, `node` or `laravel` on the host. The skills write these commands bare: run them with `ddev exec <command>`, `ddev npm` or `ddev laravel` too.
+Everything runs in DDEV; the host only needs Docker, DDEV and Git. Never run `go`, `npm`, `node` or `laravel` on the host. The skills write these commands bare: run them with `ddev exec <command>`, `ddev npm` or `ddev laravel` too. One exception: the browser script of the `build-feature` skill, for mockups and visual checks, runs with the host's `python3` and Chromium.
 
 - Start the application (Go server, queue worker and Vite, with automatic reload): `ddev start`, then `ddev logs -f` for its output
 - Run every check that a commit must pass: `ddev check` (format, vet and tests of Go; types, format and lint of the frontend; it changes no file and prints the output of failed checks only)
@@ -61,6 +61,7 @@ Everything runs in DDEV; the host only needs Docker, DDEV and Git. Never run `go
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
 
+- `build-feature` — Building a feature from request to commit: mockups, approved plan, implementation by the `implementer` agent, validation (see `docs/building-features.md`).
 - `writing-laravel-go-apps` — Locating version-matched framework docs, application structure, resource handlers, action functions, and Go style.
 - `database-and-models` — Models, queries, relationships, forward-only migrations, schema builder, and factories.
 - `validation-and-input` — Typed request bodies (`r.Validate`), query structs (`r.Query`), `validation.For` rules, and custom rules.
