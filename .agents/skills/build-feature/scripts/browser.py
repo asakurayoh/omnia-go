@@ -24,8 +24,10 @@ TIMEOUT = 15
 
 FIND = """(label => {
     const visible = e => e.getClientRects().length > 0;
-    const found = [...document.querySelectorAll('a, button, input, label, summary, [role]')].filter(visible)
-        .find(e => e.ariaLabel === label || e.textContent.trim() === label);
+    const matches = [...document.querySelectorAll('a, button, input, label, summary, [role]')].filter(visible)
+        .filter(e => e.ariaLabel === label || e.textContent.trim() === label);
+    // The innermost: a menu whose only text is the name of its link matches too.
+    const found = matches.find(e => !matches.some(other => other !== e && e.contains(other)));
     if (!found) return null;
     found.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const box = found.getBoundingClientRect();
