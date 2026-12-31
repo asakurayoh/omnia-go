@@ -23,6 +23,8 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Configure: configure,
+
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -56,6 +58,12 @@ func Options() laravel.Options {
 
 		Services: laravel.BuildServices(services.New),
 	}
+}
+
+func configure(cfg *config.Config, _ *config.Env) {
+	cfg.App.Name = "Omnia"
+	// Laravel copies the name here before it calls configure.
+	cfg.Mail.FromName = cfg.App.Name
 }
 
 func share(r *web.Request) (inertia.Props, error) {
