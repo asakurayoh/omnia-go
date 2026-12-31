@@ -16,7 +16,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `database/` — Migrations, seeders, and factories.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
-- `docs/` — Project documentation for developers (create it with the first page); update it with every feature.
+- `docs/` — Project documentation for developers; update it with every feature.
 - `.claude/agents/` — Project subagents (`pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings: a hook on `git commit` that reminds to run `ddev check` and both reviewers.
 - `.ddev/` — The DDEV development environment: Go and the Laravel CLI (`web-build/Dockerfile`), the application's processes (`config.go.yaml`, `laravel-dev.sh`), and the `check` and `laravel` commands (`commands/web/`).
