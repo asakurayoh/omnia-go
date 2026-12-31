@@ -1,6 +1,13 @@
-# Omnia
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="art/omnia-dark.svg">
+    <img src="art/omnia-light.svg" width="150" alt="Omnia">
+  </picture>
+  <br>
+  Manage your collection of everything.
+</p>
 
-Manage your collection of everything.
+---
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
 beginning, and only has a welcome page.
