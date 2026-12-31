@@ -70,6 +70,6 @@ The colors and the corner radius are CSS variables in `resources/css/app.css`:
 
 - The colors are the neutral defaults of shadcn/ui, until Omnia has its own theme. Dark mode values are in the
   `.dark` block: a script in `resources/views/app.html` sets this class from the system's light or dark mode, or from the
-  mode chosen with `setColorMode()`, from `@/lib/color-mode`.
+  mode chosen in the [devtools](devtools.md).
 - `--radius` sets the rounded corners of every component. In your own code, use the classes `rounded-sm` to
   `rounded-4xl`, which follow it, not `rounded` or a fixed value such as `rounded-[8px]`.

@@ -68,7 +68,8 @@ func configure(cfg *config.Config, _ *config.Env) {
 
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
+		"name":     config.From(r).App.Name,
+		"devtools": config.From(r).App.Env == config.Local,
+		"status":   r.Session().Get("status"),
 	}, nil
 }

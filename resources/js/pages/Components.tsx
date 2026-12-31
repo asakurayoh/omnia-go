@@ -1,4 +1,4 @@
-import { CopyIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Share2Icon, Trash2Icon } from 'lucide-react';
+import { CopyIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Share2Icon, StarIcon, Trash2Icon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { toast } from 'sonner';
 
@@ -23,7 +23,17 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Popover,
+    PopoverContent,
+    PopoverDescription,
+    PopoverHeader,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { Toaster } from '@/components/ui/sonner';
+import { Toggle } from '@/components/ui/toggle';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     const id = useId();
@@ -176,6 +186,31 @@ export default function Components() {
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
+                </Section>
+
+                <Section title="Popover">
+                    <Popover>
+                        <PopoverTrigger render={<Button variant="outline" className="self-start" />}>
+                            Open popover
+                        </PopoverTrigger>
+                        <PopoverContent align="start">
+                            <PopoverHeader>
+                                <PopoverTitle>Vinyl records</PopoverTitle>
+                                <PopoverDescription>42 items, the last one added this week.</PopoverDescription>
+                            </PopoverHeader>
+                        </PopoverContent>
+                    </Popover>
+                </Section>
+
+                <Section title="Toggle and Toggle group">
+                    <Toggle variant="outline" className="self-start">
+                        <StarIcon data-icon="inline-start" />
+                        Favorite
+                    </Toggle>
+                    <ToggleGroup aria-label="View" variant="outline" spacing={0} defaultValue={['grid']}>
+                        <ToggleGroupItem value="grid">Grid</ToggleGroupItem>
+                        <ToggleGroupItem value="list">List</ToggleGroupItem>
+                    </ToggleGroup>
                 </Section>
 
                 <Section title="Notification">
