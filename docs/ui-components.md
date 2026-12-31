@@ -3,6 +3,9 @@
 How to use, add and change the interface components. They come from [shadcn/ui](https://ui.shadcn.com/docs/components),
 which copies their code into `resources/js/components/ui/`: the project owns it, and you can edit it.
 
+To see every component, open `/_components` (<https://omnia-go.ddev.site/_components>). This page only exists when
+`APP_ENV=local`.
+
 ## Use a component
 
 Import it from `@/components/ui/`:
@@ -20,7 +23,7 @@ read the Base UI version of the examples.
 
 ## Show a notification
 
-1. Render `<Toaster />`, from `@/components/ui/sonner`, once in the page or its layout. No page renders it yet.
+1. Render `<Toaster />`, from `@/components/ui/sonner`, once in the page or its layout.
 2. Call `toast` from `sonner`:
 
     ```tsx
@@ -45,14 +48,16 @@ read the Base UI version of the examples.
     ddev npm uninstall next-themes
     ```
 
-4. Format the new files, then run the checks:
+4. Add an example of the component to `resources/js/pages/Components.tsx`.
+
+5. Format the new files, then run the checks:
 
     ```sh
     ddev npm run check:fix
     ddev check
     ```
 
-5. Review the changes with `git diff`.
+6. Review the changes with `git diff`.
 
 ## Change a component
 
