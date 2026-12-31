@@ -9,6 +9,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
         <Sonner
             theme={colorMode}
             position="top-right"
+            richColors
+            expand
+            visibleToasts={4}
+            gap={8}
             className="toaster group"
             icons={{
                 success: <CircleCheckIcon className="size-4" />,

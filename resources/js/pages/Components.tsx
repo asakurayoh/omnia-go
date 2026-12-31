@@ -1,6 +1,5 @@
 import { CopyIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Share2Icon, StarIcon, Trash2Icon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
-import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,6 +33,7 @@ import {
 import { Toaster } from '@/components/ui/sonner';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { toast } from '@/lib/toast';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     const id = useId();
@@ -224,7 +224,14 @@ export default function Components() {
                         <Button variant="outline" onClick={() => toast.warning('Your storage is almost full.')}>
                             Warning
                         </Button>
-                        <Button variant="outline" onClick={() => toast.error('The item could not be saved.')}>
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                toast.error('The item could not be saved.', {
+                                    description: 'Check your connection, then try again.',
+                                })
+                            }
+                        >
                             Error
                         </Button>
                     </div>

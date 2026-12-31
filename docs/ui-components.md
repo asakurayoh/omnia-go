@@ -24,15 +24,17 @@ read the Base UI version of the examples.
 ## Show a notification
 
 1. Render `<Toaster />`, from `@/components/ui/sonner`, once in the page or its layout.
-2. Call `toast` from `sonner`:
+2. Call `toast` from `@/lib/toast`, not from `sonner`:
 
     ```tsx
-    import { toast } from 'sonner';
+    import { toast } from '@/lib/toast';
 
     toast.success('Item saved.');
+    toast.error('The item could not be saved.', { description: 'Check your connection, then try again.' });
     ```
 
-Notifications appear at the top right of the screen.
+Notifications appear at the top right of the screen, four at most, in a color that depends on their type. Errors
+stay until the user closes them, and loading notifications until the work ends. The others disappear after four seconds.
 
 ## Add a component
 
