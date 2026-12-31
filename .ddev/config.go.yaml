@@ -1,0 +1,20 @@
+# Conserve les modules et la compilation Go entre les redémarrages.
+web_environment:
+    - GOMODCACHE=/mnt/ddev-global-cache/go/mod
+    - GOCACHE=/mnt/ddev-global-cache/go/build
+
+# Serveur Go, file d'attente et Vite, avec rechargement automatique.
+web_extra_daemons:
+    - name: laravel
+      command: /mnt/ddev_config/laravel-dev.sh
+      directory: /var/www/html
+
+web_extra_exposed_ports:
+    - name: laravel
+      container_port: 8000
+      http_port: 80
+      https_port: 443
+    - name: vite
+      container_port: 5173
+      http_port: 5172
+      https_port: 5173
