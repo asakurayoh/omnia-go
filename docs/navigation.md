@@ -18,6 +18,9 @@ only. It is long enough to try [the bar of small screens](#the-bar-of-small-scre
 | From the `md` breakpoint | A column fixed at the left: the logo, the links, then the account menu |
 | Smaller | A bar at the top: the logo, the **Menu** button and the **Your account** button, which each open a panel from the right |
 
+The account menu of the column has the gray of the column, in light and dark mode. Other menus keep the background of
+`DropdownMenuContent`.
+
 The page itself scrolls, not the content area, because the bar of small screens follows the scroll of the window. The
 rounded background of the content is a separate element, fixed behind it, so that its corners stay on screen.
 
