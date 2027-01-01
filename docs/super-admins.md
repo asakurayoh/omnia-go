@@ -1,6 +1,7 @@
 # Create a super admin
 
 How to give someone the super admin role, then sign in to the admin, at `/admin`. Only super admins have access to it.
+They also have access to every [space](spaces.md#who-can-enter-a-space).
 
 ## Before you start
 
@@ -35,8 +36,8 @@ If the email isn't valid, the command says so, changes nothing and exits with st
 The command never asks for a password: accounts have none. Each email has a single account, and capital letters don't
 count: `Marie@Example.com` and `marie@example.com` are the same account.
 
-No command or page removes the role. If you remove it in the database, the person loses access to the admin at their next
-request.
+No command or page removes the role. If you remove it in the database, the person loses access to the admin, and to the
+spaces that they don't own, at their next request.
 
 ## Sign in to the admin
 

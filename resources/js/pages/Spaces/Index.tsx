@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGridIcon, PlusIcon } from 'lucide-react';
+import { ExternalLinkIcon, LayoutGridIcon, PlusIcon } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
+import { cn } from '@/lib/utils';
 import type { Place } from '@/types/place';
 
 const accessLabels = { internal: 'Internal' };
@@ -11,6 +12,7 @@ interface Space {
     name: string;
     access: keyof typeof accessLabels;
     address: string;
+    path: string;
     owner: string;
 }
 
@@ -47,15 +49,26 @@ export default function Index({ place, spaces }: Props) {
             ) : (
                 <ul className="divide-y rounded-xl bg-card ring-1 ring-foreground/10">
                     {spaces.map((space) => (
-                        <li key={space.address} className="flex min-w-0 flex-col gap-1 p-4">
-                            <div className="flex items-center gap-2">
-                                <span className="min-w-0 font-medium wrap-anywhere">{space.name}</span>
-                                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                                    {accessLabels[space.access]}
-                                </span>
+                        <li key={space.address} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="min-w-0 font-medium wrap-anywhere">{space.name}</span>
+                                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                                        {accessLabels[space.access]}
+                                    </span>
+                                </div>
+                                <span className="truncate text-sm">{space.address.replace(/^https?:\/\//, '')}</span>
+                                <span className="truncate text-sm text-muted-foreground">Owner: {space.owner}</span>
                             </div>
-                            <span className="truncate text-sm">{space.address.replace(/^https?:\/\//, '')}</span>
-                            <span className="truncate text-sm text-muted-foreground">Owner: {space.owner}</span>
+                            <a
+                                href={space.path}
+                                target="_blank"
+                                aria-label={`Open ${space.name}`}
+                                className={cn(buttonVariants({ variant: 'outline' }), 'self-start sm:self-auto')}
+                            >
+                                Open
+                                <ExternalLinkIcon data-icon="inline-end" />
+                            </a>
                         </li>
                     ))}
                 </ul>

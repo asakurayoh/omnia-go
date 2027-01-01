@@ -67,6 +67,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	signincodes.Forget(r)
+	// The session may have belonged to another account.
+	inertia.ClearHistory(r)
 
 	return places.RedirectIntended(r)
 }

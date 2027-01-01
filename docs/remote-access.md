@@ -30,7 +30,8 @@ code still appear live.
     ```
 
     `REMOTE_URL` makes the pages load their scripts and styles from that address, rather than from the DDEV one. It also
-    opens [the admin](super-admins.md#sign-in-to-the-admin) there, when `APP_ENV=local`.
+    opens [the admin](super-admins.md#sign-in-to-the-admin) and the [internal spaces](spaces.md) there, when
+    `APP_ENV=local`. Links in emails still lead to `APP_URL`.
 
 2. Apply it:
 

@@ -9,11 +9,14 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mail"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	"app/actions"
 	"app/database/factories"
+	"app/mails"
 	"app/models"
 	"app/tests"
 )
@@ -72,8 +75,8 @@ func TestSpacesAreListedByName(t *testing.T) {
 	createSpace(client, "Camera Museum", "cameras", "sam@example.com").AssertValid()
 
 	client.Get("/admin").AssertProp("spaces", []map[string]string{
-		{"name": "Camera Museum", "access": "internal", "address": "http://example.com/spaces/cameras", "owner": "sam@example.com"},
-		{"name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "owner": "marie@example.com"},
+		{"name": "Camera Museum", "access": "internal", "address": "http://example.com/spaces/cameras", "path": "/spaces/cameras", "owner": "sam@example.com"},
+		{"name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "path": "/spaces/vinyl", "owner": "marie@example.com"},
 	})
 }
 
@@ -95,6 +98,62 @@ func TestCreatingASpaceCreatesTheAccountOfItsOwner(t *testing.T) {
 		"access":    "internal",
 		"owner_id":  owner.ID,
 	})
+}
+
+func TestOwnersGetTheAddressOfTheirNewSpace(t *testing.T) {
+	client := superAdmin(t)
+	emails := mailtest.New(client)
+
+	createSpace(client, "<b>Vinyl</b>\r\nBcc: sam@example.com", "vinyl", " Marie@Example.com ").AssertValid()
+	createSpace(client, "Stamp Society", "stamps", "marie@example.com").AssertValid()
+
+	emails.AssertQueuedTimes[mails.SpaceCreated](2)
+	emails.AssertQueued(func(_ mails.SpaceCreated, email mail.QueuedEmail) bool {
+		return email.HasTo("marie@example.com") &&
+			len(email.To)+len(email.CC)+len(email.BCC) == 1 &&
+			email.Subject == "Your space is ready" &&
+			strings.Contains(email.HTML, `href="http://example.com/spaces/vinyl"`) &&
+			strings.Contains(email.Text, "Open your space: http://example.com/spaces/vinyl") &&
+			strings.Contains(email.Text, "marie@example.com: we'll send you a code") &&
+			strings.Contains(email.HTML, "&lt;b&gt;Vinyl&lt;/b&gt;") &&
+			!strings.Contains(email.HTML, "<b>Vinyl")
+	})
+}
+
+func TestTheOwnerGetsNoEmailWhenTheCreationFails(t *testing.T) {
+	client := superAdmin(t)
+	emails := mailtest.New(client)
+	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
+
+	createSpace(client, "Other Club", "vinyl", "sam@example.com").AssertInvalid("short_name")
+	if err := actions.CreateSpace(client.Context(), "Other Club", "vinyl", "sam@example.com"); err == nil {
+		t.Error("the short name was taken twice")
+	}
+	if err := actions.CreateSpace(client.Context(), strings.Repeat("a", 256), "cameras", "sam@example.com"); err == nil {
+		t.Error("the long name was accepted")
+	}
+	err := db.Transaction(client.Context(), func(ctx context.Context) error {
+		if err := actions.CreateSpace(ctx, "Camera Museum", "cameras", "sam@example.com"); err != nil {
+			return err
+		}
+
+		return errors.New("the creation is undone")
+	})
+	if err == nil {
+		t.Error("the transaction was committed")
+	}
+
+	emails.AssertQueuedTimes[mails.SpaceCreated](1)
+}
+
+func TestAnEmailThatCannotBeSentLeavesTheSpace(t *testing.T) {
+	client := superAdmin(t)
+	mailtest.New(client)
+
+	// The form accepts this valid address, but the mailer refuses it.
+	createSpace(client, "Vinyl Club", "vinyl", `"marie"@example.com`).AssertRedirect("/admin").AssertValid()
+
+	client.AssertDatabaseHas("spaces", db.Values{"tenant_id": "vinyl"})
 }
 
 func TestExistingAccountsOwnSpacesAsTheyAre(t *testing.T) {

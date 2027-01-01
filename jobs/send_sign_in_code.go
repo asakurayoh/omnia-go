@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/queue"
 
 	"app/actions"
@@ -22,9 +23,12 @@ func (SendSignInCode) JobOptions() queue.Options {
 }
 
 func (j SendSignInCode) Handle(ctx context.Context) error {
-	place, err := places.Find(j.PlaceID)
+	place, err := places.Find(ctx, j.PlaceID)
+	if db.IsNotFound(err) {
+		return queue.Delete()
+	}
 	if err != nil {
-		return queue.Fail(err)
+		return err
 	}
 
 	return actions.SendSignInCode(ctx, place, j.Email)

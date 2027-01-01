@@ -5,7 +5,11 @@ package places
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
+	tenancy "github.com/orhan17/laravel-tenancy-go"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/models"
@@ -13,7 +17,8 @@ import (
 
 // Place is a part of the application with its own sign-in page.
 type Place struct {
-	// ID identifies the place in the session, in jobs and in the database.
+	// ID identifies the place in the session, in jobs and in the database. It is
+	// never reused: a later place can't inherit the codes or the session of this one.
 	ID string `json:"-"`
 	// Name appears on the sign-in page and in the email.
 	Name string `json:"name"`
@@ -22,25 +27,57 @@ type Place struct {
 	// Path is the address of the home page, and the prefix of the others.
 	Path string `json:"path"`
 
-	// Allows reports whether the user has access to the place.
-	Allows func(user *models.User) bool `json:"-"`
+	// RoleOf returns the role that opens the place to the user, or models.NoRole.
+	RoleOf func(user *models.User) models.Role `json:"-"`
+	// Space is the space that the place is, or nil for the admin.
+	Space *models.Space `json:"-"`
 }
+
+const spaceIDPrefix = "space:"
 
 var Admin = Place{
 	ID:     "admin",
 	Name:   "Admin",
 	Label:  "Spaces",
 	Path:   "/admin",
-	Allows: func(user *models.User) bool { return user.SuperAdmin },
+	RoleOf: (*models.User).AdminRole,
 }
 
-// Find returns the place with this ID.
-func Find(id string) (Place, error) {
+func ofSpace(space *models.Space) Place {
+	return Place{
+		ID:     spaceIDPrefix + strconv.FormatInt(space.ID, 10),
+		Name:   space.Name,
+		Label:  space.Name,
+		Path:   space.Path(),
+		RoleOf: space.RoleOf,
+		Space:  space,
+	}
+}
+
+// Find returns the place with this ID. When its space no longer exists, the
+// error is a db.NotFoundError.
+func Find(ctx context.Context, id string) (Place, error) {
 	if id == Admin.ID {
 		return Admin, nil
 	}
 
-	return Place{}, fmt.Errorf("places: no place has the ID %q", id)
+	number, isSpace := strings.CutPrefix(id, spaceIDPrefix)
+	spaceID, err := strconv.ParseInt(number, 10, 64)
+	if !isSpace || err != nil {
+		return Place{}, fmt.Errorf("places: %q can't be the ID of a place", id)
+	}
+
+	space, err := model.Find[models.Space](ctx, spaceID)
+	if err != nil {
+		return Place{}, err
+	}
+
+	return ofSpace(&space), nil
+}
+
+// Allows reports whether the user has access to the place.
+func (p Place) Allows(user *models.User) bool {
+	return p.RoleOf(user) != models.NoRole
 }
 
 func (p Place) SignInPath() string {
@@ -63,6 +100,23 @@ func (p Place) Enter() web.Middleware {
 	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 		return next(r.WithContext(context.WithValue(r.Context(), contextKey{}, p)))
 	})
+}
+
+// EnterInternalSpace is a middleware that enters the space of the current tenant,
+// or answers 404 when the space isn't internal. Put it after tenancy.ByPath,
+// which finds a tenant whatever the access of its space.
+type EnterInternalSpace struct{}
+
+func (EnterInternalSpace) Handle(r *web.Request, next web.Next) *web.Response {
+	space, err := model.Query[models.Space]().
+		WhereEq("tenant_id", tenancy.Current(r).ID).
+		WhereEq("access", models.InternalSpace).
+		First(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return ofSpace(&space).Enter().Handle(r, next)
 }
 
 // Current returns the place of the request. It panics on a route outside of any place.

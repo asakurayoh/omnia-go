@@ -22,6 +22,24 @@ type User struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
+// Role is what gives a user access to a part of the application, as people read it.
+type Role string
+
+const (
+	NoRole         Role = ""
+	OwnerRole      Role = "Owner"
+	SuperAdminRole Role = "Super admin"
+)
+
+// AdminRole returns the role of the user in the admin.
+func (u *User) AdminRole() Role {
+	if u.SuperAdmin {
+		return SuperAdminRole
+	}
+
+	return NoRole
+}
+
 var _ auth.Authenticatable = User{}
 
 func (u User) AuthIdentifier() string {

@@ -1,7 +1,6 @@
 package feature_test
 
 import (
-	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -17,7 +16,6 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/webtest"
 
-	"app/actions"
 	"app/database/factories"
 	"app/jobs"
 	"app/mails"
@@ -33,11 +31,19 @@ const (
 )
 
 func askForCode(client *laraveltest.Client, email string) *webtest.Response {
-	return client.From("/admin/sign-in").Post("/admin/sign-in", url.Values{"email": {email}})
+	return askForCodeAt(client, "/admin", email)
+}
+
+func askForCodeAt(client *laraveltest.Client, place, email string) *webtest.Response {
+	return client.From(place+"/sign-in").Post(place+"/sign-in", url.Values{"email": {email}})
 }
 
 func enterCode(client *laraveltest.Client, code string) *webtest.Response {
-	return client.From("/admin/sign-in/code").Post("/admin/sign-in/code", url.Values{"code": {code}})
+	return enterCodeAt(client, "/admin", code)
+}
+
+func enterCodeAt(client *laraveltest.Client, place, code string) *webtest.Response {
+	return client.From(place+"/sign-in/code").Post(place+"/sign-in/code", url.Values{"code": {code}})
 }
 
 func lastCode(t *testing.T, emails *mailtest.Fake) string {
@@ -249,20 +255,6 @@ func TestACodeWorksOnlyForItsEmail(t *testing.T) {
 	askForCode(client, second.Email)
 
 	enterCode(client, code).AssertInvalidMessage("code", codeRefused).AssertGuest()
-}
-
-func TestACodeWorksOnlyForItsPlace(t *testing.T) {
-	client := tests.New(t)
-	emails := mailtest.New(client)
-	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	askForCode(client, admin.Email)
-
-	elsewhere := places.Admin
-	elsewhere.ID = "elsewhere"
-	if _, err := actions.RedeemSignInCode(client.Context(), elsewhere, admin.Email, lastCode(t, emails)); !errors.Is(err, actions.ErrSignInCodeRefused) {
-		t.Errorf("redeeming the code elsewhere returned %v, want %v", err, actions.ErrSignInCodeRefused)
-	}
-	enterCode(client, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
 }
 
 func TestLosingTheRoleBeforeEnteringTheCodeRefusesIt(t *testing.T) {

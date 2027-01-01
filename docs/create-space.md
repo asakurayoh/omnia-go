@@ -1,7 +1,7 @@
 # Create a space
 
-How a super admin creates a space in the admin, for someone who will own it. To learn what a space is, see
-[How spaces work](spaces.md).
+How a super admin creates a space in the admin, for someone who will own it, then opens it. To learn what a space is,
+see [How spaces work](spaces.md).
 
 ## Before you start
 
@@ -20,9 +20,18 @@ ddev laravel migrate
    can't be changed later. Capital letters become lowercase.
 4. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays as
    it is.
-5. Select **Create**. The list of spaces shows the new one.
+5. Select **Create and send the link**. The list of spaces shows the new one.
 
-The owner receives no email, and nobody can enter the space yet.
+The owner receives an email with the address of the space. It only leads there: to sign in, they enter the same email,
+then the code that they receive. Locally, [read these emails in Mailpit](installation.md#read-local-emails).
+
+If the owner receives nothing, send them the address shown in the list: it is all they need. The space exists even when
+its email can't be sent.
+
+## Open a space
+
+In the list of spaces, select **Open**. The space opens in a new tab, without a new code: a super admin has access to
+every space.
 
 ## If the short name is refused
 

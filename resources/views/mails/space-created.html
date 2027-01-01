@@ -1,0 +1,10 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Your space is ready</h1>
+<p>You are the owner of <strong style="overflow-wrap: anywhere;">{{.Space}}</strong>, a new space in {{config.App.Name}}.</p>
+
+{{template "mail::button" (dict "Label" "Open your space" "URL" .Address)}}
+
+<p>To sign in, enter this same email, {{.Owner}}: we'll send you a code. No password needed.</p>
+{{end}}

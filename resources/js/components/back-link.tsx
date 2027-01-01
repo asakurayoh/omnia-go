@@ -11,11 +11,11 @@ export function BackLink({ href, children }: { href: string; children: string })
             href={href}
             className={cn(
                 buttonVariants({ variant: 'link' }),
-                'px-0 text-muted-foreground has-data-[icon=inline-start]:pl-0',
+                'max-w-full px-0 text-muted-foreground has-data-[icon=inline-start]:pl-0',
             )}
         >
             <ArrowLeftIcon data-icon="inline-start" />
-            {children}
+            <span className="truncate">{children}</span>
         </Link>
     );
 }

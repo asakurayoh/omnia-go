@@ -12,9 +12,11 @@ import (
 func Show(r *web.Request) *web.Response {
 	head.Merge(r, head.Head{Title: "Profile"})
 
+	place, user := places.Current(r), models.CurrentUser(r)
+
 	return inertia.Render("Profiles/Show", inertia.Props{
-		"place": places.Current(r),
-		"email": models.CurrentUser(r).Email,
-		"role":  "Super admin",
+		"place": place,
+		"email": user.Email,
+		"role":  place.RoleOf(user),
 	})
 }

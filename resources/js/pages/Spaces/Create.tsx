@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceLayout } from '@/layouts/place-layout';
+import { cn } from '@/lib/utils';
 import type { Place } from '@/types/place';
 
 interface Props {
@@ -40,7 +41,13 @@ export default function Create({ place, addressPrefix }: Props) {
                                 value={shortName}
                                 onChange={(event) => setShortName(event.target.value)}
                             />
-                            <Field name="owner_email" label="Owner's email" type="email" error={errors.owner_email} />
+                            <Field
+                                name="owner_email"
+                                label="Owner's email"
+                                type="email"
+                                help="They'll get a link to sign in to their space."
+                                error={errors.owner_email}
+                            />
                             <div className="rounded-lg bg-muted p-3 text-sm">
                                 <p className="text-muted-foreground">Address of the space</p>
                                 <p className="font-medium break-all">
@@ -50,8 +57,8 @@ export default function Create({ place, addressPrefix }: Props) {
                             </div>
                             <p className="text-sm text-muted-foreground">The short name can&apos;t be changed later.</p>
                             <div className="flex gap-2">
-                                <SubmitButton processing={processing}>Create</SubmitButton>
-                                <Link href={place.path} className={buttonVariants({ variant: 'outline' })}>
+                                <SubmitButton processing={processing}>Create and send the link</SubmitButton>
+                                <Link href={place.path} className={cn(buttonVariants({ variant: 'outline' }))}>
                                     Cancel
                                 </Link>
                             </div>

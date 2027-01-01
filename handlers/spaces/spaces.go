@@ -3,7 +3,6 @@ package spaces
 import (
 	"errors"
 
-	"go.laravel.com/config"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -41,7 +40,9 @@ type listedSpace struct {
 	Name    string             `json:"name"`
 	Access  models.SpaceAccess `json:"access"`
 	Address string             `json:"address"`
-	Owner   string             `json:"owner"`
+	// Path leads to the space on the current host, which isn't always the one of Address.
+	Path  string `json:"path"`
+	Owner string `json:"owner"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -57,12 +58,26 @@ func Index(r *web.Request) *web.Response {
 		listed[i] = listedSpace{
 			Name:    space.Name,
 			Access:  space.Access,
-			Address: config.From(r).App.URL + space.Path(),
+			Address: space.Address(r),
+			Path:    space.Path(),
 			Owner:   space.Owner.Email,
 		}
 	}
 
 	return inertia.Render("Spaces/Index", inertia.Props{"place": places.Current(r), "spaces": listed})
+}
+
+// Show is the home page of the current space.
+func Show(r *web.Request) *web.Response {
+	place, user := places.Current(r), models.CurrentUser(r)
+	head.Merge(r, head.Head{Title: place.Name})
+
+	return inertia.Render("Spaces/Show", inertia.Props{
+		"place":   place,
+		"address": place.Space.Address(r),
+		"email":   user.Email,
+		"role":    place.RoleOf(user),
+	})
 }
 
 func Create(r *web.Request) *web.Response {
@@ -71,7 +86,7 @@ func Create(r *web.Request) *web.Response {
 	return inertia.Render("Spaces/Create", inertia.Props{
 		"place": places.Current(r),
 		// The address of a space, without its short name.
-		"addressPrefix": config.From(r).App.URL + models.Space{}.Path(),
+		"addressPrefix": models.Space{}.Address(r),
 	})
 }
 

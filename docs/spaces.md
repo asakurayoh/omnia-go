@@ -1,9 +1,8 @@
 # How spaces work
 
 A space is a tenant of Omnia: a part of the application that belongs to one account, its owner. This page explains, for
-developers, how spaces are stored and what keeps their data apart. To create one, see [Create a space](create-space.md).
-
-A space can be created and listed, but not entered yet: its address answers with a 404 error.
+developers, who can enter a space, how spaces are stored and what keeps their data apart. To create one, see
+[Create a space](create-space.md).
 
 ## What a space holds
 
@@ -18,6 +17,24 @@ None of them can be changed.
 
 A short name has 1 to 63 lowercase letters, digits and single hyphens, without a hyphen at either end. It is unique, and
 `models.ReservedNames`, in `models/space.go`, lists the names that the application keeps for itself.
+
+## Who can enter a space
+
+Its owner and the [super admins](super-admins.md), after [signing in](sign-in.md). The application checks it on every
+request. Everyone else gets the sign-in page of the space, which never says that they lack access.
+
+An internal space answers on the host of `APP_URL` and, when `APP_ENV=local`, on the one of `REMOTE_URL`. An unknown
+short name gives a 404 error, and so does a space whose access isn't `internal`.
+
+In `routes/web.go`, these middleware run before every page under `/spaces/<short name>`, in this order:
+
+1. `places.MainDomain` refuses the other hosts.
+2. `tenancy.ByPath`, from the package, finds the tenant by its short name and makes it the current one. It doesn't look
+   at the access of the space.
+3. `places.EnterInternalSpace` loads the space, refuses those that aren't internal, and makes the space the current
+   [place](sign-in.md#places).
+
+`Space.Address`, in `models/space.go`, builds the full address of a space for the pages and the emails.
 
 ## One database for every space
 
@@ -35,7 +52,8 @@ Foreign keys tie a space to its tenant and to its owner. Deleting the tenant del
 delete an account that owns a space.
 
 `actions.CreateSpace` creates the tenant, the account of the owner when the email has none, and the space in one
-transaction: either all of them are created, or none.
+transaction: either all of them are created, or none. The email to the owner is queued after the transaction: a failed
+creation sends nothing, and a failed email doesn't undo the space.
 
 ## What keeps the data of spaces apart
 
@@ -49,8 +67,9 @@ table that does needs:
 
 The [package's documentation](https://github.com/orhan17/laravel-tenancy-go#schemas-and-single-database-tenancy) shows how.
 
-The package doesn't check who can access a space: that is up to the application. The admin, where spaces are listed and
-created, is open to [super admins](super-admins.md) only.
+The package doesn't check [who can enter a space](#who-can-enter-a-space): that is up to the application. Don't use its
+`ScopeSessions` middleware, which ties a session to one tenant: internal spaces
+[share theirs](sign-in.md#one-session-for-the-main-domain).
 
 ## The package's commands
 

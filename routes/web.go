@@ -3,6 +3,7 @@ package routes
 import (
 	"net/http"
 
+	tenancy "github.com/orhan17/laravel-tenancy-go"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -13,6 +14,7 @@ import (
 	"app/handlers/signincodes"
 	"app/handlers/spaces"
 	"app/handlers/welcome"
+	"app/models"
 	"app/places"
 )
 
@@ -24,6 +26,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	}
 
 	route.Prefix(places.Admin.Path).Middleware(places.MainDomain{}, places.Admin.Enter()).Group(admin)
+	route.Prefix("/spaces/{tenant}").
+		Where("tenant", routing.Matches(models.ShortNamePattern)).
+		Middleware(places.MainDomain{}, tenancy.ByPath(), places.EnterInternalSpace{}).
+		Group(space)
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
@@ -37,6 +43,15 @@ func admin(route *routing.Router) {
 		route.Get("/", spaces.Index)
 		route.Get("/spaces/create", spaces.Create)
 		route.Post("/spaces", spaces.Store)
+		route.Get("/profile", profiles.Show)
+	})
+}
+
+func space(route *routing.Router) {
+	signIn(route)
+
+	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
+		route.Get("/", spaces.Show)
 		route.Get("/profile", profiles.Show)
 	})
 }
