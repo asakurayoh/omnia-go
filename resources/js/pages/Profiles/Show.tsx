@@ -1,10 +1,6 @@
-import { Link } from '@inertiajs/react';
-import { ArrowLeftIcon } from 'lucide-react';
-
-import { buttonVariants } from '@/components/ui/button';
+import { BackLink } from '@/components/back-link';
 import { Card, CardContent } from '@/components/ui/card';
 import { PlaceLayout } from '@/layouts/place-layout';
-import { cn } from '@/lib/utils';
 import type { Place } from '@/types/place';
 
 interface Props {
@@ -17,16 +13,7 @@ export default function Show({ place, email, role }: Props) {
     return (
         <PlaceLayout place={place}>
             <div className="flex flex-col items-start gap-2">
-                <Link
-                    href={place.path}
-                    className={cn(
-                        buttonVariants({ variant: 'link' }),
-                        'px-0 text-muted-foreground has-data-[icon=inline-start]:pl-0',
-                    )}
-                >
-                    <ArrowLeftIcon data-icon="inline-start" />
-                    {place.label}
-                </Link>
+                <BackLink href={place.path}>{place.label}</BackLink>
                 <h1 className="text-2xl font-semibold">Profile</h1>
             </div>
             <Card>

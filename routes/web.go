@@ -35,6 +35,8 @@ func admin(route *routing.Router) {
 
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
 		route.Get("/", spaces.Index)
+		route.Get("/spaces/create", spaces.Create)
+		route.Post("/spaces", spaces.Store)
 		route.Get("/profile", profiles.Show)
 	})
 }

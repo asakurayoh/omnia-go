@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	smtp "github.com/larapack/laravel-go-smtp"
+	tenancy "github.com/orhan17/laravel-tenancy-go"
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -26,6 +27,7 @@ func Options() laravel.Options {
 	return laravel.Options{
 		Configure: configure,
 		Register:  register,
+		Packages:  []laravel.Package{tenancy.New(configureTenancy)},
 
 		Routes: laravel.Routes{
 			Web:      routes.Web,
@@ -72,6 +74,12 @@ func configure(cfg *config.Config, _ *config.Env) {
 	cfg.App.Name = "Omnia"
 	// Laravel copies the name here before it calls configure.
 	cfg.Mail.FromName = cfg.App.Name
+}
+
+// configureTenancy keeps every tenant in the application's database. It is set in
+// code: by default, the package creates a database for each tenant.
+func configureTenancy(cfg *tenancy.Config) {
+	cfg.Database = tenancy.Shared
 }
 
 // register adds the mailer for Mailpit, which DDEV runs beside the application.

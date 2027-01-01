@@ -52,3 +52,5 @@ If `/admin` answers with a 404 error, open it on the domain of `APP_URL`: it doe
 [the address of another device](remote-access.md), locally.
 
 The **Your account** menu, at the top right, opens your profile and signs you out.
+
+The admin lists the spaces: see [Create a space](create-space.md).

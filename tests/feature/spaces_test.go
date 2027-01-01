@@ -1,0 +1,230 @@
+package feature_test
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"strings"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+	"go.laravel.com/webtest"
+
+	"app/actions"
+	"app/database/factories"
+	"app/models"
+	"app/tests"
+)
+
+func superAdmin(t *testing.T) *laraveltest.Client {
+	t.Helper()
+
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+
+	return client.ActingAs(&admin)
+}
+
+func createSpace(client *laraveltest.Client, name, shortName, owner string) *webtest.Response {
+	return client.From("/admin/spaces/create").Post("/admin/spaces", url.Values{
+		"name":        {name},
+		"short_name":  {shortName},
+		"owner_email": {owner},
+	})
+}
+
+func findUser(t *testing.T, client *laraveltest.Client, email string) models.User {
+	t.Helper()
+
+	user, err := model.Query[models.User]().WhereEq("email", email).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return user
+}
+
+func assertNothingCreated(client *laraveltest.Client) {
+	client.AssertDatabaseEmpty("tenants")
+	client.AssertDatabaseEmpty("spaces")
+	client.AssertDatabaseCount("users", 1)
+}
+
+func TestTheAdminStartsWithNoSpaces(t *testing.T) {
+	client := superAdmin(t)
+
+	client.Get("/admin").
+		AssertOK().
+		AssertInertia("Spaces/Index").
+		AssertProp("spaces", []any{})
+	client.Get("/admin/spaces/create").
+		AssertOK().
+		AssertInertia("Spaces/Create").
+		AssertTitle("New space · Omnia").
+		AssertProp("addressPrefix", "http://example.com/spaces/")
+}
+
+func TestSpacesAreListedByName(t *testing.T) {
+	client := superAdmin(t)
+	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
+	createSpace(client, "Camera Museum", "cameras", "sam@example.com").AssertValid()
+
+	client.Get("/admin").AssertProp("spaces", []map[string]string{
+		{"name": "Camera Museum", "access": "internal", "address": "http://example.com/spaces/cameras", "owner": "sam@example.com"},
+		{"name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "owner": "marie@example.com"},
+	})
+}
+
+func TestCreatingASpaceCreatesTheAccountOfItsOwner(t *testing.T) {
+	client := superAdmin(t)
+
+	createSpace(client, "  Vinyl Club ", " Vinyl ", " Marie@Example.com ").
+		AssertRedirect("/admin").
+		AssertInertia("Spaces/Index")
+
+	owner := findUser(t, client, "marie@example.com")
+	if owner.SuperAdmin {
+		t.Error("the owner is a super admin")
+	}
+	client.AssertDatabaseHas("tenants", db.Values{"id": "vinyl"})
+	client.AssertDatabaseHas("spaces", db.Values{
+		"tenant_id": "vinyl",
+		"name":      "Vinyl Club",
+		"access":    "internal",
+		"owner_id":  owner.ID,
+	})
+}
+
+func TestExistingAccountsOwnSpacesAsTheyAre(t *testing.T) {
+	client := superAdmin(t)
+	member := client.Create(factories.User)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+
+	createSpace(client, "Vinyl Club", "vinyl", member.Email).AssertValid()
+	createSpace(client, "Stamp Society", "stamps", member.Email).AssertValid()
+	createSpace(client, "Camera Museum", "cameras", admin.Email).AssertValid()
+
+	client.AssertDatabaseCount("users", 3)
+	client.AssertDatabaseCount("spaces", 3)
+	for _, want := range []models.User{member, admin} {
+		if got := findUser(t, client, want.Email); got.SuperAdmin != want.SuperAdmin || !got.UpdatedAt.Equal(want.UpdatedAt) {
+			t.Errorf("the account %s changed: %+v", want.Email, got)
+		}
+	}
+}
+
+func TestSpaceFieldsAreValidated(t *testing.T) {
+	const (
+		malformed = "Use lowercase letters, numbers and single hyphens, not at the start or the end."
+		reserved  = "This short name is reserved. Choose another one."
+	)
+	client := superAdmin(t)
+
+	createSpace(client, "", "", "").
+		AssertRedirect("/admin/spaces/create").
+		AssertInvalidMessage("name", "Enter a name.").
+		AssertInvalidMessage("short_name", "Enter a short name.").
+		AssertInvalid("owner_email")
+	createSpace(client, strings.Repeat("é", 256), strings.Repeat("a", 64), "marie").
+		AssertInvalidMessage("name", "Use 255 characters or fewer.").
+		AssertInvalidMessage("short_name", "Use 63 characters or fewer.").
+		AssertInvalid("owner_email")
+
+	for _, shortName := range []string{"-vinyl", "vinyl-", "vi--nyl", "vinyl club", "vinyl_club", "vinyl.club", "é", "a/b"} {
+		createSpace(client, "Vinyl Club", shortName, "marie@example.com").AssertInvalidMessage("short_name", malformed)
+	}
+	for _, shortName := range []string{"admin", "WWW", "api"} {
+		createSpace(client, "Vinyl Club", shortName, "marie@example.com").AssertInvalidMessage("short_name", reserved)
+	}
+
+	assertNothingCreated(client)
+}
+
+func TestTheLongestNamesAreAccepted(t *testing.T) {
+	client := superAdmin(t)
+
+	createSpace(client, strings.Repeat("é", 255), strings.Repeat("a", 61)+"-9", "marie@example.com").AssertValid()
+
+	client.AssertDatabaseCount("spaces", 1)
+}
+
+func TestShortNamesAreUnique(t *testing.T) {
+	client := superAdmin(t)
+	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
+
+	createSpace(client, "Other Club", "VINYL", "sam@example.com").
+		AssertInvalidMessage("short_name", "This short name is already taken. Choose another one.").
+		AssertSessionHas("_old_input.name", "Other Club")
+
+	client.AssertDatabaseCount("spaces", 1)
+	client.AssertDatabaseMissing("users", db.Values{"email": "sam@example.com"})
+}
+
+// A request can take the short name after another one passed validation.
+func TestTakingAShortNameTwiceCreatesNothingMore(t *testing.T) {
+	client := tests.New(t)
+	if err := actions.CreateSpace(client.Context(), "Vinyl Club", "vinyl", "marie@example.com"); err != nil {
+		t.Fatal(err)
+	}
+
+	err := actions.CreateSpace(client.Context(), "Other Club", "vinyl", "sam@example.com")
+
+	if !errors.Is(err, actions.ErrShortNameTaken) {
+		t.Errorf("the second creation returned %v, want %v", err, actions.ErrShortNameTaken)
+	}
+	client.AssertDatabaseCount("tenants", 1)
+	client.AssertDatabaseCount("spaces", 1)
+	client.AssertDatabaseCount("users", 1)
+}
+
+func TestAFailedCreationLeavesNothing(t *testing.T) {
+	client := tests.New(t)
+
+	// The column refuses this name, after the tenant and the account are created.
+	err := actions.CreateSpace(client.Context(), strings.Repeat("a", 256), "vinyl", "marie@example.com")
+
+	if err == nil {
+		t.Fatal("the space was created")
+	}
+	client.AssertDatabaseEmpty("tenants")
+	client.AssertDatabaseEmpty("users")
+}
+
+func TestAnAccountThatOwnsASpaceCannotBeDeleted(t *testing.T) {
+	client := superAdmin(t)
+	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
+	owner := findUser(t, client, "marie@example.com")
+
+	err := db.Transaction(client.Context(), func(ctx context.Context) error {
+		return model.Delete(ctx, &owner)
+	})
+
+	if err == nil {
+		t.Error("the owner was deleted")
+	}
+	client.AssertDatabaseCount("spaces", 1)
+}
+
+func TestOnlySuperAdminsManageSpaces(t *testing.T) {
+	client := tests.New(t)
+	member := client.Create(factories.User)
+
+	for _, visitor := range []*laraveltest.Client{client, client.ActingAs(&member)} {
+		visitor.Get("/admin").AssertRedirect("/admin/sign-in")
+		visitor.Get("/admin/spaces/create").AssertRedirect("/admin/sign-in")
+		createSpace(visitor, "Vinyl Club", "vinyl", "marie@example.com").AssertRedirect("/admin/sign-in")
+	}
+
+	assertNothingCreated(client)
+}
+
+func TestMigratingTheTenantsAfreshIsRefused(t *testing.T) {
+	client := superAdmin(t)
+	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
+
+	client.Command("tenants:migrate-fresh --force").AssertFailed()
+
+	client.AssertDatabaseCount("spaces", 1)
+}

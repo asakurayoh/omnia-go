@@ -1,22 +1,65 @@
-import { LayoutGridIcon } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { LayoutGridIcon, PlusIcon } from 'lucide-react';
 
+import { buttonVariants } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
 import type { Place } from '@/types/place';
 
-interface Props {
-    place: Place;
+const accessLabels = { internal: 'Internal' };
+
+interface Space {
+    name: string;
+    access: keyof typeof accessLabels;
+    address: string;
+    owner: string;
 }
 
-export default function Index({ place }: Props) {
+interface Props {
+    place: Place;
+    spaces: Space[];
+}
+
+export default function Index({ place, spaces }: Props) {
+    const newSpace = (
+        <Link href={`${place.path}/spaces/create`} className={buttonVariants()}>
+            <PlusIcon data-icon="inline-start" />
+            New space
+        </Link>
+    );
+
     return (
         <PlaceLayout place={place}>
-            <h1 className="text-2xl font-semibold">Spaces</h1>
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-16 text-center">
-                <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-                    <LayoutGridIcon className="size-5 text-muted-foreground" />
-                </div>
-                <h2 className="font-medium">No spaces yet</h2>
+            <div className="flex items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold">Spaces</h1>
+                {spaces.length > 0 && newSpace}
             </div>
+            {spaces.length === 0 ? (
+                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-16 text-center">
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+                        <LayoutGridIcon className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <h2 className="font-medium">No spaces yet</h2>
+                        <p className="text-sm text-muted-foreground">Create the first one to get started.</p>
+                    </div>
+                    {newSpace}
+                </div>
+            ) : (
+                <ul className="divide-y rounded-xl bg-card ring-1 ring-foreground/10">
+                    {spaces.map((space) => (
+                        <li key={space.address} className="flex min-w-0 flex-col gap-1 p-4">
+                            <div className="flex items-center gap-2">
+                                <span className="min-w-0 font-medium wrap-anywhere">{space.name}</span>
+                                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                                    {accessLabels[space.access]}
+                                </span>
+                            </div>
+                            <span className="truncate text-sm">{space.address.replace(/^https?:\/\//, '')}</span>
+                            <span className="truncate text-sm text-muted-foreground">Owner: {space.owner}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </PlaceLayout>
     );
 }
