@@ -23,8 +23,7 @@ read the Base UI version of the examples.
 
 ## Show a notification
 
-1. Render `<Toaster />`, from `@/components/ui/sonner`, once in the page or its layout.
-2. Call `toast` from `@/lib/toast`, not from `sonner`:
+1. Call `toast` from `@/lib/toast`, not from `sonner`:
 
     ```tsx
     import { toast } from '@/lib/toast';
@@ -36,18 +35,21 @@ read the Base UI version of the examples.
     toast.error(t('The item could not be saved.'), { description: t('Check your connection, then try again.') });
     ```
 
-3. [Add the texts](translate.md#add-a-text) to `lang/fr.json`.
+2. [Add the texts](translate.md#add-a-text) to `lang/fr.json`.
 
 Notifications appear at the top right of the screen, four at most, in a color that depends on their type. Errors
 stay until the user closes them, and loading notifications until the work ends. The others disappear after four seconds.
 
+`AppLayout`, in `resources/js/layouts/app-layout.tsx`, holds the notifications of every page: don't render a `<Toaster />`
+in a page. Inertia keeps this layout from one page to the next, so a notification stays on screen when the user changes
+page. It doesn't survive a full load, such as the one that leads to another host.
+
 To announce the result of a request that redirects:
 
 1. In the handler, call `inertia.Flash(r, "toast", "Item saved.")` before you return the redirect. Write the message in
-   English, without `lang.Get`: the page [translates it](languages.md#where-the-texts-are).
-2. In the page that the redirect leads to, render `<FlashToaster />`, from `@/components/flash-toaster`, instead of
-   `<Toaster />`. It shows the message as a success.
-3. Add the message to `lang/fr.json`. Nothing checks that it is there: without it, the message appears in English.
+   English, without `lang.Get`: the page that the redirect leads to [translates it](languages.md#where-the-texts-are), and
+   shows it as a success.
+2. Add the message to `lang/fr.json`. Nothing checks that it is there: without it, the message appears in English.
 
 ## Add a component
 

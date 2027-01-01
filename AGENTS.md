@@ -17,7 +17,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
 - `resources/js/pages/` — Inertia React page components.
-- `resources/js/layouts/` — Layouts shared by pages. `place-layout.tsx` draws the navigation of the pages behind sign-in
+- `resources/js/layouts/` — Layouts shared by pages. `app-layout.tsx` surrounds every page and holds the notifications
+  (see `docs/ui-components.md`), and `place-layout.tsx` draws the navigation of the pages behind sign-in
   (see `docs/navigation.md`).
 - `resources/js/types/` — Types shared by pages, such as the props that several handlers send.
 - `resources/js/components/ui/` — Interface components from shadcn/ui, copied into the project (see `docs/ui-components.md`).
