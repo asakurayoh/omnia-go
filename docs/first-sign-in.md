@@ -46,8 +46,8 @@ confirmed the language meanwhile. It returns the errors of the form in English, 
 ## What waits for the answers
 
 `places.RequireSetup` sends every other page and action behind sign-in back to the home page, until the questions are
-answered. Sign-out still works, though the dialog keeps the account menu out of reach. After the answers, the page first
-asked for opens, and the browser's back button can't show the questions again.
+answered. Only sign-out still works: the dialog has its own **Sign out** button, as it covers the account menu. After
+the answers, the page first asked for opens, and the browser's back button can't show the questions again.
 
 A new route behind sign-in goes through `signedIn`, in `routes/web.go`, which adds this check.
 

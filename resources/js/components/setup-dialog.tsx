@@ -4,13 +4,15 @@ import { useRef, useState } from 'react';
 import { LanguageField } from '@/components/language-field';
 import { NameField } from '@/components/name-field';
 import { SubmitButton } from '@/components/submit-button';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { signOut } from '@/lib/account-items';
 import { scrollingDialog } from '@/lib/styles';
 import { translate, translateMessage, type Text, useLanguage } from '@/lib/translate';
 import { cn } from '@/lib/utils';
 import type { Place, Setup } from '@/types/place';
 
-/** Asks what is missing at the first sign-in in a place. Only the answers close it. */
+/** Asks what is missing at the first sign-in in a place. Only the answers, or signing out, close it. */
 export function SetupDialog({ place, setup }: { place: Place; setup: Setup }) {
     const field = useRef<HTMLInputElement>(null);
     // Every text of the dialog follows the choice, before it is saved.
@@ -51,9 +53,20 @@ export function SetupDialog({ place, setup }: { place: Place; setup: Setup }) {
                                     onChange={setLanguage}
                                 />
                             )}
-                            <SubmitButton size="lg" processing={processing}>
-                                {t('Finish')}
-                            </SubmitButton>
+                            <div className="flex flex-col gap-2">
+                                <SubmitButton size="lg" processing={processing}>
+                                    {t('Finish')}
+                                </SubmitButton>
+                                {/* The dialog covers the account menu. */}
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    className="self-center text-muted-foreground"
+                                    onClick={() => signOut(place)}
+                                >
+                                    {t('Sign out')}
+                                </Button>
+                            </div>
                         </>
                     )}
                 </Form>
