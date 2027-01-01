@@ -61,7 +61,7 @@ export function SetupDialog({ place, setup }: { place: Place; setup: Setup }) {
                                 <Button
                                     type="button"
                                     variant="link"
-                                    className="self-center text-muted-foreground"
+                                    className="-mb-4 self-center text-muted-foreground"
                                     onClick={() => signOut(place)}
                                 >
                                     {t('Sign out')}
