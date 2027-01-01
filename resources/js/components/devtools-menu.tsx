@@ -9,7 +9,7 @@ import {
     SunIcon,
     WrenchIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { DevtoolsAddresses } from '@/components/devtools';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -28,7 +28,16 @@ const colorModes = [
 
 const row = buttonVariants({ variant: 'ghost', className: 'justify-start' });
 
-export default function DevtoolsMenu({ addresses, language }: { addresses: DevtoolsAddresses; language: Language }) {
+export default function DevtoolsMenu({
+    layer,
+    addresses,
+    language,
+}: {
+    /** The element that holds the menu. */
+    layer: HTMLElement;
+    addresses: DevtoolsAddresses;
+    language: Language;
+}) {
     const [open, setOpen] = useState(false);
     const colorMode = useColorMode();
     const [shownLanguage, chooseLanguage] = useLanguageChoice(language, addresses.language, () =>
@@ -37,6 +46,19 @@ export default function DevtoolsMenu({ addresses, language }: { addresses: Devto
         router.clearHistory(),
     );
 
+    // An open dialog keeps the Tab key to itself.
+    useEffect(() => {
+        function toggle(event: KeyboardEvent) {
+            if (event.ctrlKey && event.key === '.') {
+                event.preventDefault();
+                setOpen((current) => !current);
+            }
+        }
+        document.addEventListener('keydown', toggle);
+
+        return () => document.removeEventListener('keydown', toggle);
+    }, []);
+
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
@@ -44,14 +66,23 @@ export default function DevtoolsMenu({ addresses, language }: { addresses: Devto
                     <Button
                         variant="outline"
                         size="icon-lg"
-                        className="fixed right-4 bottom-4 z-40 shadow-md"
+                        className="fixed right-4 bottom-4 shadow-md"
                         aria-label="Devtools"
+                        aria-keyshortcuts="Control+."
+                        title="Devtools (Ctrl + .)"
                     />
                 }
             >
                 <WrenchIcon />
             </PopoverTrigger>
-            <PopoverContent side="top" align="end" sideOffset={8} className="w-44 gap-2 p-2" aria-label="Devtools">
+            <PopoverContent
+                container={layer}
+                side="top"
+                align="end"
+                sideOffset={8}
+                className="w-44 gap-2 p-2"
+                aria-label="Devtools"
+            >
                 <ToggleGroup
                     aria-label="Color mode"
                     size="sm"

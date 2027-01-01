@@ -37,7 +37,7 @@ changes it. A super admin can change the language of a space in its **Settings**
 so can the [devtools](devtools.md#the-menu) locally. This changes what the dialog preselects, and confirms nothing.
 
 As soon as the other language is chosen, the dialog switches to it. The page behind keeps its language until the answers
-are saved.
+are saved. Locally, a language chosen in the [devtools](devtools.md#the-menu) is saved at once: both switch to it.
 
 `handlers/setups` saves the answers to the questions that are still open, and ignores the others: someone else may have
 confirmed the language meanwhile. It returns the errors of the form in English, and the dialog

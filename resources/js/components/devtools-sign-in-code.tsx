@@ -77,7 +77,7 @@ export default function DevtoolsSignInCode({ url }: { url: string }) {
                 <Button
                     variant="outline"
                     size="lg"
-                    className="fixed right-16 bottom-4 z-40 gap-2 font-mono tracking-widest shadow-md"
+                    className="fixed right-16 bottom-4 gap-2 font-mono tracking-widest shadow-md"
                     aria-label={`Use the code ${code}`}
                     onClick={fill}
                 >

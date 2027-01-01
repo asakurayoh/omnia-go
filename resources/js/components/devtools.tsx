@@ -1,6 +1,7 @@
 import type { Page } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import type { Language } from '@/lib/translate';
 import type { Place } from '@/types/place';
@@ -24,7 +25,13 @@ export function Devtools({ initialPage }: { initialPage: Page }) {
     // The path of the page that asks for a sign-in code, which its place prefixes.
     const codePath = page.component === 'Sessions/Create' ? `${(page.props.place as Place).path}/sign-in/code` : null;
 
-    return (
+    const layer = useTopLayer();
+
+    if (!layer) {
+        return null;
+    }
+
+    return createPortal(
         <>
             {/* Apart, so that loading the code never hides the menu. */}
             <Suspense>
@@ -32,12 +39,33 @@ export function Devtools({ initialPage }: { initialPage: Page }) {
             </Suspense>
             <Suspense>
                 <DevtoolsMenu
+                    layer={layer}
                     addresses={page.props.devtools as DevtoolsAddresses}
                     language={page.props.locale as Language}
                 />
             </Suspense>
-        </>
+        </>,
+        layer,
     );
+}
+
+/**
+ * An element above everything else, the notifications included. It is beside the body, not in it: an open dialog hides
+ * the rest of the body from screen readers, and closes when a click lands there.
+ */
+function useTopLayer() {
+    const [layer, setLayer] = useState<HTMLElement>();
+
+    useEffect(() => {
+        const element = document.createElement('div');
+        element.className = 'fixed top-0 left-0 z-[2147483647] text-foreground antialiased';
+        document.documentElement.append(element);
+        setLayer(element);
+
+        return () => element.remove();
+    }, []);
+
+    return layer;
 }
 
 /** The devtools are outside the page, which they therefore follow through the router. */

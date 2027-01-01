@@ -16,7 +16,14 @@ import type { Place, Setup } from '@/types/place';
 export function SetupDialog({ place, setup }: { place: Place; setup: Setup }) {
     const field = useRef<HTMLInputElement>(null);
     // Every text of the dialog follows the choice, before it is saved.
-    const [language, setLanguage] = useState(useLanguage());
+    const saved = useLanguage();
+    const [language, setLanguage] = useState(saved);
+    // The devtools can change the saved one meanwhile.
+    const [previous, setPrevious] = useState(saved);
+    if (saved !== previous) {
+        setPrevious(saved);
+        setLanguage(saved);
+    }
     const t = (text: Text) => translate(language, text);
     const error = (message?: string) => message && translateMessage(language, message);
 

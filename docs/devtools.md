@@ -2,9 +2,12 @@
 
 The devtools are tools for developers at the bottom right of the pages, in English. They only exist when `APP_ENV=local`.
 
+They stay above everything, such as dialogs and notifications, and work while a dialog is open without closing it.
+
 ## The menu
 
-The wrench button of every page, error pages included, opens it.
+The wrench button of every page, error pages included, opens it. So does <kbd>Ctrl</kbd> + <kbd>.</kbd>, the only way
+to reach it with the keyboard while a dialog is open.
 
 | Item | Effect |
 | --- | --- |
@@ -37,6 +40,9 @@ The button only shows a code that still works, whatever the [language](languages
 | The button of the code | `resources/js/components/devtools-sign-in-code.tsx` |
 | The address that the button asks every 1.5 seconds, `/sign-in/code/mailpit` after the path of the place | `handlers/mailpitcodes/`, with its route in `routes/web.go` |
 | The search of the code in Mailpit | `actions/mailpit.go` |
+
+The devtools are in an element of their own, beside `<body>` rather than in it: an open dialog blocks the rest of the
+body.
 
 The `devtools` shared prop, set in `bootstrap/app.go`, holds the links of the menu and the address that saves
 the language of the page. It is `null` outside local, which hides the devtools. The link to Mailpit uses port 8026, the
