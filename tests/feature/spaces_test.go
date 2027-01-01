@@ -74,9 +74,14 @@ func TestSpacesAreListedByName(t *testing.T) {
 	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
 	createSpace(client, "Camera Museum", "cameras", "sam@example.com").AssertValid()
 
-	client.Get("/admin").AssertProp("spaces", []map[string]string{
-		{"name": "Camera Museum", "access": "internal", "address": "http://example.com/spaces/cameras", "path": "/spaces/cameras", "owner": "sam@example.com"},
-		{"name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "path": "/spaces/vinyl", "owner": "marie@example.com"},
+	ids, err := model.Query[models.Space]().OrderBy("name").Pluck[int64](client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/admin").AssertProp("spaces", []map[string]any{
+		{"id": ids[0], "name": "Camera Museum", "access": "internal", "address": "http://example.com/spaces/cameras", "path": "/spaces/cameras", "owner": "sam@example.com"},
+		{"id": ids[1], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "path": "/spaces/vinyl", "owner": "marie@example.com"},
 	})
 }
 

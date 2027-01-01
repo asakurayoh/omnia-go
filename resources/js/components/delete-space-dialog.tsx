@@ -1,0 +1,96 @@
+import { Form } from '@inertiajs/react';
+import { type ReactElement, type ReactNode, type RefObject, useRef, useState } from 'react';
+
+import { CopyName } from '@/components/copy-name';
+import { FieldError } from '@/components/field-error';
+import { SubmitButton } from '@/components/submit-button';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+
+export const deletionWarning = "The space and everything in it will be deleted. You can't undo this.";
+
+interface Props {
+    id: number;
+    name: string;
+    /** Where to send the deletion. */
+    action: string;
+    /** The button that opens the dialog, and its content. */
+    trigger: ReactElement;
+    children: ReactNode;
+}
+
+/** Deletes a space once its name is typed. */
+export function DeleteSpaceDialog({ id, name, action, trigger, children }: Props) {
+    const field = useRef<HTMLInputElement>(null);
+
+    return (
+        <Dialog>
+            <DialogTrigger render={trigger}>{children}</DialogTrigger>
+            <DialogContent initialFocus={field} className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere">
+                <DialogHeader>
+                    <DialogTitle className="pr-8 leading-snug">Delete {name}?</DialogTitle>
+                    <DialogDescription>{deletionWarning}</DialogDescription>
+                </DialogHeader>
+                {/* The dialog unmounts it when it closes, which forgets what was typed. */}
+                <Confirmation id={id} name={name} action={action} field={field} />
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function Confirmation({
+    id,
+    name,
+    action,
+    field,
+}: Pick<Props, 'id' | 'name' | 'action'> & { field: RefObject<HTMLInputElement | null> }) {
+    const [typed, setTyped] = useState('');
+    // The server trims what it receives.
+    const matches = typed.trim() === name.trim();
+
+    return (
+        <Form action={action} method="delete" onError={() => field.current?.focus()} className="flex flex-col gap-4">
+            {({ errors, processing }) => (
+                <>
+                    <input type="hidden" name="id" value={id} />
+                    <div className="flex flex-col gap-2">
+                        <p id="delete-help" className="text-sm font-medium">
+                            Type <CopyName name={name} /> to confirm
+                        </p>
+                        <Input
+                            ref={field}
+                            name="name"
+                            aria-label="Name of the space"
+                            aria-invalid={errors.name !== undefined}
+                            aria-describedby={errors.name ? 'delete-error delete-help' : 'delete-help'}
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            value={typed}
+                            onChange={(event) => setTyped(event.target.value)}
+                        />
+                        <FieldError id="delete-error" message={errors.name} />
+                    </div>
+                    <DialogFooter>
+                        <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+                        {/* Disabled, it also keeps Enter from sending the form. */}
+                        <SubmitButton variant="destructive" processing={processing} disabled={!matches || processing}>
+                            Delete
+                        </SubmitButton>
+                    </DialogFooter>
+                </>
+            )}
+        </Form>
+    );
+}

@@ -3,4 +3,5 @@ export interface Place {
     name: string;
     label: string;
     path: string;
+    isSpace?: boolean;
 }

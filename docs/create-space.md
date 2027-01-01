@@ -1,7 +1,7 @@
 # Create a space
 
 How a super admin creates a space in the admin, for someone who will own it, then opens it. To learn what a space is,
-see [How spaces work](spaces.md).
+see [How spaces work](spaces.md). To delete one, see [Delete a space](delete-space.md).
 
 ## Before you start
 

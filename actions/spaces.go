@@ -11,6 +11,7 @@ import (
 
 	"app/mails"
 	"app/models"
+	"app/places"
 )
 
 var ErrShortNameTaken = errors.New("another space has this short name")
@@ -52,5 +53,26 @@ func CreateSpace(ctx context.Context, name, shortName, ownerEmail string) error 
 				Owner:   owner.Email,
 			})
 		})
+	})
+}
+
+// DeleteSpace deletes the space, its tenant and the sign-in codes sent for it, all
+// or nothing. The accounts remain. When the space is already deleted, the error is
+// a db.NotFoundError.
+func DeleteSpace(ctx context.Context, space models.Space) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		// The tenant is found by the short name, which a newer space has if this one
+		// was deleted since it was loaded. The lock on the ID rules that out.
+		if _, err := model.Query[models.Space]().LockForUpdate().Find(ctx, space.ID); err != nil {
+			return err
+		}
+
+		codes := model.Query[models.SignInCode]().WhereEq("place", places.OfSpace(&space).ID)
+		if _, err := codes.Delete(ctx); err != nil {
+			return err
+		}
+
+		// Deleting the tenant deletes the space too.
+		return tenancy.Delete(ctx, &tenancy.Tenant{ID: space.TenantID})
 	})
 }

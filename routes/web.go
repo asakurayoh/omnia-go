@@ -43,6 +43,7 @@ func admin(route *routing.Router) {
 		route.Get("/", spaces.Index)
 		route.Get("/spaces/create", spaces.Create)
 		route.Post("/spaces", spaces.Store)
+		route.Delete("/spaces/{space}", spaces.Destroy)
 		route.Get("/profile", profiles.Show)
 	})
 }
@@ -52,7 +53,9 @@ func space(route *routing.Router) {
 
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
 		route.Get("/", spaces.Show)
+		route.Delete("/", spaces.Destroy)
 		route.Get("/profile", profiles.Show)
+		route.Get("/settings", spaces.Edit)
 	})
 }
 

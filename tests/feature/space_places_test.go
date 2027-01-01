@@ -70,7 +70,7 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 	client.Get("/spaces/vinyl").
 		AssertRedirect("/spaces/vinyl/sign-in").
 		AssertInertia("SignInCodes/Create").
-		AssertProp("place", map[string]string{"name": "Vinyl Club", "label": "Vinyl Club", "path": "/spaces/vinyl"})
+		AssertProp("place", map[string]any{"name": "Vinyl Club", "label": "Vinyl Club", "path": "/spaces/vinyl", "isSpace": true})
 	askForCodeAt(client, "/spaces/vinyl", owner.Email).
 		AssertRedirect("/spaces/vinyl/sign-in/code").
 		AssertInertia("Sessions/Create")

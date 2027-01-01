@@ -2,6 +2,7 @@ package spaces
 
 import (
 	"errors"
+	"net/http"
 
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
@@ -15,7 +16,10 @@ import (
 	"app/places"
 )
 
-const shortNameTaken = "This short name is already taken. Choose another one."
+const (
+	shortNameTaken = "This short name is already taken. Choose another one."
+	wrongName      = "Type the exact name of the space."
+)
 
 type newSpace struct {
 	Name      string `json:"name"`
@@ -36,7 +40,21 @@ func (f *newSpace) Rules() validation.Rules {
 	)
 }
 
+type spaceDeletion struct {
+	// ID is the space that the page showed: a newer one can have its short name.
+	ID int64 `json:"id"`
+	// Name confirms the deletion.
+	Name string `json:"name"`
+}
+
+func (f *spaceDeletion) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required.Message(wrongName)),
+	)
+}
+
 type listedSpace struct {
+	ID      int64              `json:"id"`
 	Name    string             `json:"name"`
 	Access  models.SpaceAccess `json:"access"`
 	Address string             `json:"address"`
@@ -56,6 +74,7 @@ func Index(r *web.Request) *web.Response {
 	listed := make([]listedSpace, len(spaces))
 	for i, space := range spaces {
 		listed[i] = listedSpace{
+			ID:      space.ID,
 			Name:    space.Name,
 			Access:  space.Access,
 			Address: space.Address(r),
@@ -106,4 +125,52 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	return web.Redirect(places.Current(r).Path)
+}
+
+// Edit is the settings page of the current space.
+func Edit(r *web.Request) *web.Response {
+	place := places.Current(r)
+	head.Merge(r, head.Head{Title: "Settings"})
+
+	return inertia.Render("Spaces/Edit", inertia.Props{"place": place, "id": place.Space.ID})
+}
+
+// Destroy deletes the current space or, in the admin, the one of the route.
+func Destroy(r *web.Request) *web.Response {
+	place, user := places.Current(r), models.CurrentUser(r)
+	space := place.Space
+	if space == nil {
+		found, err := model.FromRoute[models.Space](r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		space = &found
+	}
+
+	form, err := r.Validate[spaceDeletion]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if form.ID != space.ID {
+		return web.Abort(http.StatusNotFound)
+	}
+	if form.Name != space.Name {
+		return web.Invalid("name", wrongName)
+	}
+
+	if err := actions.DeleteSpace(r, *space); err != nil {
+		return web.Fail(err)
+	}
+	// The back button must not show the pages of the space again.
+	inertia.ClearHistory(r)
+	inertia.Flash(r, "toast", "The space was deleted.")
+
+	switch {
+	case place.Space == nil:
+		return web.Redirect(place.Path)
+	case user.SuperAdmin:
+		return web.Redirect(places.Admin.Path)
+	default:
+		return web.Redirect("/")
+	}
 }

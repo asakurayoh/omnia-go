@@ -36,6 +36,12 @@ read the Base UI version of the examples.
 Notifications appear at the top right of the screen, four at most, in a color that depends on their type. Errors
 stay until the user closes them, and loading notifications until the work ends. The others disappear after four seconds.
 
+To announce the result of a request that redirects:
+
+1. In the handler, call `inertia.Flash(r, "toast", "Item saved.")` before you return the redirect.
+2. In the page that the redirect leads to, render `<FlashToaster />`, from `@/components/flash-toaster`, instead of
+   `<Toaster />`. It shows the message as a success.
+
 ## Add a component
 
 1. Check that the component isn't already in `resources/js/components/ui/`.

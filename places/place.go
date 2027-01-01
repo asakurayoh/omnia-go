@@ -26,6 +26,8 @@ type Place struct {
 	Label string `json:"label"`
 	// Path is the address of the home page, and the prefix of the others.
 	Path string `json:"path"`
+	// IsSpace tells the pages to offer what only a space has, such as its settings.
+	IsSpace bool `json:"isSpace,omitzero"`
 
 	// RoleOf returns the role that opens the place to the user, or models.NoRole.
 	RoleOf func(user *models.User) models.Role `json:"-"`
@@ -43,14 +45,16 @@ var Admin = Place{
 	RoleOf: (*models.User).AdminRole,
 }
 
-func ofSpace(space *models.Space) Place {
+// OfSpace returns the place that the space is.
+func OfSpace(space *models.Space) Place {
 	return Place{
-		ID:     spaceIDPrefix + strconv.FormatInt(space.ID, 10),
-		Name:   space.Name,
-		Label:  space.Name,
-		Path:   space.Path(),
-		RoleOf: space.RoleOf,
-		Space:  space,
+		ID:      spaceIDPrefix + strconv.FormatInt(space.ID, 10),
+		Name:    space.Name,
+		Label:   space.Name,
+		Path:    space.Path(),
+		IsSpace: true,
+		RoleOf:  space.RoleOf,
+		Space:   space,
 	}
 }
 
@@ -72,7 +76,7 @@ func Find(ctx context.Context, id string) (Place, error) {
 		return Place{}, err
 	}
 
-	return ofSpace(&space), nil
+	return OfSpace(&space), nil
 }
 
 // Allows reports whether the user has access to the place.
@@ -116,7 +120,7 @@ func (EnterInternalSpace) Handle(r *web.Request, next web.Next) *web.Response {
 		return web.Fail(err)
 	}
 
-	return ofSpace(&space).Enter().Handle(r, next)
+	return OfSpace(&space).Enter().Handle(r, next)
 }
 
 // Current returns the place of the request. It panics on a route outside of any place.

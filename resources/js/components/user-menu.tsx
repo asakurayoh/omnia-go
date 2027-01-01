@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOutIcon, UserIcon } from 'lucide-react';
+import { LogOutIcon, SettingsIcon, UserIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +22,12 @@ export function UserMenu({ place }: { place: Place }) {
                     <UserIcon />
                     Profile
                 </DropdownMenuItem>
+                {place.isSpace && (
+                    <DropdownMenuItem render={<Link href={`${place.path}/settings`} />}>
+                        <SettingsIcon />
+                        Settings
+                    </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.post(`${place.path}/sign-out`)}>
                     <LogOutIcon />
