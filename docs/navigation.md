@@ -21,6 +21,8 @@ only. It is long enough to try [the bar of small screens](#the-bar-of-small-scre
 The account menu of the column has the gray of the column, in light and dark mode. Other menus keep the background of
 `DropdownMenuContent`.
 
+A circle around the icon of the **Your account** button sets it apart from the **Menu** button.
+
 The page itself scrolls, not the content area, because the bar of small screens follows the scroll of the window. The
 rounded background of the content is a separate element, fixed behind it, so that its corners stay on screen.
 
