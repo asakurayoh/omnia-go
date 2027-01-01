@@ -26,7 +26,8 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
         <SheetPrimitive.Backdrop
             data-slot="sheet-overlay"
             className={cn(
-                'fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+                // It fades with the panel: a shorter animation would end first, and show the overlay again until the panel is gone.
+                'fixed inset-0 isolate z-50 bg-black/10 transition-opacity duration-200 ease-in-out supports-backdrop-filter:backdrop-blur-xs data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
                 className,
             )}
             {...props}

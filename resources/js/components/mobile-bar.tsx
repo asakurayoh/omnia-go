@@ -24,7 +24,7 @@ export function MobileBar({ place }: { place: Place }) {
         <header
             ref={ref}
             onFocus={show}
-            className="fixed inset-x-0 top-0 z-30 flex h-13 items-start justify-between bg-muted px-4 data-covering:shadow-[0_3px_12px_rgb(0_0_0/0.16)] motion-safe:data-sliding:transition-transform motion-safe:data-sliding:duration-200 motion-safe:data-sliding:ease-out md:hidden dark:bg-sidebar dark:data-covering:shadow-[0_3px_12px_rgb(0_0_0/0.9)]"
+            className="fixed inset-x-0 top-0 z-30 flex h-13 items-start justify-between bg-muted px-[11px] data-covering:shadow-[0_3px_12px_rgb(0_0_0/0.16)] motion-safe:data-sliding:transition-transform motion-safe:data-sliding:duration-200 motion-safe:data-sliding:ease-out md:hidden dark:bg-sidebar dark:data-covering:shadow-[0_3px_12px_rgb(0_0_0/0.9)]"
         >
             <Wordmark className="mt-2.5 h-8 w-[64.7px]" />
             <div className="mt-[11px] flex gap-1">
@@ -81,7 +81,7 @@ function Panel({
                 className="gap-2 data-[side=right]:w-72 data-[side=right]:max-w-[85%] data-[side=right]:sm:max-w-[85%] motion-reduce:transition-none"
             >
                 {/* The title sits on the line of the logo, and the button where the one of the account is. */}
-                <div className="flex h-13 shrink-0 items-start justify-between px-4">
+                <div className="flex h-13 shrink-0 items-start justify-between pr-[11px] pl-4">
                     <SheetTitle className="mt-[19px] leading-6">{title}</SheetTitle>
                     <SheetClose
                         render={
