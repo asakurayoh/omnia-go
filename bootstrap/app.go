@@ -21,6 +21,7 @@ import (
 	"app/handlers/signinlinks"
 	"app/jobs"
 	"app/listeners"
+	"app/mails"
 	"app/models"
 	"app/places"
 	"app/resources"
@@ -106,7 +107,7 @@ func register(app *laravel.Registrar) error {
 	if err != nil {
 		return err
 	}
-	app.Mailer("mailpit", mailpit)
+	app.Mailer(mails.Mailpit, mailpit)
 
 	return nil
 }

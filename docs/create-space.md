@@ -31,7 +31,8 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
 6. Select **Create and send the link**. The list of spaces shows the new one.
 
 The owner receives an email with the address of the space. It only leads there: to sign in, they enter the same email,
-then the code that they receive. Locally, [read these emails in Mailpit](installation.md#read-local-emails).
+then the code that they receive. Locally, [read this email in Mailpit](installation.md#read-local-emails); the
+[devtools show the code](devtools.md#the-sign-in-code).
 
 If the owner receives nothing, send them the address shown in the list: it is all they need. The space exists even when
 its email can't be sent.

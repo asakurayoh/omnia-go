@@ -82,6 +82,8 @@ them, open Mailpit in your browser:
 ddev mailpit
 ```
 
+For a sign-in code, you don't need to: the [devtools show it](devtools.md#the-sign-in-code).
+
 `.env` must select this mailer, as `.env.example` does. With `MAIL_MAILER=log`, the emails only appear in `ddev logs`:
 
 ```ini

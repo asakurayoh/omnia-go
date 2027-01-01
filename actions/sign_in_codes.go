@@ -69,6 +69,19 @@ func RedeemSignInCode(ctx context.Context, place places.Place, email, code strin
 	return user, nil
 }
 
+// SignInCodeWorks reports whether RedeemSignInCode would accept the code, without
+// using it up nor counting a try.
+func SignInCodeWorks(ctx context.Context, place places.Place, email, code string) (bool, error) {
+	stored, matches, err := findSignInCode(ctx, model.Query[models.SignInCode](), place, email, code)
+	if err != nil || stored == nil || !matches || !stillOpen(ctx, stored) {
+		return false, err
+	}
+
+	user, err := userWithAccess(ctx, place, email)
+
+	return user != nil, err
+}
+
 func storeSignInCode(ctx context.Context, place places.Place, email, code string) error {
 	fingerprint, err := signInCodeFingerprint(ctx, place, email, code)
 	if err != nil {
@@ -93,31 +106,41 @@ func storeSignInCode(ctx context.Context, place places.Place, email, code string
 // useSignInCode must run in a transaction: its lock makes simultaneous tries wait
 // for each other, so that a code signs in once and the limit of tries holds.
 func useSignInCode(ctx context.Context, place places.Place, email, code string) (bool, error) {
+	stored, matches, err := findSignInCode(ctx, model.Query[models.SignInCode]().LockForUpdate(), place, email, code)
+	if err != nil || stored == nil || !stillOpen(ctx, stored) {
+		return false, err
+	}
+	if !matches {
+		return false, model.Update(ctx, stored, db.Values{"failed_tries": stored.FailedTries + 1})
+	}
+
+	return true, model.Delete(ctx, stored)
+}
+
+// findSignInCode returns the stored code of the email for the place, or nil, and
+// whether this code is the one.
+func findSignInCode(
+	ctx context.Context, query *model.Builder[models.SignInCode], place places.Place, email, code string,
+) (*models.SignInCode, bool, error) {
 	fingerprint, err := signInCodeFingerprint(ctx, place, email, code)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 
-	stored, err := model.Query[models.SignInCode]().
-		WhereEq("email", email).
-		WhereEq("place", place.ID).
-		LockForUpdate().
-		First(ctx)
+	stored, err := query.WhereEq("email", email).WhereEq("place", place.ID).First(ctx)
 	if _, missing := errors.AsType[*db.NotFoundError](err); missing {
-		return false, nil
+		return nil, false, nil
 	}
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 
-	if stored.FailedTries >= models.SignInCodeTries || !date.Now(ctx).Before(stored.ExpiresAt) {
-		return false, nil
-	}
-	if !hmac.Equal([]byte(stored.Fingerprint), []byte(fingerprint)) {
-		return false, model.Update(ctx, &stored, db.Values{"failed_tries": stored.FailedTries + 1})
-	}
+	return &stored, hmac.Equal([]byte(stored.Fingerprint), []byte(fingerprint)), nil
+}
 
-	return true, model.Delete(ctx, &stored)
+// stillOpen reports whether the code is neither expired nor blocked.
+func stillOpen(ctx context.Context, stored *models.SignInCode) bool {
+	return stored.FailedTries < models.SignInCodeTries && date.Now(ctx).Before(stored.ExpiresAt)
 }
 
 // userWithAccess returns nil when the email has no account, or no access to the place.

@@ -34,7 +34,8 @@ spaces that they don't own, at their next request.
 ## Sign in to the admin
 
 1. Open `/admin` (<https://omnia-go.ddev.site/admin>) and enter the email of the super admin.
-2. Enter the code that arrives by email. Locally, [read it in Mailpit](installation.md#read-local-emails).
+2. Enter the code that arrives by email. Locally, the [devtools show it](devtools.md#the-sign-in-code) at the bottom
+   right of the page.
 
 The code works once, for 10 minutes. If it is refused, select **Send a new code**: the old one stops working.
 

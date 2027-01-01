@@ -71,3 +71,6 @@ to be connected on this computer.
 
 Share with `tailscale serve`, never with `tailscale funnel` or `ddev share`: those open the site to the whole internet,
 and a development copy shows technical details when an error occurs.
+
+Any device that reaches the address can sign in as any account that has access: it only needs the email, because the
+[devtools show the sign-in code](devtools.md#the-sign-in-code).

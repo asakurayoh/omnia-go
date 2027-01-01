@@ -11,7 +11,9 @@ void createInertiaApp({
     withApp: (app, { page }) => (
         <>
             {app}
-            {page.props.devtools === true && <Devtools mainDomain={page.props.mainDomain === true} />}
+            {page.props.devtools === true && (
+                <Devtools mainDomain={page.props.mainDomain === true} initialPage={page} />
+            )}
         </>
     ),
 });

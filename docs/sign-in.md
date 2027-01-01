@@ -116,6 +116,9 @@ Nobody can learn from the sign-in pages whether an email has an account or acces
 - The job stores a code for every email, even those that receive none, so that checking a wrong code takes the same time.
 - A wrong, expired, used or blocked code gets a single message.
 
+This doesn't hold when `APP_ENV=local`: the [devtools show a code](devtools.md#the-sign-in-code) only for an email that
+has access.
+
 ## The code
 
 A code has 6 characters, with at least one letter and one digit. Characters that look alike, such as `0` and `O`, are left
@@ -128,6 +131,9 @@ out: `models/sign_in_code.go` lists those that a code can contain. People can ty
 - **It resists simultaneous tries.** A lock on its row makes them wait for each other.
 
 Each job deletes the expired codes, so no scheduled task is needed.
+
+The [devtools show the code](devtools.md#the-sign-in-code) without weakening production: their route exists only when
+`APP_ENV=local`, and the application reads the code from Mailpit without storing it.
 
 ## Limits
 

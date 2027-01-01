@@ -1,12 +1,38 @@
 # Devtools
 
-The devtools are a menu for developers. The wrench button at the bottom right of every page, error pages included, opens
-it. It only exists when `APP_ENV=local`.
+The devtools are tools for developers at the bottom right of the pages. They only exist when `APP_ENV=local`.
+
+## The menu
+
+The wrench button of every page, error pages included, opens it.
 
 | Item | Effect |
 | --- | --- |
 | Monitor, sun and moon buttons | Show the application in the system's color mode, in light mode or in dark mode. The browser remembers the choice |
 | Components | Opens the page that shows every [interface component](ui-components.md). Missing on the subdomains and domains of spaces, where this page doesn't exist |
 
-The menu is in `resources/js/components/devtools-menu.tsx`. Two shared props, set in `bootstrap/app.go`, control it:
-`devtools` shows the menu, and `mainDomain` its link to the components.
+## The sign-in code
+
+On the page where you type a sign-in code, the code appears beside the wrench button once its email reaches Mailpit.
+Select it to fill the field, then select **Sign in**. It works in the admin and in every space, so you don't have to
+[read the email in Mailpit](installation.md#read-local-emails).
+
+The button only shows a code that still works. It shows nothing when:
+
+- the email has no access, so no code is sent;
+- the code has expired, or too many wrong tries blocked it;
+- `MAIL_MAILER` isn't `mailpit`;
+- Mailpit doesn't answer.
+
+## Source files
+
+| Part | File |
+| --- | --- |
+| Which pages show what | `resources/js/components/devtools.tsx` |
+| The menu | `resources/js/components/devtools-menu.tsx` |
+| The button of the code | `resources/js/components/devtools-sign-in-code.tsx` |
+| The address that the button asks every 1.5 seconds, `/sign-in/code/mailpit` after the path of the place | `handlers/mailpitcodes/`, with its route in `routes/web.go` |
+| The search of the code in Mailpit | `actions/mailpit.go` |
+
+Two shared props, set in `bootstrap/app.go`, control the devtools: `devtools` shows them, and `mainDomain` the link to
+the components.

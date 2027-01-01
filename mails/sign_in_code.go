@@ -8,6 +8,9 @@ import (
 	"app/models"
 )
 
+// SignInCodeSubject is how the devtools find these emails in Mailpit.
+const SignInCodeSubject = "Your sign-in code"
+
 type SignInCode struct {
 	Code  string
 	Place string
@@ -15,7 +18,7 @@ type SignInCode struct {
 
 func (m SignInCode) Build(context.Context) mail.Message {
 	return mail.Message{
-		Subject: "Your sign-in code",
+		Subject: SignInCodeSubject,
 		View:    "mails.sign-in-code",
 		Data:    m,
 	}

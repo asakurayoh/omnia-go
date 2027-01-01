@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/components"
+	"app/handlers/mailpitcodes"
 	"app/handlers/profiles"
 	"app/handlers/sessions"
 	"app/handlers/signincodes"
@@ -28,18 +29,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 			route.Get("/_components", components.Show)
 		}
 
-		route.Prefix(places.Admin.Path).Middleware(places.Admin.Enter()).Group(admin)
+		route.Prefix(places.Admin.Path).Middleware(places.Admin.Enter()).Group(func(route *routing.Router) { admin(route, cfg) })
 		route.Prefix("/spaces/{tenant}").
 			Where("tenant", routing.Matches(models.ShortNamePattern)).
 			Middleware(tenancy.ByPath(), places.EnterInternalSpace{}).
 			Group(func(route *routing.Router) {
 				route.Get("/", spaces.Show).Middleware(places.RequireAccess{})
-				space(route)
+				space(route, cfg)
 			})
 	})
 
 	route.Middleware(places.EnterSpaceOfHost{}).Group(func(route *routing.Router) {
-		space(route)
+		space(route, cfg)
 		route.Get("/sign-in/link", signinlinks.Show)
 	})
 
@@ -48,8 +49,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 }
 
-func admin(route *routing.Router) {
-	signIn(route)
+func admin(route *routing.Router, cfg *config.Config) {
+	signIn(route, cfg)
 
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
 		route.Get("/", spaces.Index)
@@ -63,8 +64,8 @@ func admin(route *routing.Router) {
 
 // space adds the pages of a space other than its home page, whose route at the root
 // of a host is shared with the welcome page.
-func space(route *routing.Router) {
-	signIn(route)
+func space(route *routing.Router, cfg *config.Config) {
+	signIn(route, cfg)
 
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
 		route.Delete("/", spaces.Destroy)
@@ -74,7 +75,7 @@ func space(route *routing.Router) {
 }
 
 // signIn adds the pages that every place needs to sign people in and out.
-func signIn(route *routing.Router) {
+func signIn(route *routing.Router, cfg *config.Config) {
 	route.Middleware(places.RedirectIfAccess{}).Group(func(route *routing.Router) {
 		route.Get("/sign-in", signincodes.Create)
 		route.Post("/sign-in", signincodes.Store)
@@ -82,6 +83,9 @@ func signIn(route *routing.Router) {
 		code := route.Middleware(signincodes.Require{})
 		code.Get("/sign-in/code", sessions.Create)
 		code.Post("/sign-in/code", sessions.Store)
+		if cfg.App.Env == config.Local {
+			code.Get("/sign-in/code/mailpit", mailpitcodes.Show)
+		}
 	})
 	route.Post("/sign-out", sessions.Destroy)
 }
