@@ -65,7 +65,7 @@ func TestTheLinkOfTheCodeRevealsNeitherTheEmailNorTheCode(t *testing.T) {
 	link := lastCodeLink(t, emails)
 
 	emails.AssertSent(func(_ mails.SignInCode, email *mail.Email) bool {
-		return strings.Contains(email.Text, "Saisir le code: "+link)
+		return strings.Contains(email.Text, "Continuer la connexion: "+link)
 	})
 	if !strings.HasPrefix(link, "http://example.com/admin/sign-in/code/link?") {
 		t.Errorf("the link is %s", link)
