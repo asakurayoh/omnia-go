@@ -10,30 +10,24 @@ import (
 )
 
 type Services struct {
-	// MainHosts are the hosts of the main domain, without their port.
-	MainHosts []string
+	Hosts Hosts
 }
 
 func New(env *config.Env, app *laravel.App) Services {
-	return Services{MainHosts: mainHosts(env, app.Config().App.Env)}
+	return Services{Hosts: hosts(env, app.Config().App.Env)}
 }
 
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
 }
 
-// mainHosts returns the host of APP_URL and, locally, the one that another
-// device uses (see docs/remote-access.md).
-func mainHosts(env *config.Env, environment config.Environment) []string {
-	hosts := []string{env.Value("APP_URL", "localhost", hostOf)}
-
+func hosts(env *config.Env, environment config.Environment) Hosts {
+	found := Hosts{Main: env.Value("APP_URL", "localhost", hostOf)}
 	if environment == config.Local {
-		if remote := env.Value("REMOTE_URL", "", hostOf); remote != "" {
-			hosts = append(hosts, remote)
-		}
+		found.Remote = env.Value("REMOTE_URL", "", hostOf)
 	}
 
-	return hosts
+	return found
 }
 
 func hostOf(address string) (string, error) {
@@ -42,5 +36,5 @@ func hostOf(address string) (string, error) {
 		return "", errors.New("isn't a full address, such as https://example.com")
 	}
 
-	return parsed.Hostname(), nil
+	return NormalizeHost(parsed.Hostname()), nil
 }

@@ -13,7 +13,7 @@ const colorModes = [
     { value: 'dark', label: 'Dark', Icon: MoonIcon },
 ] satisfies { value: ColorMode; label: string; Icon: typeof SunIcon }[];
 
-export default function DevtoolsMenu() {
+export default function DevtoolsMenu({ mainDomain }: { mainDomain: boolean }) {
     const [open, setOpen] = useState(false);
     const colorMode = useColorMode();
 
@@ -52,14 +52,17 @@ export default function DevtoolsMenu() {
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
-                <Link
-                    href="/_components"
-                    className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}
-                    onClick={() => setOpen(false)}
-                >
-                    <ComponentIcon data-icon="inline-start" />
-                    Components
-                </Link>
+                {/* The page doesn't exist on the hosts of the spaces. */}
+                {mainDomain && (
+                    <Link
+                        href="/_components"
+                        className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}
+                        onClick={() => setOpen(false)}
+                    >
+                        <ComponentIcon data-icon="inline-start" />
+                        Components
+                    </Link>
+                )}
             </PopoverContent>
         </Popover>
     );

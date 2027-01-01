@@ -43,7 +43,9 @@ func deleteFromAdmin(client *laraveltest.Client, space models.Space, name string
 }
 
 func deleteFromSettings(client *laraveltest.Client, space models.Space, name string) *webtest.Response {
-	return submitDeletion(client, space.Path()+"/settings", space.Path(), space.ID, name)
+	address := space.Address(client.Context())
+
+	return submitDeletion(client, address+"/settings", address+"/", space.ID, name)
 }
 
 // sendCodes stores a sign-in code for each email at the sign-in page of the place.

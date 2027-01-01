@@ -15,8 +15,11 @@ How the owner of a space or a super admin deletes it. Deletion is final: to lear
 2. Select **Delete this space**.
 3. [Confirm](#confirm-the-deletion).
 
-An owner then sees the welcome page, still signed in: their other spaces stay open. A super admin goes back to the list
-of spaces.
+An owner then sees the welcome page, and a super admin the list of spaces.
+
+If the space was internal, you stay signed in, and your other internal spaces stay open. If it had a subdomain or a
+domain, its address stops working, and your session there ends. A super admin who isn't signed in to the admin is asked
+to sign in.
 
 ## Delete it from the list of spaces
 

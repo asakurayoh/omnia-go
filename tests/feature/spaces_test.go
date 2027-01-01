@@ -31,9 +31,15 @@ func superAdmin(t *testing.T) *laraveltest.Client {
 }
 
 func createSpace(client *laraveltest.Client, name, shortName, owner string) *webtest.Response {
+	return createSpaceWith(client, name, shortName, owner, "internal", "")
+}
+
+func createSpaceWith(client *laraveltest.Client, name, shortName, owner, access, domain string) *webtest.Response {
 	return client.From("/admin/spaces/create").Post("/admin/spaces", url.Values{
 		"name":        {name},
 		"short_name":  {shortName},
+		"access":      {access},
+		"domain":      {domain},
 		"owner_email": {owner},
 	})
 }
@@ -47,6 +53,15 @@ func findUser(t *testing.T, client *laraveltest.Client, email string) models.Use
 	}
 
 	return user
+}
+
+// unnamable describes a space whose name the column refuses, after the tenant and
+// the account are created.
+func unnamable(shortName string) actions.NewSpace {
+	details := newSpace(shortName, "sam@example.com")
+	details.Name = strings.Repeat("a", 256)
+
+	return details
 }
 
 func assertNothingCreated(client *laraveltest.Client) {
@@ -66,13 +81,18 @@ func TestTheAdminStartsWithNoSpaces(t *testing.T) {
 		AssertOK().
 		AssertInertia("Spaces/Create").
 		AssertTitle("New space · Omnia").
-		AssertProp("addressPrefix", "http://example.com/spaces/")
+		AssertProp("addresses", map[string]string{
+			"internal":  "http://example.com/spaces/{name}",
+			"subdomain": "http://{name}.example.com",
+			"domain":    "http://{name}",
+		})
 }
 
 func TestSpacesAreListedByName(t *testing.T) {
 	client := superAdmin(t)
 	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
-	createSpace(client, "Camera Museum", "cameras", "sam@example.com").AssertValid()
+	createSpaceWith(client, "Stamp Society", "stamps", "marie@example.com", "domain", "stamps.example.org").AssertValid()
+	createSpaceWith(client, "Camera Museum", "cameras", "sam@example.com", "subdomain", "").AssertValid()
 
 	ids, err := model.Query[models.Space]().OrderBy("name").Pluck[int64](client.Context(), "id")
 	if err != nil {
@@ -80,8 +100,9 @@ func TestSpacesAreListedByName(t *testing.T) {
 	}
 
 	client.Get("/admin").AssertProp("spaces", []map[string]any{
-		{"id": ids[0], "name": "Camera Museum", "access": "internal", "address": "http://example.com/spaces/cameras", "path": "/spaces/cameras", "owner": "sam@example.com"},
-		{"id": ids[1], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "path": "/spaces/vinyl", "owner": "marie@example.com"},
+		{"id": ids[0], "name": "Camera Museum", "access": "subdomain", "address": "http://cameras.example.com", "link": "http://cameras.example.com", "owner": "sam@example.com"},
+		{"id": ids[1], "name": "Stamp Society", "access": "domain", "address": "http://stamps.example.org", "link": "http://stamps.example.org", "owner": "marie@example.com"},
+		{"id": ids[2], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "link": "/spaces/vinyl", "owner": "marie@example.com"},
 	})
 }
 
@@ -131,14 +152,14 @@ func TestTheOwnerGetsNoEmailWhenTheCreationFails(t *testing.T) {
 	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
 
 	createSpace(client, "Other Club", "vinyl", "sam@example.com").AssertInvalid("short_name")
-	if err := actions.CreateSpace(client.Context(), "Other Club", "vinyl", "sam@example.com"); err == nil {
+	if err := actions.CreateSpace(client.Context(), newSpace("vinyl", "sam@example.com")); err == nil {
 		t.Error("the short name was taken twice")
 	}
-	if err := actions.CreateSpace(client.Context(), strings.Repeat("a", 256), "cameras", "sam@example.com"); err == nil {
+	if err := actions.CreateSpace(client.Context(), unnamable("cameras")); err == nil {
 		t.Error("the long name was accepted")
 	}
 	err := db.Transaction(client.Context(), func(ctx context.Context) error {
-		if err := actions.CreateSpace(ctx, "Camera Museum", "cameras", "sam@example.com"); err != nil {
+		if err := actions.CreateSpace(ctx, newSpace("cameras", "sam@example.com")); err != nil {
 			return err
 		}
 
@@ -229,11 +250,9 @@ func TestShortNamesAreUnique(t *testing.T) {
 // A request can take the short name after another one passed validation.
 func TestTakingAShortNameTwiceCreatesNothingMore(t *testing.T) {
 	client := tests.New(t)
-	if err := actions.CreateSpace(client.Context(), "Vinyl Club", "vinyl", "marie@example.com"); err != nil {
-		t.Fatal(err)
-	}
+	ownedSpace(t, client, "vinyl", "marie@example.com")
 
-	err := actions.CreateSpace(client.Context(), "Other Club", "vinyl", "sam@example.com")
+	err := actions.CreateSpace(client.Context(), newSpace("vinyl", "sam@example.com"))
 
 	if !errors.Is(err, actions.ErrShortNameTaken) {
 		t.Errorf("the second creation returned %v, want %v", err, actions.ErrShortNameTaken)
@@ -246,8 +265,7 @@ func TestTakingAShortNameTwiceCreatesNothingMore(t *testing.T) {
 func TestAFailedCreationLeavesNothing(t *testing.T) {
 	client := tests.New(t)
 
-	// The column refuses this name, after the tenant and the account are created.
-	err := actions.CreateSpace(client.Context(), strings.Repeat("a", 256), "vinyl", "marie@example.com")
+	err := actions.CreateSpace(client.Context(), unnamable("vinyl"))
 
 	if err == nil {
 		t.Fatal("the space was created")

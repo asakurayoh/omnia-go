@@ -31,7 +31,7 @@ type RedirectIfAccess struct{}
 
 func (RedirectIfAccess) Handle(r *web.Request, next web.Next) *web.Response {
 	if hasAccess(r) {
-		return web.Redirect(Current(r).Path)
+		return web.Redirect(Current(r).HomePath())
 	}
 
 	return next(r)
@@ -44,7 +44,7 @@ func RedirectIntended(r *web.Request) *web.Response {
 		return web.Redirect(page)
 	}
 
-	return web.Redirect(place.Path)
+	return web.Redirect(place.HomePath())
 }
 
 func hasAccess(r *web.Request) bool {

@@ -8,14 +8,14 @@ import { PlaceLayout } from '@/layouts/place-layout';
 import { cn } from '@/lib/utils';
 import type { Place } from '@/types/place';
 
-const accessLabels = { internal: 'Internal' };
+const accessLabels = { internal: 'Internal', subdomain: 'Subdomain', domain: 'Domain' };
 
 interface Space {
     id: number;
     name: string;
     access: keyof typeof accessLabels;
     address: string;
-    path: string;
+    link: string;
     owner: string;
 }
 
@@ -68,7 +68,7 @@ export default function Index({ place, spaces }: Props) {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <a
-                                        href={space.path}
+                                        href={space.link}
                                         target="_blank"
                                         aria-label={`Open ${space.name}`}
                                         className={cn(buttonVariants({ variant: 'outline' }))}

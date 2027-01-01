@@ -5,13 +5,15 @@ parts fit together and why. To sign in yourself, see [Sign in to the admin](supe
 
 ## Places
 
-People sign in to a *place*, a part of the application with its own sign-in page. A `places.Place` holds its name, its
-path, and `RoleOf`, the function that returns the role of an account there. An account without a role has no access.
+People sign in to a *place*, a part of the application with its own sign-in page. A `places.Place` holds its name, the
+prefix of its paths, and `RoleOf`, the function that returns the role of an account there. An account without a role has
+no access.
 
-| Place | Path | Roles |
+| Place | Prefix | Roles |
 | --- | --- | --- |
 | The admin, `places.Admin` | `/admin` | Super admin |
-| Each [internal space](spaces.md) | `/spaces/<short name>` | Owner, or super admin for the others |
+| Each internal space | `/spaces/<short name>` | Owner, or super admin for the others |
+| Each space with a [host of its own](spaces.md#where-a-space-answers) | None | Owner, or super admin for the others |
 
 The ID of a place identifies it in codes, jobs and sessions. For a space, it holds the number of its row, which is never
 reused, and not its short name, which becomes free when the space is deleted. A new space therefore can't accept a code
@@ -20,16 +22,20 @@ that was sent for a deleted one.
 Every place shares the same sign-in pages and the same emailed codes; its other pages are its own. In `routes/web.go`,
 the `signIn` function adds the sign-in routes, and these middleware of `places/` do the rest:
 
-- `Enter`, or `EnterInternalSpace` for a space, makes the place available to the handlers, through `places.Current`.
+- `Enter`, or `EnterInternalSpace` and `EnterSpaceOfHost` for a space, makes the place available to the handlers,
+  through `places.Current`.
 - `RequireAccess` checks the access on **every** request, so that losing a role takes effect at once. It sends everyone
   else to the sign-in page, then back to the page they wanted. An account without access is treated like a visitor who
   isn't signed in, and can sign in as another account.
 - `RedirectIfAccess` skips the sign-in pages for people who already have access.
-- `MainDomain` answers with a 404 error outside the host of `APP_URL`. When `APP_ENV=local`, it also accepts the host
-  of `REMOTE_URL`, for [another device](remote-access.md). The application refuses to start if `APP_URL`, or
-  `REMOTE_URL` locally, isn't a full address, such as `https://example.com`.
 
-## One session for the main domain
+Other middleware check the [host of the request](spaces.md#how-a-request-finds-its-space). The application refuses to
+start if `APP_URL`, or `REMOTE_URL` locally, isn't a full address, such as `https://example.com`.
+
+## One session for each host
+
+The main domain has a session, and so does each space with a subdomain or a domain. Signing in or out on one host
+changes nothing on the others.
 
 The admin and the internal spaces share the session of the main domain, which holds one account at a time:
 
@@ -39,6 +45,16 @@ The admin and the internal spaces share the session of the main domain, which ho
 - Signing in as another account replaces the first one everywhere.
 
 Sharing the session doesn't share the access: each place checks the role of the account.
+
+Three protections keep the sessions of the hosts apart:
+
+- **The cookies belong to one host.** Those of the session and of its CSRF token have no `Domain`: a browser sends them
+  back only to the host that set them. `bootstrap/app.go` sets this in code: `SESSION_DOMAIN` has no effect.
+- **A session works on its own host only.** `places.SeparateSessions` writes the number of the space in the session, and
+  ends a session that reaches another host. Whoever takes over the domain of a space receives the cookies of its
+  visitors, and can't use them elsewhere. A new space on the same host doesn't inherit them either.
+- **A host can't send a form to another one.** The framework's CSRF protection accepts a request from the same origin,
+  or with the token of the session. Two subdomains of the same domain are different origins: don't set `AllowSameSite`.
 
 ## From the email to the session
 

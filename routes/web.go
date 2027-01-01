@@ -19,17 +19,25 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	home := web.Handler(spaces.Show).Through(places.EnterSpaceOfHost{}, places.RequireAccess{})
+	route.Get("/", places.ByHost(welcome.Show, home))
 
-	if cfg.App.Env == config.Local {
-		route.Get("/_components", components.Show)
-	}
+	route.Middleware(places.MainDomain{}).Group(func(route *routing.Router) {
+		if cfg.App.Env == config.Local {
+			route.Get("/_components", components.Show)
+		}
 
-	route.Prefix(places.Admin.Path).Middleware(places.MainDomain{}, places.Admin.Enter()).Group(admin)
-	route.Prefix("/spaces/{tenant}").
-		Where("tenant", routing.Matches(models.ShortNamePattern)).
-		Middleware(places.MainDomain{}, tenancy.ByPath(), places.EnterInternalSpace{}).
-		Group(space)
+		route.Prefix(places.Admin.Path).Middleware(places.Admin.Enter()).Group(admin)
+		route.Prefix("/spaces/{tenant}").
+			Where("tenant", routing.Matches(models.ShortNamePattern)).
+			Middleware(tenancy.ByPath(), places.EnterInternalSpace{}).
+			Group(func(route *routing.Router) {
+				route.Get("/", spaces.Show).Middleware(places.RequireAccess{})
+				space(route)
+			})
+	})
+
+	route.Middleware(places.EnterSpaceOfHost{}).Group(space)
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
@@ -48,11 +56,12 @@ func admin(route *routing.Router) {
 	})
 }
 
+// space adds the pages of a space other than its home page, whose route at the root
+// of a host is shared with the welcome page.
 func space(route *routing.Router) {
 	signIn(route)
 
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
-		route.Get("/", spaces.Show)
 		route.Delete("/", spaces.Destroy)
 		route.Get("/profile", profiles.Show)
 		route.Get("/settings", spaces.Edit)

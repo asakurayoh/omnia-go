@@ -3,6 +3,7 @@
 package places
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strconv"
@@ -24,7 +25,8 @@ type Place struct {
 	Name string `json:"name"`
 	// Label appears in the top bar.
 	Label string `json:"label"`
-	// Path is the address of the home page, and the prefix of the others.
+	// Path is the prefix of the addresses of its pages. It is empty for a space that
+	// has a host to itself.
 	Path string `json:"path"`
 	// IsSpace tells the pages to offer what only a space has, such as its settings.
 	IsSpace bool `json:"isSpace,omitzero"`
@@ -82,6 +84,11 @@ func Find(ctx context.Context, id string) (Place, error) {
 // Allows reports whether the user has access to the place.
 func (p Place) Allows(user *models.User) bool {
 	return p.RoleOf(user) != models.NoRole
+}
+
+// HomePath is the address of the home page.
+func (p Place) HomePath() string {
+	return cmp.Or(p.Path, "/")
 }
 
 func (p Place) SignInPath() string {

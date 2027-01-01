@@ -1,41 +1,76 @@
 # How spaces work
 
 A space is a tenant of Omnia: a part of the application that belongs to one account, its owner. This page explains, for
-developers, who can enter a space, how spaces are stored, what deleting one removes and what keeps their data apart.
-See also [Create a space](create-space.md) and [Delete a space](delete-space.md).
+developers, where a space answers, who can enter it, how spaces are stored, what deleting one removes and what keeps
+their data apart. See also [Create a space](create-space.md) and [Delete a space](delete-space.md).
 
 ## What a space holds
 
 | Value | Meaning |
 | --- | --- |
 | Name | What people call it |
-| Short name | The ID of its tenant, which appears in its address |
-| Access | Where it answers. The only access is `internal`: under the main domain, at `/spaces/<short name>` |
+| Short name | The ID of its tenant, which appears in its address unless it has a domain |
+| Access | [Where it answers](#where-a-space-answers): `internal`, `subdomain` or `domain` |
+| Domain | Its host, for the `domain` access only. Each domain belongs to one space |
 | Owner | An account of the `users` table. One account can own several spaces |
 
 None of them can be changed.
 
 A short name has 1 to 63 lowercase letters, digits and single hyphens, without a hyphen at either end. It is unique, and
-`models.ReservedNames`, in `models/space.go`, lists the names that the application keeps for itself.
+`models.ReservedNames`, in `models/space.go`, lists the names that the application keeps for itself, whatever the
+access.
+
+## Where a space answers
+
+A space answers at one address only, the one of its access. For a space whose short name is `acme`, when `APP_URL` is
+`https://example.com`:
+
+| Access | Address | Its session |
+| --- | --- | --- |
+| `internal` | `https://example.com/spaces/acme` | The one of the main domain |
+| `subdomain` | `https://acme.example.com` | Its own |
+| `domain` | `https://collection-acme.com` | Its own |
+
+Every other address gives a 404 error, such as `/spaces/acme` for a space that has a subdomain. The pages are the same
+for the three accesses. On a host of its own, a space has them at the root: `/` is its home page and `/sign-in` its
+sign-in page. The welcome page, the admin, the API and the internal spaces don't exist there.
+
+The main domain is the host of `APP_URL`. When `APP_ENV=local`, the host of `REMOTE_URL` shows the same pages, for
+[another device](remote-access.md), but has no subdomains.
+
+`Space.Address`, in `models/space.go`, builds the full address of a space for the pages and the emails, with the scheme
+and the port of `APP_URL`.
+
+### How a request finds its space
+
+`places.KnownHost`, in `places/hosts.go`, runs before the routes, on every request but the health check. It compares
+hosts without their case, port and trailing dot:
+
+| Host | Result |
+| --- | --- |
+| The main domain | The request goes on, without a query |
+| A subdomain of the main domain | The space with this short name and the `subdomain` access |
+| Any other | The space with this domain and the `domain` access |
+| One that no space has | A 404 error on every path, static files and the API included |
+
+It replaces the framework's `TrustHosts`, whose list of hosts is fixed when the application starts, and runs in every
+environment. A forged host therefore reaches no page and starts no session. `/up` answers on any host, because the
+checks of a server often use its IP address.
+
+In `routes/web.go`, other middleware of `places/` then guard the routes:
+
+- `MainDomain` keeps the admin, the internal spaces and, in `bootstrap/app.go`, the API off the hosts of the spaces.
+- `tenancy.ByPath`, from the package, finds the tenant of an internal space by its short name. It doesn't look at the
+  access: `EnterInternalSpace` refuses the spaces that aren't internal, then makes the space the current
+  [place](sign-in.md#places).
+- `EnterSpaceOfHost` does the same for the space that `KnownHost` found.
+- `ByHost` chooses between the welcome page and the home page of a space, which share the path `/`.
 
 ## Who can enter a space
 
 Its owner and the [super admins](super-admins.md), after [signing in](sign-in.md). The application checks it on every
 request. Everyone else gets the sign-in page of the space, which never says that they lack access. Those who can enter a
 space can also [delete it](delete-space.md).
-
-An internal space answers on the host of `APP_URL` and, when `APP_ENV=local`, on the one of `REMOTE_URL`. An unknown
-short name gives a 404 error, and so does a space whose access isn't `internal`.
-
-In `routes/web.go`, these middleware run before every page under `/spaces/<short name>`, in this order:
-
-1. `places.MainDomain` refuses the other hosts.
-2. `tenancy.ByPath`, from the package, finds the tenant by its short name and makes it the current one. It doesn't look
-   at the access of the space.
-3. `places.EnterInternalSpace` loads the space, refuses those that aren't internal, and makes the space the current
-   [place](sign-in.md#places).
-
-`Space.Address`, in `models/space.go`, builds the full address of a space for the pages and the emails.
 
 ## One database for every space
 
@@ -46,11 +81,15 @@ tenant, so `bootstrap/app.go` sets the mode in code: the `TENANCY_DATABASE` envi
 | Table | Created by | Holds |
 | --- | --- | --- |
 | `tenants` | The package | A row per space, whose `id` is the short name |
-| `domains` | The package | Nothing yet |
-| `spaces` | Omnia | The name, the access and the owner, with the tenant's ID in `tenant_id` |
+| `domains` | The package | Nothing: a space has one domain at most, in its own row |
+| `spaces` | Omnia | The name, the access, the domain and the owner, with the tenant's ID in `tenant_id` |
 
 Foreign keys tie a space to its tenant and to its owner. Deleting the tenant deletes the space. The database refuses to
-delete an account that owns a space.
+delete an account that owns a space. It also refuses a domain that another space has, or that comes with another access
+than `domain`.
+
+The package can look up a tenant by its host, but only in `domains`. Don't use its `ByDomain` and `BySubdomain`
+middleware, nor `tenancy.AddDomain`.
 
 `actions.CreateSpace` creates the tenant, the account of the owner when the email has none, and the space in one
 transaction: either all of them are created, or none. The email to the owner is queued after the transaction: a failed
@@ -61,9 +100,10 @@ creation sends nothing, and a failed email doesn't undo the space.
 | Removed | Kept |
 | --- | --- |
 | The space and its tenant | Every account, including that of an owner who has no other space |
-| The sign-in codes sent for the space | The sessions: the owner stays signed in to the main domain |
+| The sign-in codes sent for the space | The session of the main domain |
+| The access to its host, and [the session there](sign-in.md#one-session-for-each-host) | |
 
-Deletion is final, and the short name is free at once.
+Deletion is final, and the short name and the domain are free at once.
 
 `actions.DeleteSpace` does it in one transaction: either everything listed is removed, or nothing. It first locks the
 row of the space by its number: a request that loaded the space before another one deleted it ends with a 404 error, and
@@ -90,7 +130,7 @@ The [package's documentation](https://github.com/orhan17/laravel-tenancy-go#sche
 
 The package doesn't check [who can enter a space](#who-can-enter-a-space): that is up to the application. Don't use its
 `ScopeSessions` middleware, which ties a session to one tenant: internal spaces
-[share theirs](sign-in.md#one-session-for-the-main-domain).
+[share theirs](sign-in.md#one-session-for-each-host).
 
 ## The package's commands
 

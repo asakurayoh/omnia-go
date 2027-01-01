@@ -14,14 +14,28 @@ import (
 	"app/places"
 )
 
-var ErrShortNameTaken = errors.New("another space has this short name")
+var (
+	ErrShortNameTaken = errors.New("another space has this short name")
+	ErrDomainTaken    = errors.New("another space has this domain")
+)
 
-// CreateSpace creates an internal space, its tenant, and the account of its
-// owner when this normalized email has none. It creates all of them or none, then
-// emails the address of the space to the owner.
-func CreateSpace(ctx context.Context, name, shortName, ownerEmail string) error {
+// NewSpace is what CreateSpace needs, already validated.
+type NewSpace struct {
+	Name      string
+	ShortName string
+	Access    models.SpaceAccess
+	// Domain counts only for a models.DomainSpace.
+	Domain string
+	// OwnerEmail is normalized.
+	OwnerEmail string
+}
+
+// CreateSpace creates a space, its tenant, and the account of its owner when the
+// email has none. It creates all of them or none, then emails the address of the
+// space to the owner.
+func CreateSpace(ctx context.Context, details NewSpace) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		err := tenancy.Create(ctx, &tenancy.Tenant{ID: shortName})
+		err := tenancy.Create(ctx, &tenancy.Tenant{ID: details.ShortName})
 		if db.IsUniqueViolation(err) {
 			return ErrShortNameTaken
 		}
@@ -29,18 +43,26 @@ func CreateSpace(ctx context.Context, name, shortName, ownerEmail string) error 
 			return err
 		}
 
-		owner, _, err := model.FirstOrCreate[models.User](ctx, db.Values{"email": ownerEmail}, nil)
+		owner, _, err := model.FirstOrCreate[models.User](ctx, db.Values{"email": details.OwnerEmail}, nil)
 		if err != nil {
 			return err
 		}
 
 		space := models.Space{
-			TenantID: shortName,
-			Name:     name,
-			Access:   models.InternalSpace,
+			TenantID: details.ShortName,
+			Name:     details.Name,
+			Access:   details.Access,
 			OwnerID:  owner.ID,
 		}
-		if err := model.Create(ctx, &space); err != nil {
+		if space.Access == models.DomainSpace {
+			space.Domain = &details.Domain
+		}
+		err = model.Create(ctx, &space)
+		// The short name is unique too, but creating the tenant already took it.
+		if db.IsUniqueViolation(err) {
+			return ErrDomainTaken
+		}
+		if err != nil {
 			return err
 		}
 

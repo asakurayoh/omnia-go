@@ -92,15 +92,19 @@ func TestTheAdminAnswersOnlyOnTheMainDomain(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 
+	acme := newSpace("acme", admin.Email)
+	acme.Access = models.SubdomainSpace
+	spaceWith(t, client, acme)
+
 	for _, path := range []string{"/admin", "/admin/profile", "/admin/sign-in", "/admin/sign-in/code"} {
 		client.Get("http://acme.example.com" + path).AssertNotFound()
 		client.ActingAs(&admin).Get("http://other.test" + path).AssertNotFound()
 	}
 	client.Post("http://other.test/admin/sign-in", url.Values{"email": {admin.Email}}).AssertNotFound()
 	client.Post("http://other.test/admin/sign-out", nil).AssertNotFound()
+	client.Post("http://acme.example.com/admin/sign-in", url.Values{"email": {admin.Email}}).AssertNotFound()
 
 	client.Get("http://EXAMPLE.com:8000/admin/sign-in").AssertOK()
-	client.Get("http://other.test/").AssertOK().AssertInertia("Welcome")
 }
 
 func TestTheAdminAnswersOnTheRemoteAddressOnlyLocally(t *testing.T) {

@@ -9,21 +9,36 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { cn } from '@/lib/utils';
-import type { Place } from '@/types/place';
+import { homePath, type Place } from '@/types/place';
+
+const accesses = [
+    { value: 'internal', label: 'Internal', help: 'A page of this site. Nothing to set up.' },
+    { value: 'subdomain', label: 'Subdomain', help: 'Its own address under this site.' },
+    { value: 'domain', label: 'Domain', help: 'A domain you own and point to this server.' },
+] as const;
+
+type Access = (typeof accesses)[number]['value'];
+
+const exampleDomain = 'collection.example.com';
 
 interface Props {
     place: Place;
-    addressPrefix: string;
+    /** The address of a space of each access, where `{name}` stands for its domain or its short name. */
+    addresses: Record<Access, string>;
 }
 
-export default function Create({ place, addressPrefix }: Props) {
+export default function Create({ place, addresses }: Props) {
     const [shortName, setShortName] = useState('');
+    const [access, setAccess] = useState<Access>('internal');
+    const [domain, setDomain] = useState('');
+    const typed = access === 'domain' ? domain : shortName;
+    const example = access === 'domain' ? exampleDomain : 'short-name';
 
     return (
         <PlaceLayout place={place}>
             <div className="flex w-full max-w-xl flex-col gap-6">
                 <div className="flex flex-col items-start gap-2">
-                    <BackLink href={place.path}>{place.label}</BackLink>
+                    <BackLink href={homePath(place)}>{place.label}</BackLink>
                     <h1 className="text-2xl font-semibold">New space</h1>
                 </div>
                 <Form action={`${place.path}/spaces`} method="post" className="flex flex-col gap-6">
@@ -41,6 +56,53 @@ export default function Create({ place, addressPrefix }: Props) {
                                 value={shortName}
                                 onChange={(event) => setShortName(event.target.value)}
                             />
+                            <fieldset
+                                className="flex flex-col"
+                                aria-describedby={errors.access ? 'access-error' : undefined}
+                            >
+                                <legend className="mb-2 text-sm leading-none font-medium">Access</legend>
+                                <div className="grid gap-2 sm:grid-cols-3">
+                                    {accesses.map(({ value, label, help }) => (
+                                        <label
+                                            key={value}
+                                            className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                                        >
+                                            <span className="flex items-center gap-2 font-medium">
+                                                <input
+                                                    type="radio"
+                                                    name="access"
+                                                    value={value}
+                                                    checked={access === value}
+                                                    onChange={() => setAccess(value)}
+                                                    aria-label={label}
+                                                    aria-describedby={`access-${value}-help`}
+                                                    className="accent-primary outline-none"
+                                                />
+                                                {label}
+                                            </span>
+                                            <span id={`access-${value}-help`} className="text-muted-foreground">
+                                                {help}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <FieldError id="access-error" message={errors.access} />
+                            </fieldset>
+                            {access === 'domain' && (
+                                <Field
+                                    name="domain"
+                                    label="Domain"
+                                    help="Set up its DNS and HTTPS certificate before you create the space."
+                                    error={errors.domain}
+                                    placeholder={exampleDomain}
+                                    inputMode="url"
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    value={domain}
+                                    onChange={(event) => setDomain(event.target.value)}
+                                />
+                            )}
                             <Field
                                 name="owner_email"
                                 label="Owner's email"
@@ -51,14 +113,15 @@ export default function Create({ place, addressPrefix }: Props) {
                             <div className="rounded-lg bg-muted p-3 text-sm">
                                 <p className="text-muted-foreground">Address of the space</p>
                                 <p className="font-medium break-all">
-                                    {addressPrefix}
-                                    {shortName.trim().toLowerCase()}
+                                    {addresses[access].replace('{name}', () => typed.trim().toLowerCase() || example)}
                                 </p>
                             </div>
-                            <p className="text-sm text-muted-foreground">The short name can&apos;t be changed later.</p>
+                            <p className="text-sm text-muted-foreground">
+                                The short name and the access can&apos;t be changed later.
+                            </p>
                             <div className="flex gap-2">
                                 <SubmitButton processing={processing}>Create and send the link</SubmitButton>
-                                <Link href={place.path} className={cn(buttonVariants({ variant: 'outline' }))}>
+                                <Link href={homePath(place)} className={cn(buttonVariants({ variant: 'outline' }))}>
                                     Cancel
                                 </Link>
                             </div>

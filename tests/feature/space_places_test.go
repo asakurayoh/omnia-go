@@ -25,10 +25,20 @@ import (
 func ownedSpace(t *testing.T, client *laraveltest.Client, shortName, owner string) models.Space {
 	t.Helper()
 
-	if err := actions.CreateSpace(client.Context(), shortName, shortName, owner); err != nil {
+	return spaceWith(t, client, newSpace(shortName, owner))
+}
+
+func newSpace(shortName, owner string) actions.NewSpace {
+	return actions.NewSpace{Name: shortName, ShortName: shortName, Access: models.InternalSpace, OwnerEmail: owner}
+}
+
+func spaceWith(t *testing.T, client *laraveltest.Client, details actions.NewSpace) models.Space {
+	t.Helper()
+
+	if err := actions.CreateSpace(client.Context(), details); err != nil {
 		t.Fatal(err)
 	}
-	space, err := model.Query[models.Space]().WhereEq("tenant_id", shortName).First(client.Context())
+	space, err := model.Query[models.Space]().WhereEq("tenant_id", details.ShortName).First(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,9 +72,9 @@ func actingAs(t *testing.T, client *laraveltest.Client, email string) *laravelte
 func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
-	if err := actions.CreateSpace(client.Context(), "Vinyl Club", "vinyl", "marie@example.com"); err != nil {
-		t.Fatal(err)
-	}
+	details := newSpace("vinyl", "marie@example.com")
+	details.Name = "Vinyl Club"
+	spaceWith(t, client, details)
 	owner := findUser(t, client, "marie@example.com")
 
 	client.Get("/spaces/vinyl").
@@ -273,33 +283,32 @@ func TestTheCodeOfADeletedSpaceIsNotSent(t *testing.T) {
 	client.AssertNothingReported()
 }
 
-func TestOnlyInternalSpacesAnswerUnderTheMainDomain(t *testing.T) {
+func TestUnknownSpacesAreNotFound(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 	ownedSpace(t, client, "vinyl", "marie@example.com")
-	elsewhere := ownedSpace(t, client, "cameras", "marie@example.com")
-	updateSpace(t, client, &elsewhere, db.Values{"access": "subdomain"})
 	signedIn := client.NewBrowser().ActingAs(&admin)
 
-	addresses := []string{
-		"/spaces/unknown", "/spaces/VINYL", "/spaces/%FF", "/spaces/%00", "/spaces/cameras",
-		"http://other.test/spaces/vinyl", "http://vinyl.example.com/spaces/vinyl",
-	}
-	for _, address := range addresses {
+	for _, address := range []string{"/spaces/unknown", "/spaces/VINYL", "/spaces/%FF", "/spaces/%00"} {
 		for _, visitor := range []*laraveltest.Client{client, signedIn} {
 			visitor.Get(address).AssertNotFound().AssertInertia("Error").AssertProp("error.message", "Not Found")
-			for _, page := range []string{"/profile", "/sign-in", "/sign-in/code"} {
-				visitor.Get(address + page).AssertNotFound()
-			}
-			visitor.Post(address+"/sign-in", url.Values{"email": {admin.Email}}).AssertNotFound()
-			visitor.Post(address+"/sign-in/code", url.Values{"code": {"ACDEF3"}}).AssertNotFound()
-			visitor.Post(address+"/sign-out", nil).AssertNotFound()
+			assertNoSpaceAt(visitor, address)
 		}
 	}
 
 	signedIn.Get("/spaces").AssertNotFound()
 	signedIn.Get("/spaces/vinyl/unknown").AssertNotFound()
 	signedIn.Get("/spaces/vinyl").AssertOK()
+}
+
+// assertNoSpaceAt checks that no page of a space answers under the address.
+func assertNoSpaceAt(client *laraveltest.Client, address string) {
+	for _, page := range []string{"/profile", "/settings", "/sign-in", "/sign-in/code"} {
+		client.Get(address + page).AssertNotFound()
+	}
+	client.Post(address+"/sign-in", url.Values{"email": {"marie@example.com"}}).AssertNotFound()
+	client.Post(address+"/sign-in/code", url.Values{"code": {"ACDEF3"}}).AssertNotFound()
+	client.Post(address+"/sign-out", nil).AssertNotFound()
 }
 
 func TestSpacesAnswerOnTheRemoteAddressOnlyLocally(t *testing.T) {

@@ -5,15 +5,7 @@ They also have access to every [space](spaces.md#who-can-enter-a-space).
 
 ## Before you start
 
-[Install Omnia](installation.md). If your copy is already installed, update its frontend packages and its tables:
-
-```sh
-ddev npm ci
-ddev restart
-ddev laravel migrate
-```
-
-The restart makes Vite load the new packages.
+[Install Omnia](installation.md). If your copy is already installed, [update it](installation.md#update-your-copy).
 
 ## Give the role
 

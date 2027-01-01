@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -18,6 +19,7 @@ import (
 	"app/jobs"
 	"app/listeners"
 	"app/models"
+	"app/places"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -41,7 +43,13 @@ func Options() laravel.Options {
 				m.TrustedProxies = []string{"*"}
 			}
 
-			m.Web.Append(auth.Session[models.User]{})
+			// KnownHost runs first, so that an unknown host gets nothing but its 404,
+			// inside SecurityHeaders, which apply to that answer too.
+			m.Global.Remove(middleware.SecurityHeaders{}, middleware.TrustHosts{})
+			m.Global.Prepend(middleware.SecurityHeaders{}, places.KnownHost{})
+			m.API.Prepend(places.MainDomain{})
+
+			m.Web.Append(places.SeparateSessions{}, auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -74,6 +82,8 @@ func configure(cfg *config.Config, _ *config.Env) {
 	cfg.App.Name = "Omnia"
 	// Laravel copies the name here before it calls configure.
 	cfg.Mail.FromName = cfg.App.Name
+	// Without a domain, a browser sends its cookies back to the exact host that set them.
+	cfg.Session.Domain = ""
 }
 
 // configureTenancy keeps every tenant in the application's database. It is set in
@@ -99,8 +109,9 @@ func register(app *laravel.Registrar) error {
 
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
-		"name":     config.From(r).App.Name,
-		"devtools": config.From(r).App.Env == config.Local,
-		"status":   r.Session().Get("status"),
+		"name":       config.From(r).App.Name,
+		"devtools":   config.From(r).App.Env == config.Local,
+		"mainDomain": places.SpaceOfHost(r) == nil,
+		"status":     r.Session().Get("status"),
 	}, nil
 }

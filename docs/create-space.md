@@ -5,22 +5,30 @@ see [How spaces work](spaces.md). To delete one, see [Delete a space](delete-spa
 
 ## Before you start
 
-[Sign in to the admin](super-admins.md#sign-in-to-the-admin). If your copy is already installed, update its
-tables:
+[Sign in to the admin](super-admins.md#sign-in-to-the-admin). If your local copy is already installed,
+[update it](installation.md#update-your-copy).
 
-```sh
-ddev laravel migrate
-```
+Choose the access of the space, which sets its address and can't be changed later:
+
+| Access | Address of the space `vinyl` | To set up first |
+| --- | --- | --- |
+| Internal | `https://example.com/spaces/vinyl` | Nothing |
+| Subdomain | `https://vinyl.example.com` | [The subdomains](#set-up-the-subdomains), once for all the spaces |
+| Domain | `https://collection-vinyl.com` | [The domain](#set-up-a-domain), for each space |
+
+A space with the **Subdomain** or **Domain** access has its own session: people sign in there separately.
 
 ## Steps
 
 1. In the admin, select **New space**.
 2. Enter the **Name** of the space.
-3. Enter its **Short name**, such as `vinyl`. It appears in the address of the space, shown below the form's fields, and
-   can't be changed later. Capital letters become lowercase.
-4. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays as
-   it is.
-5. Select **Create and send the link**. The list of spaces shows the new one.
+3. Enter its **Short name**, such as `vinyl`. With the **Internal** and **Subdomain** accesses, it appears in the address
+   of the space, shown below the form's fields. It can't be changed later. Capital letters become lowercase.
+4. Choose the **Access**. For **Domain**, also enter the domain alone, such as `collection-vinyl.com`, without
+   `https://`.
+5. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays
+   as it is.
+6. Select **Create and send the link**. The list of spaces shows the new one.
 
 The owner receives an email with the address of the space. It only leads there: to sign in, they enter the same email,
 then the code that they receive. Locally, [read these emails in Mailpit](installation.md#read-local-emails).
@@ -30,8 +38,62 @@ its email can't be sent.
 
 ## Open a space
 
-In the list of spaces, select **Open**. The space opens in a new tab, without a new code: a super admin has access to
-every space.
+In the list of spaces, select **Open**. The space opens in a new tab. A super admin has access to every space:
+
+- An internal space opens without a new code.
+- A space with a subdomain or a domain asks for your email, then for a code, unless you are already signed in
+  there: its session is separate.
+
+## Set up the subdomains
+
+Locally, DDEV already serves them: `https://vinyl.omnia-go.ddev.site` works without any setup.
+
+On a server, do this once, for the domain of `APP_URL`:
+
+1. In the DNS, add a wildcard record, such as `*.example.com`, that points to the server.
+2. Get an HTTPS certificate that covers `*.example.com`.
+3. Make the reverse proxy send these hosts to the application, with the [original host](#keep-the-original-host).
+
+## Set up a domain
+
+On a server, before you create the space:
+
+1. In the DNS of the domain, add a record that points to the server.
+2. Get an HTTPS certificate for the domain. The application doesn't create any.
+3. Make the reverse proxy send this domain to the application, with the [original host](#keep-the-original-host).
+
+Until the space exists, the domain shows a 404 error from the application: requests for the domain reach it. If the
+error stays once the space exists, check that the proxy keeps the original host.
+
+Locally, use a name under `ddev.site`, which already leads to your computer:
+
+1. Add it to `.ddev/config.local.yaml`, without `.ddev.site`. Git ignores this file.
+
+    ```yaml
+    additional_hostnames:
+        - collection-vinyl
+    ```
+
+    In a [second copy](installation.md#run-a-second-copy), add the name to the list that the file already has.
+
+2. Apply it:
+
+    ```sh
+    ddev restart
+    ```
+
+3. Create the space with the domain `collection-vinyl.ddev.site`.
+
+## Keep the original host
+
+The application finds the space by the `Host` header, so the proxy must send the one that the visitor asked for. With
+nginx, for example:
+
+```nginx
+proxy_set_header Host $host;
+```
+
+`X-Forwarded-Host` isn't enough: the application ignores it from a proxy that it doesn't trust.
 
 ## If the short name is refused
 
@@ -41,3 +103,12 @@ every space.
 | This short name is reserved | Choose another one: the application keeps names such as `admin` and `www` |
 | Use lowercase letters, numbers and single hyphens | Remove spaces, accents and other signs, and any hyphen at the start, at the end or next to another |
 | Use 63 characters or fewer | Shorten it |
+
+## If the domain is refused
+
+| Message | Fix |
+| --- | --- |
+| Another space already has this domain | Choose another one, or delete the other space |
+| Enter only a domain | Remove `https://`, the port, the path and the final dot. An IP address or a name without a dot can't be used |
+| Enter the form of this domain that starts with xn-- | Convert the name with a *Punycode* converter: `pièces.com` becomes `xn--pices-5ra.com` |
+| This domain belongs to this site | For a subdomain of the main domain, choose the **Subdomain** access |

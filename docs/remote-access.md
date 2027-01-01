@@ -29,9 +29,9 @@ code still appear live.
           - REMOTE_URL=https://my-computer.example.ts.net
     ```
 
-    `REMOTE_URL` makes the pages load their scripts and styles from that address, rather than from the DDEV one. It also
-    opens [the admin](super-admins.md#sign-in-to-the-admin) and the [internal spaces](spaces.md) there, when
-    `APP_ENV=local`. Links in emails still lead to `APP_URL`.
+    `REMOTE_URL` makes the pages load their scripts and styles from that address, rather than from the DDEV one. When
+    `APP_ENV=local`, it also opens the pages of the main domain there: the welcome page,
+    [the admin](super-admins.md#sign-in-to-the-admin) and the internal spaces. Links in emails still lead to `APP_URL`.
 
 2. Apply it:
 
@@ -48,9 +48,13 @@ code still appear live.
 
 4. On the other device, with Tailscale connected, open `https://my-computer.example.ts.net`. The welcome page appears.
 
+The [spaces with a subdomain or a domain](spaces.md#where-a-space-answers) can't open on the other device: the address
+of Tailscale has no subdomains. To try one there, create it with the **Internal** access.
+
 The computer must stay on and awake, with DDEV started. Tailscale keeps sharing after a restart of the computer.
 
-While `REMOTE_URL` is set, `https://omnia-go.ddev.site` also needs Tailscale to be connected on this computer.
+While `REMOTE_URL` is set, `https://omnia-go.ddev.site` and the subdomains and domains of the spaces also need Tailscale
+to be connected on this computer.
 
 ## Stop sharing
 

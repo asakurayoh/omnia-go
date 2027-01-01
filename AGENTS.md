@@ -9,8 +9,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `handlers/` — Request handler packages organized by resource.
 - `actions/` — Domain operations called by handlers and commands, so both stay lean.
 - `models/` — Database models (and `CurrentUser`).
+- `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes (see `docs/spaces.md` and `docs/sign-in.md`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
-- `places/` — The parts of the application that people sign in to, such as the admin, and the middleware that guards them (see `docs/sign-in.md`).
 - `mails/` — Emails; their views are in `resources/views/mails/`.
 - `commands/` — Console commands and scheduled tasks.
 - `jobs/` — Queued jobs.
@@ -25,7 +25,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `docs/` — Project documentation for developers; update it with every feature.
 - `.claude/agents/` — Project subagents (`implementer`, `pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings: a hook on `git commit` that reminds to run `ddev check` and both reviewers.
-- `.ddev/` — The DDEV development environment: Go and the Laravel CLI (`web-build/Dockerfile`), the application's processes (`config.go.yaml`, `laravel-dev.sh`), and the `check` and `laravel` commands (`commands/web/`).
+- `.ddev/` — The DDEV development environment: Go and the Laravel CLI (`web-build/Dockerfile`), the application's processes (`config.go.yaml`, `laravel-dev.sh`), the subdomains of the spaces (`additional_hostnames` in `config.yaml`), and the `check` and `laravel` commands (`commands/web/`).
 
 ## Commands
 

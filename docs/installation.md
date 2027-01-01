@@ -50,6 +50,19 @@ provider that DDEV recommends for your system. Don't install Go, Node.js or Post
 
 5. Open <https://omnia-go.ddev.site>. The welcome page appears.
 
+## Update your copy
+
+After you pull new changes, apply those to the containers, the packages and the tables:
+
+```sh
+ddev npm ci
+ddev restart
+ddev laravel migrate
+```
+
+If you have a second copy, first check that its `.ddev/config.local.yaml` holds all the lines of
+[Run a second copy](#run-a-second-copy). Otherwise, both copies claim the subdomains of the first one.
+
 ## Check the installation
 
 Run every check of the project:
@@ -89,11 +102,18 @@ Two copies can't share a folder or a DDEV project name.
     cd omnia-go-copy
     ```
 
-2. Before the first `ddev start`, create `.ddev/config.local.yaml` with another project name. Git ignores this file.
+2. Before the first `ddev start`, create `.ddev/config.local.yaml` with another project name, and the subdomains that go
+   with it. Git ignores this file.
 
     ```yaml
+    override_config: true
     name: omnia-go-copy
+    additional_hostnames:
+        - '*.omnia-go-copy'
     ```
+
+    `override_config` replaces the subdomains of `.ddev/config.yaml`. Without it, DDEV adds the two lists, and both
+    copies claim the subdomains of the first one.
 
 3. Follow steps 2 to 4 of [Install Omnia](#install-omnia).
 
@@ -103,8 +123,7 @@ Two copies can't share a folder or a DDEV project name.
     APP_URL=https://omnia-go-copy.ddev.site
     ```
 
-    Without this change, the welcome page works, but `/admin` and the spaces answer with a 404 error, and links in
-    emails, and other links built outside a request, lead to the first copy.
+    Without this change, every page answers with a 404 error, and the links in emails lead to the first copy.
 
 5. Open <https://omnia-go-copy.ddev.site>.
 
@@ -113,6 +132,8 @@ Two copies can't share a folder or a DDEV project name.
 | Problem | Cause | Solution |
 | --- | --- | --- |
 | The site answers with a 502 error | The application is still compiling, or `.env` is missing: without its `SERVER_HOST`, DDEV can't reach the server | Look at `ddev logs -f`. If `.env` is missing, run `ddev laravel key:generate` |
+| Every page answers with a 404 error | The application only knows the host of `APP_URL` and those of the [spaces](spaces.md#where-a-space-answers) | Set `APP_URL` in `.env` to the address that you open |
+| A subdomain answers with a 404 error that mentions DDEV | DDEV doesn't know its host | Run `ddev restart` |
 | The site answers with a 500 error, and the logs say `relation "sessions" does not exist` | The database has no tables | Run `ddev laravel migrate` |
 | The logs repeat `relation "jobs" does not exist` | The database has no tables | Run `ddev laravel migrate` |
 | `key:generate` says that a key is already set | `.env` already has a key | Keep it. Replacing it signs out every visitor and makes encrypted data unreadable |

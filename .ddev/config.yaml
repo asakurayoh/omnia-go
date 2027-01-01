@@ -4,7 +4,8 @@ docroot: ''
 php_version: '8.4'
 webserver_type: generic
 xdebug_enabled: false
-additional_hostnames: []
+additional_hostnames:
+    - '*.omnia-go'
 additional_fqdns: []
 database:
     type: postgres
