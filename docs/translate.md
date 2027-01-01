@@ -10,7 +10,7 @@ How to add a text or a language to the application. To learn which language a pa
     | Where | How |
     | --- | --- |
     | A React component | `const t = useTranslate();`, then `t('Welcome back, :name!', { name })`, from `@/lib/translate` |
-    | A sentence that holds an element | `<Translated text="Type :name to confirm" values={{ name: <CopyName name={name} /> }} />` |
+    | A sentence that holds an element | `<Translated text="Type :name to confirm" values={{ name: <CopyName name={shortName} /> }} />` |
     | Go: a title, `web.Invalid`, a refusal of a rate limit | `lang.Get(r, "Settings")` |
     | Go: `.Message(...)`, `field.Fail` and the names of fields | The text alone: the framework translates it |
     | A mail view | `{{__ "Open your space"}}` |
@@ -30,7 +30,7 @@ To announce the result of a request on the next page, see [Show a notification](
 
 Texts are in Québec French and address the reader with « vous ». Use *courriel*, the apostrophe `’`, the quotation marks
 `« »` with no-break spaces, a no-break space before a colon, and no space before `;`, `!` and `?`. Don't let a sentence
-contract an article with a name: write *la page de connexion « :place »* rather than *de :place*.
+contract an article with a placeholder: write *l’espace « :name »* rather than *de :name*.
 
 ## Update the texts of the framework
 

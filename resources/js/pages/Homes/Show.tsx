@@ -19,7 +19,7 @@ export default function Show({ place, address, email, role, setup }: Props) {
 
     return (
         <PlaceLayout place={place}>
-            <h1 className="text-2xl font-semibold wrap-anywhere">{place.name}</h1>
+            <h1 className="text-2xl font-semibold">{place.name ?? t('Home')}</h1>
             <Details
                 items={[
                     { label: t('Address'), value: address },

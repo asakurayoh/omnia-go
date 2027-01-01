@@ -108,19 +108,21 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 	client.Get("/spaces/vinyl").
 		AssertRedirect("/spaces/vinyl/sign-in").
 		AssertInertia("SignInCodes/Create").
-		AssertProp("place", map[string]any{"name": "Vinyl Club", "path": "/spaces/vinyl", "isSpace": true})
+		AssertProp("place", map[string]any{"path": "/spaces/vinyl", "isSpace": true})
 	askForCodeAt(client, "/spaces/vinyl", owner.Email).
 		AssertRedirect("/spaces/vinyl/sign-in/code").
 		AssertInertia("Sessions/Create")
 	emails.AssertSent(func(_ mails.SignInCode, email *mail.Email) bool {
-		return email.HasTo(owner.Email) && strings.Contains(email.Text, "la page de connexion « Vinyl Club »")
+		return email.HasTo(owner.Email) && strings.Contains(email.Text, "Entrez ce code sur la page de connexion.") &&
+			!strings.Contains(email.HTML+email.Text, "Vinyl Club")
 	})
 
 	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).
 		AssertRedirect("/spaces/vinyl").
 		AssertAuthenticatedAs(&owner).
 		AssertInertia("Homes/Show").
-		AssertTitle("Vinyl Club · Omnia").
+		AssertTitle("Omnia").
+		AssertDontSee("Vinyl Club").
 		AssertProp("address", "http://example.com/spaces/vinyl").
 		AssertProp("email", owner.Email).
 		AssertProp("role", "owner")

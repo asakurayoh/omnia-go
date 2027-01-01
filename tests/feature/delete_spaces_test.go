@@ -23,29 +23,29 @@ import (
 	"app/tests"
 )
 
-const wrongName = "Saisissez le nom exact de l’espace."
+const wrongShortName = "Saisissez le texte exactement comme il est affiché."
 
 func adminPath(space models.Space) string {
 	return fmt.Sprintf("/admin/spaces/%d", space.ID)
 }
 
 // submitDeletion spoofs the method, as the test client sends no form with DELETE.
-func submitDeletion(client *laraveltest.Client, from, path string, id int64, name string) *webtest.Response {
+func submitDeletion(client *laraveltest.Client, from, path string, id int64, shortName string) *webtest.Response {
 	return client.From(from).Post(path, url.Values{
-		"_method": {"DELETE"},
-		"id":      {strconv.FormatInt(id, 10)},
-		"name":    {name},
+		"_method":    {"DELETE"},
+		"id":         {strconv.FormatInt(id, 10)},
+		"short_name": {shortName},
 	})
 }
 
-func deleteFromAdmin(client *laraveltest.Client, space models.Space, name string) *webtest.Response {
-	return submitDeletion(client, "/admin/spaces", adminPath(space), space.ID, name)
+func deleteFromAdmin(client *laraveltest.Client, space models.Space, shortName string) *webtest.Response {
+	return submitDeletion(client, "/admin/spaces", adminPath(space), space.ID, shortName)
 }
 
-func deleteFromSettings(client *laraveltest.Client, space models.Space, name string) *webtest.Response {
+func deleteFromSettings(client *laraveltest.Client, space models.Space, shortName string) *webtest.Response {
 	address := space.Address(client.Context())
 
-	return submitDeletion(client, address+"/settings", address+"/", space.ID, name)
+	return submitDeletion(client, address+"/settings", address+"/", space.ID, shortName)
 }
 
 // sendCodes stores a sign-in code for each email at the sign-in page of the place.
@@ -73,7 +73,8 @@ func TestTheSettingsPageOfASpace(t *testing.T) {
 	actingAs(t, client, "marie@example.com").Get("/spaces/vinyl/settings").
 		AssertOK().
 		AssertInertia("Settings/Edit").
-		AssertTitle("Paramètres · Omnia")
+		AssertTitle("Paramètres · Omnia").
+		AssertProp("shortName", "vinyl")
 }
 
 func TestOwnersDeleteTheirSpaceAndStaySignedIn(t *testing.T) {
@@ -140,7 +141,7 @@ func TestSuperAdminsCannotDeleteTheSpaceOfAnotherFromInside(t *testing.T) {
 		enter(t, browser, space)
 		browser.Get(space.Address(client.Context())+"/settings").AssertProp("id", space.ID).AssertProp("canDelete", false)
 
-		deleteFromSettings(browser, space, space.Name).AssertStatus(403)
+		deleteFromSettings(browser, space, space.TenantID).AssertStatus(403)
 
 		assertKept(client, space)
 	}
@@ -161,18 +162,20 @@ func TestASuperAdminDeletesTheirOwnSpaceLikeAnyOwner(t *testing.T) {
 	assertDeleted(client, space)
 }
 
-func TestASpaceIsDeletedOnlyWithItsExactName(t *testing.T) {
+func TestASpaceIsDeletedOnlyWithItsExactShortName(t *testing.T) {
 	client := superAdmin(t)
-	space := ownedSpace(t, client, "vinyl", "marie@example.com")
+	details := newSpace("vinyl", "marie@example.com")
+	details.Name = "Vinyl Club"
+	space := spaceWith(t, client, details)
 	owner := actingAs(t, client, "marie@example.com")
 
-	for _, name := range []string{"", "Vinyl", "viny", "vinyl club"} {
-		deleteFromAdmin(client, space, name).
+	for _, typed := range []string{"", "Vinyl", "viny", "Vinyl Club"} {
+		deleteFromAdmin(client, space, typed).
 			AssertRedirect("/admin/spaces").
-			AssertInvalidMessage("name", wrongName)
-		deleteFromSettings(owner, space, name).
+			AssertInvalidMessage("short_name", wrongShortName)
+		deleteFromSettings(owner, space, typed).
 			AssertRedirect("/spaces/vinyl/settings").
-			AssertInvalidMessage("name", wrongName)
+			AssertInvalidMessage("short_name", wrongShortName)
 	}
 
 	assertKept(client, space)

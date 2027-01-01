@@ -33,6 +33,7 @@ func Edit(r *web.Request) *web.Response {
 	props := inertia.Props{"place": place}
 	if place.Space != nil {
 		props["id"] = place.Space.ID
+		props["shortName"] = place.Space.TenantID
 		props["canDelete"] = place.OwnedBy(models.CurrentUser(r))
 	}
 

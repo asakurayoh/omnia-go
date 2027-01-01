@@ -16,6 +16,7 @@ import (
 	"app/handlers/sessions"
 	"app/handlers/settings"
 	"app/handlers/setups"
+	"app/handlers/signincodelinks"
 	"app/handlers/signincodes"
 	"app/handlers/signinlinks"
 	"app/handlers/spaces"
@@ -94,6 +95,7 @@ func signIn(route *routing.Router, cfg *config.Config) {
 	route.Middleware(places.RedirectIfAccess{}).Group(func(route *routing.Router) {
 		route.Get("/sign-in", signincodes.Create)
 		route.Post("/sign-in", signincodes.Store)
+		route.Get("/sign-in/code/link", signincodelinks.Show)
 
 		code := route.Middleware(signincodes.Require{})
 		code.Get("/sign-in/code", sessions.Create)

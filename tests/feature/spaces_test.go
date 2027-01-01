@@ -105,9 +105,9 @@ func TestSpacesAreListedByName(t *testing.T) {
 	}
 
 	client.Get("/admin/spaces").AssertProp("spaces", []map[string]any{
-		{"id": ids[0], "name": "Camera Museum", "access": "subdomain", "address": "http://cameras.example.com", "owner": "sam@example.com"},
-		{"id": ids[1], "name": "Stamp Society", "access": "domain", "address": "http://stamps.example.org", "owner": "marie@example.com"},
-		{"id": ids[2], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "owner": "marie@example.com"},
+		{"id": ids[0], "name": "Camera Museum", "shortName": "cameras", "access": "subdomain", "address": "http://cameras.example.com", "owner": "sam@example.com"},
+		{"id": ids[1], "name": "Stamp Society", "shortName": "stamps", "access": "domain", "address": "http://stamps.example.org", "owner": "marie@example.com"},
+		{"id": ids[2], "name": "Vinyl Club", "shortName": "vinyl", "access": "internal", "address": "http://example.com/spaces/vinyl", "owner": "marie@example.com"},
 	})
 }
 
@@ -144,11 +144,11 @@ func TestOwnersGetTheAddressOfTheirNewSpace(t *testing.T) {
 		return email.HasTo("marie@example.com") &&
 			len(email.To)+len(email.CC)+len(email.BCC) == 1 &&
 			email.Subject == "Votre espace est prêt" &&
+			strings.Contains(email.HTML, `>http://example.com/spaces/vinyl</a>`) &&
 			strings.Contains(email.HTML, `href="http://example.com/spaces/vinyl"`) &&
 			strings.Contains(email.Text, "Ouvrir votre espace: http://example.com/spaces/vinyl") &&
-			strings.Contains(email.Text, "marie@example.com : nous vous enverrons un code") &&
-			strings.Contains(email.HTML, "&lt;b&gt;Vinyl&lt;/b&gt;") &&
-			!strings.Contains(email.HTML, "<b>Vinyl")
+			strings.Contains(email.Text, "entrez cette adresse courriel : marie@example.com. Nous vous enverrons un code.") &&
+			!strings.Contains(email.HTML+email.Text, "Vinyl")
 	})
 }
 

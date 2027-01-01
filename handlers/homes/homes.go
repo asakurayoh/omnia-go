@@ -12,6 +12,7 @@ import (
 
 func Show(r *web.Request) *web.Response {
 	place, user := places.Current(r), models.CurrentUser(r)
+	// Without a title, the tab shows the name of the application alone.
 	head.Merge(r, head.Head{Title: place.Name})
 
 	setup, err := places.SetupOf(r, place, user)

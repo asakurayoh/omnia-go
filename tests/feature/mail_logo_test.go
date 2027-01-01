@@ -14,8 +14,8 @@ func TestEveryEmailShowsTheLogo(t *testing.T) {
 	client := tests.New(t)
 
 	for _, mailable := range []mail.Mailable{
-		mails.SignInCode{Code: "K7M4QX", Place: "Admin"},
-		mails.SpaceCreated{Space: "Vinyl Club", Address: "http://example.com/spaces/vinyl", Owner: "marie@example.com"},
+		mails.SignInCode{Code: "K7M4QX", Link: "http://example.com/admin/sign-in/code/link?link=x"},
+		mails.SpaceCreated{Address: "http://example.com/spaces/vinyl", Owner: "marie@example.com"},
 	} {
 		email, err := mail.Render(client.Context(), mailable)
 		if err != nil {

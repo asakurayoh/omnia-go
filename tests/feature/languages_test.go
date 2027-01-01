@@ -114,7 +114,7 @@ func TestCreatingASpaceSetsItsLanguage(t *testing.T) {
 	client.AssertDatabaseHas("spaces", db.Values{"tenant_id": "vinyl", "language": "en"})
 	emails.AssertQueued(func(_ mails.SpaceCreated, email mail.QueuedEmail) bool {
 		return email.Subject == "Your space is ready" &&
-			strings.Contains(email.Text, "You are the owner of Vinyl Club, a new space in Omnia.") &&
+			strings.Contains(email.Text, "You are the owner of a new space in Omnia. Here is its address:") &&
 			strings.Contains(email.Text, "Open your space: http://example.com/spaces/vinyl")
 	})
 }
@@ -128,7 +128,7 @@ func TestTheSignInCodeIsInTheLanguageOfItsPlace(t *testing.T) {
 
 	emails.AssertSent(func(_ mails.SignInCode, email *mail.Email) bool {
 		return email.Subject == "Your sign-in code" &&
-			strings.Contains(email.Text, "Enter this code on the vinyl sign-in page.")
+			strings.Contains(email.Text, "Enter this code on the sign-in page.")
 	})
 }
 

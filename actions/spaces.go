@@ -73,7 +73,6 @@ func CreateSpace(ctx context.Context, details NewSpace) error {
 		return db.AfterCommit(ctx, func(ctx context.Context) error {
 			// The request is in the language of the admin, and the email in the space's.
 			return mail.To(mail.Addr(owner.Email)).Locale(string(space.Language)).Queue(ctx, mails.SpaceCreated{
-				Space:   space.Name,
 				Address: space.Address(ctx),
 				Owner:   owner.Email,
 			})

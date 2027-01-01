@@ -22,8 +22,9 @@ type Place struct {
 	// ID identifies the place in the session, in jobs and in the database. It is
 	// never reused: a later place can't inherit the codes or the session of this one.
 	ID string `json:"-"`
-	// Name appears on the sign-in page and in the email.
-	Name string `json:"name"`
+	// Name appears on the sign-in page and the home page. It is empty for a space,
+	// whose name is internal: only the admin shows it.
+	Name string `json:"name,omitempty"`
 	// Path is the prefix of the addresses of its pages. It is empty for a space that
 	// has a host to itself.
 	Path string `json:"path"`
@@ -52,7 +53,6 @@ var AdminSpacesPath = Admin.Path + "/spaces"
 func OfSpace(space *models.Space) Place {
 	return Place{
 		ID:      spaceIDPrefix + strconv.FormatInt(space.ID, 10),
-		Name:    space.Name,
 		Path:    space.Path(),
 		IsSpace: true,
 		RoleOf:  space.RoleOf,
@@ -110,6 +110,11 @@ func (p Place) Address(ctx context.Context) string {
 	return config.From(ctx).App.URL + p.Path
 }
 
+// Root is the address of the host of the place, which SignInPath and the other paths follow.
+func (p Place) Root(ctx context.Context) string {
+	return strings.TrimSuffix(p.Address(ctx), p.Path)
+}
+
 // HomePath is the address of the home page.
 func (p Place) HomePath() string {
 	return cmp.Or(p.Path, "/")
@@ -121,6 +126,11 @@ func (p Place) SignInPath() string {
 
 func (p Place) SignInCodePath() string {
 	return p.SignInPath() + "/code"
+}
+
+// SignInCodeLinkPath is the address where the link in the email of a code leads.
+func (p Place) SignInCodeLinkPath() string {
+	return p.SignInCodePath() + "/link"
 }
 
 // SignInLinkPath is the address where a sign-in link leads. It exists only for a space.

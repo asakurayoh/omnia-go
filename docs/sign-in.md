@@ -7,10 +7,10 @@ developers, how the parts fit together and why. To sign in yourself, see
 
 ## Places
 
-People sign in to a *place*, a part of the application with its own sign-in page. A `places.Place` holds its name, the
-prefix of its paths, and `RoleOf`, the function that returns the role of an account there. An account without a role has
-no access. In a space, only the owner can sign in with a code: the other super admins [open it from the
-admin](#the-link-that-opens-a-space).
+People sign in to a *place*, a part of the application with its own sign-in page. A `places.Place` holds the prefix of
+its paths, and `RoleOf`, the function that returns the role of an account there. Only the admin also has a name there:
+[that of a space is internal](spaces.md#what-a-space-holds). An account without a role has no access. In a space, only
+the owner can sign in with a code: the other super admins [open it from the admin](#the-link-that-opens-a-space).
 
 | Place | Prefix | Roles |
 | --- | --- | --- |
@@ -81,11 +81,27 @@ Three protections keep the sessions of the hosts apart:
 3. The page of the code sends it to `sessions.Store`. `actions.RedeemSignInCode` checks it, deletes it, and checks the
    account again. The session then gets a new ID.
 
+The code works in the browser that asked for it, or in any other one through [the link of its
+email](#the-link-of-the-code).
+
 The email that an owner receives [when a space is created](create-space.md) only holds the address of the space: it
 signs nobody in.
 
 Signing out ends the session. After it, after signing in as another account, or after
 [deleting a space](delete-space.md), the browser's back button can't show the earlier pages again.
+
+## The link of the code
+
+The **Enter the code** button of the email opens the page of the code in any browser, such as that of a phone.
+`signincodelinks.Show` puts the email in the session, as the sign-in page does, then redirects to that page.
+
+- **It signs nobody in.** It doesn't hold the code, which is still needed.
+- **It hides the email.** The link holds it encrypted with `APP_KEY`, because addresses end up in histories and logs.
+- **It works for one place, and for 10 minutes.** An altered or expired link, or one for another place, leads to
+  the sign-in page.
+- **A new code doesn't cancel it.** The links of both emails open the page, where only the newest code works.
+
+`actions/sign_in_code_links.go` creates and reads it. It leads to `APP_URL`, or to the host of the space.
 
 ## The link that opens a space
 
@@ -155,7 +171,7 @@ that still works.
 
 | Limit | Value | Where |
 | --- | --- | --- |
-| Lifetime of a code | 10 minutes | `models/sign_in_code.go` |
+| Lifetime of a code and of its link | 10 minutes | `models/sign_in_code.go` |
 | Lifetime of a link that opens a space | 10 seconds | `models/sign_in_link.go` |
 | Wrong tries before a code is blocked | 5 | `models/sign_in_code.go` |
 | Codes requested for an email | 5 per 15 minutes | `handlers/signincodes/` |

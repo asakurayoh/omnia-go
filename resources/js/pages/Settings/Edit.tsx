@@ -15,13 +15,15 @@ interface Props {
     place: Place;
     /** The ID of the space. The admin has none. */
     id?: number;
+    /** The short name of the space. The admin has none. */
+    shortName?: string;
     /** Whether the person owns the space. */
     canDelete?: boolean;
 }
 
 const deleteButton = 'shrink-0 self-start sm:self-center';
 
-export default function Edit({ place, id, canDelete }: Props) {
+export default function Edit({ place, id, shortName, canDelete }: Props) {
     const t = useTranslate();
 
     return (
@@ -29,7 +31,7 @@ export default function Edit({ place, id, canDelete }: Props) {
             <h1 className="text-2xl font-semibold">{t('Settings')}</h1>
             <div className={cardList}>
                 <LanguageSetting place={place} />
-                {id !== undefined && (
+                {id !== undefined && shortName !== undefined && (
                     <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex flex-col gap-1">
                             <h2 className="text-sm font-medium">{t('Delete the space')}</h2>
@@ -38,7 +40,7 @@ export default function Edit({ place, id, canDelete }: Props) {
                         {canDelete ? (
                             <DeleteSpaceDialog
                                 id={id}
-                                name={place.name}
+                                shortName={shortName}
                                 action={homePath(place)}
                                 trigger={<Button variant="destructive" className={deleteButton} />}
                             >

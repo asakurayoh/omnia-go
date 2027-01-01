@@ -10,6 +10,7 @@ import (
 	"errors"
 	"math/big"
 	"strings"
+	"time"
 
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
@@ -33,7 +34,8 @@ func SendSignInCode(ctx context.Context, place places.Place, email string) error
 	if err != nil {
 		return err
 	}
-	if err := storeSignInCode(ctx, place, email, code); err != nil {
+	expiresAt := date.Now(ctx).Add(models.SignInCodeLifetime)
+	if err := storeSignInCode(ctx, place, email, code, expiresAt); err != nil {
 		return err
 	}
 
@@ -42,7 +44,12 @@ func SendSignInCode(ctx context.Context, place places.Place, email string) error
 		return err
 	}
 
-	return mail.To(mail.Addr(user.Email)).Send(ctx, mails.SignInCode{Code: code, Place: place.Name})
+	link, err := createSignInCodeLink(ctx, place, email, expiresAt)
+	if err != nil {
+		return err
+	}
+
+	return mail.To(mail.Addr(user.Email)).Send(ctx, mails.SignInCode{Code: code, Link: link})
 }
 
 // RedeemSignInCode uses up the code of this normalized email for the place, and
@@ -82,14 +89,13 @@ func SignInCodeWorks(ctx context.Context, place places.Place, email, code string
 	return user != nil, err
 }
 
-func storeSignInCode(ctx context.Context, place places.Place, email, code string) error {
+func storeSignInCode(ctx context.Context, place places.Place, email, code string, expiresAt time.Time) error {
 	fingerprint, err := signInCodeFingerprint(ctx, place, email, code)
 	if err != nil {
 		return err
 	}
 
-	now := date.Now(ctx)
-	if _, err := model.Query[models.SignInCode]().WhereLe("expires_at", now).Delete(ctx); err != nil {
+	if _, err := model.Query[models.SignInCode]().WhereLe("expires_at", date.Now(ctx)).Delete(ctx); err != nil {
 		return err
 	}
 
@@ -97,7 +103,7 @@ func storeSignInCode(ctx context.Context, place places.Place, email, code string
 		Email:       email,
 		Place:       place.ID,
 		Fingerprint: fingerprint,
-		ExpiresAt:   now.Add(models.SignInCodeLifetime),
+		ExpiresAt:   expiresAt,
 	}}, []string{"email", "place"}, "fingerprint", "failed_tries", "expires_at")
 
 	return err
