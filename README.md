@@ -44,7 +44,8 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
   protects them
 - [Open Omnia from another device](docs/remote-access.md): see your development copy on your phone, with Tailscale
 - [Build a feature with Claude Code](docs/building-features.md): go from a request to reviewed commits, with mockups
-- [Devtools](docs/devtools.md): the color mode and the sign-in code at hand, locally only
+- [Devtools](docs/devtools.md): the color mode, the sign-in code and links to the admin, Mailpit and the components,
+  locally only
 - [Interface components](docs/ui-components.md): use, add and change the shadcn/ui components
 
 ## Contributing

@@ -140,8 +140,7 @@ func TestTheMainDomainKeepsItsPagesToItself(t *testing.T) {
 			signedIn.Get(address + path).AssertNotFound()
 		}
 	}
-	client.Get("/").AssertInertia("Welcome").AssertProp("mainDomain", true)
-	client.Get(subdomainAddress+"/sign-in").AssertProp("mainDomain", false)
+	client.Get("/").AssertInertia("Welcome")
 }
 
 func TestAnUnknownHostIsNotFoundOnEveryPath(t *testing.T) {

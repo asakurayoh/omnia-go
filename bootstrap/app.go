@@ -124,9 +124,34 @@ func renderError(r *web.Request, err error) *web.Response {
 
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
-		"name":       config.From(r).App.Name,
-		"devtools":   config.From(r).App.Env == config.Local,
-		"mainDomain": places.SpaceOfHost(r) == nil,
-		"status":     r.Session().Get("status"),
+		"name":     config.From(r).App.Name,
+		"devtools": devtools(r),
+		"status":   r.Session().Get("status"),
 	}, nil
+}
+
+// devtoolsLinks are the links of the devtools. An empty one is hidden.
+type devtoolsLinks struct {
+	Admin      string `json:"admin"`
+	Mailpit    string `json:"mailpit"`
+	Components string `json:"components"`
+}
+
+// devtools returns nil outside local, where the devtools don't exist.
+func devtools(r *web.Request) *devtoolsLinks {
+	app, hosts := config.From(r).App, services.From(r).Hosts
+	if app.Env != config.Local {
+		return nil
+	}
+
+	links := &devtoolsLinks{Admin: places.Admin.Path, Components: "/_components"}
+	if places.SpaceOfHost(r) != nil {
+		links.Admin, links.Components = app.URL+places.Admin.Path, ""
+	}
+	// Another device can't reach Mailpit, which DDEV serves on its default port.
+	if services.NormalizeHost(r.Hostname()) != hosts.Remote {
+		links.Mailpit = "https://" + hosts.Main + ":8026"
+	}
+
+	return links
 }

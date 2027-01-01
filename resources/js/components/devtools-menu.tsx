@@ -1,7 +1,17 @@
 import { Link } from '@inertiajs/react';
-import { ComponentIcon, MonitorIcon, MoonIcon, SunIcon, WrenchIcon } from 'lucide-react';
+import {
+    ComponentIcon,
+    ExternalLinkIcon,
+    MailIcon,
+    MonitorIcon,
+    MoonIcon,
+    ShieldIcon,
+    SunIcon,
+    WrenchIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 
+import type { DevtoolsLinks } from '@/components/devtools';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -13,7 +23,9 @@ const colorModes = [
     { value: 'dark', label: 'Dark', Icon: MoonIcon },
 ] satisfies { value: ColorMode; label: string; Icon: typeof SunIcon }[];
 
-export default function DevtoolsMenu({ mainDomain }: { mainDomain: boolean }) {
+const row = buttonVariants({ variant: 'ghost', className: 'justify-start' });
+
+export default function DevtoolsMenu({ links }: { links: DevtoolsLinks }) {
     const [open, setOpen] = useState(false);
     const colorMode = useColorMode();
 
@@ -52,13 +64,20 @@ export default function DevtoolsMenu({ mainDomain }: { mainDomain: boolean }) {
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
-                {/* The page doesn't exist on the hosts of the spaces. */}
-                {mainDomain && (
-                    <Link
-                        href="/_components"
-                        className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}
-                        onClick={() => setOpen(false)}
-                    >
+                {/* On the host of a space, it leads to another one, where Inertia can't go. */}
+                <a href={links.admin} className={row}>
+                    <ShieldIcon data-icon="inline-start" />
+                    Admin
+                </a>
+                {links.mailpit && (
+                    <a href={links.mailpit} target="_blank" className={row} onClick={() => setOpen(false)}>
+                        <MailIcon data-icon="inline-start" />
+                        Mailpit
+                        <ExternalLinkIcon className="ml-auto text-muted-foreground" />
+                    </a>
+                )}
+                {links.components && (
+                    <Link href={links.components} className={row} onClick={() => setOpen(false)}>
                         <ComponentIcon data-icon="inline-start" />
                         Components
                     </Link>

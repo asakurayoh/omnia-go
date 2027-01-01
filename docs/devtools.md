@@ -9,6 +9,8 @@ The wrench button of every page, error pages included, opens it.
 | Item | Effect |
 | --- | --- |
 | Monitor, sun and moon buttons | Show the application in the system's color mode, in light mode or in dark mode. The browser remembers the choice |
+| Admin | Opens [the admin](super-admins.md#sign-in-to-the-admin), on the main domain |
+| Mailpit | Opens [Mailpit](installation.md#read-local-emails) in a new tab. Missing at the [address of another device](remote-access.md), which can't reach it |
 | Components | Opens the page that shows every [interface component](ui-components.md). Missing on the subdomains and domains of spaces, where this page doesn't exist |
 
 ## The sign-in code
@@ -34,5 +36,5 @@ The button only shows a code that still works. It shows nothing when:
 | The address that the button asks every 1.5 seconds, `/sign-in/code/mailpit` after the path of the place | `handlers/mailpitcodes/`, with its route in `routes/web.go` |
 | The search of the code in Mailpit | `actions/mailpit.go` |
 
-Two shared props, set in `bootstrap/app.go`, control the devtools: `devtools` shows them, and `mainDomain` the link to
-the components.
+The `devtools` shared prop, set in `bootstrap/app.go`, holds the links of the menu. It is `null` outside local, which
+hides the devtools. The link to Mailpit uses port 8026, the default of DDEV: another `mailpit_https_port` breaks it.
