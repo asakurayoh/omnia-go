@@ -33,7 +33,8 @@ commits it.
 5. Wait for its report. Before it commits, Claude Code reads the code, runs `ddev check`, tries visual changes in a
    browser and passes both reviews. It makes one commit per subject.
 
-6. Try the result, then tell it whether to push.
+6. Try the result, then tell it whether to push the branch and open a pull request. The change reaches `main` once
+   [its checks pass](../README.md#contributing).
 
 ## Capture a page yourself
 

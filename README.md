@@ -60,6 +60,9 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
 Read [AGENTS.md](AGENTS.md) for the commands and the conventions of the project, which apply to people and AI agents.
 Run `ddev check` before you commit.
 
+Changes reach `main` through a pull request. GitHub runs the same checks on it, and builds the frontend
+(`ddev npm run build`, which `ddev check` leaves out). Both jobs, Go and Frontend, must pass before you merge.
+
 ## License
 
 Omnia is open source, under the [MIT license](LICENSE.md).
