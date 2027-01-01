@@ -55,6 +55,9 @@ The hook changes the element itself rather than React state, so that scrolling r
 A panel closes when the reader selects **Close**, touches the page beside it, presses Escape, or selects one of its
 items, including **Sign out** and the link to the current page.
 
+When the window crosses the `md` breakpoint, `PlaceLayout` replaces the panels and the account menu of the column: an
+open one disappears at once, without its animation.
+
 ## The signed-in account
 
 The navigation shows the email of the account, which pages read from the shared `account` prop. `places.RequireAccess`,
