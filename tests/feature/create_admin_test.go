@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -66,6 +67,10 @@ func TestTheCommandNormalizesTheEmail(t *testing.T) {
 
 func TestTheCommandRejectsAnInvalidEmail(t *testing.T) {
 	client := tests.New(t)
+
+	client.Command("admin:create " + strings.Repeat("m", 250) + "@example.com").
+		AssertExitCode(1).
+		AssertErrorOutputContains("255 characters")
 
 	client.Command("admin:create marie").
 		AssertExitCode(1).

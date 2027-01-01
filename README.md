@@ -10,7 +10,7 @@
 ---
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
-beginning, and only has a welcome page.
+beginning: it has a welcome page, and an admin with nothing to manage yet.
 
 It is built with [Laravel for Go](https://laravel.com/go), which is in beta, [Inertia](https://inertiajs.com), React,
 TypeScript, Tailwind CSS and PostgreSQL.
@@ -33,7 +33,8 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
 ## Documentation
 
 - [Installation](docs/installation.md): install Omnia step by step, read local emails, run a second copy and fix common problems
-- [Create a super admin](docs/super-admins.md): give the super admin role to a new or existing account
+- [Create a super admin](docs/super-admins.md): give the super admin role to an account, then sign in to the admin
+- [How sign-in works](docs/sign-in.md): understand the emailed codes, what protects them, and where their code lives
 - [Open Omnia from another device](docs/remote-access.md): see your development copy on your phone, with Tailscale
 - [Build a feature with Claude Code](docs/building-features.md): go from a request to reviewed commits, with mockups
 - [Devtools](docs/devtools.md): the development menu, shown only locally

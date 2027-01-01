@@ -103,8 +103,8 @@ Two copies can't share a folder or a DDEV project name.
     APP_URL=https://omnia-go-copy.ddev.site
     ```
 
-    Without this change, the site works, but links in emails, and other links built outside a request, lead to the first
-    copy.
+    Without this change, the welcome page works, but `/admin` answers with a 404 error, and links in emails, and other
+    links built outside a request, lead to the first copy.
 
 5. Open <https://omnia-go-copy.ddev.site>.
 

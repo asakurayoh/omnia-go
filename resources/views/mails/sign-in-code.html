@@ -1,0 +1,12 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>Your sign-in code</h1>
+<p>Enter this code on the {{.Place}} sign-in page. It works for {{.Minutes}} minutes.</p>
+
+{{template "mail::panel" (render "code" .)}}
+
+<p>If you didn't ask for it, ignore this email.</p>
+{{end}}
+
+{{define "code"}}<strong style="display: block; text-align: center; font-family: monospace; font-size: 28px; letter-spacing: 6px;">{{.Code}}</strong>{{end}}

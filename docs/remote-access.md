@@ -29,7 +29,8 @@ code still appear live.
           - REMOTE_URL=https://my-computer.example.ts.net
     ```
 
-    `REMOTE_URL` makes the pages load their scripts and styles from that address, rather than from the DDEV one.
+    `REMOTE_URL` makes the pages load their scripts and styles from that address, rather than from the DDEV one. It also
+    opens [the admin](super-admins.md#sign-in-to-the-admin) there, when `APP_ENV=local`.
 
 2. Apply it:
 

@@ -44,7 +44,13 @@ func Options() laravel.Options {
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
 				ErrorPage: "Error",
+				// With ClearHistory at sign-out, the back button can't show the pages again.
+				EncryptHistory: true,
 			})
+		},
+		Errors: web.Errors{
+			// A refused sign-in code can still be valid: keep it out of the session.
+			DontFlash: []string{"code"},
 		},
 		Views: resources.Views,
 

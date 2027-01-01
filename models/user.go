@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 )
 
 // User is an account. Its email is always normalized with NormalizeEmail.
@@ -43,6 +45,11 @@ func (u User) AuthRememberToken() string {
 // each email has a single account.
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
+}
+
+// EmailRules validates an email that identifies an account.
+func EmailRules() []validation.Rule {
+	return []validation.Rule{rule.Required, rule.Email, rule.Max(255)}
 }
 
 func CurrentUser(ctx context.Context) *User {

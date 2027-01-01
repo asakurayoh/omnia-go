@@ -21,6 +21,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
 import {
     Popover,
@@ -113,6 +114,25 @@ export default function Components() {
                         <p id="email-error" className="text-sm text-destructive">
                             Enter a complete email address.
                         </p>
+                    </div>
+                </Section>
+
+                <Section title="Input OTP">
+                    <div className="flex flex-col gap-2">
+                        <Label htmlFor="code">Code</Label>
+                        <InputOTP id="code" maxLength={6}>
+                            <InputOTPGroup>
+                                <InputOTPSlot index={0} />
+                                <InputOTPSlot index={1} />
+                                <InputOTPSlot index={2} />
+                            </InputOTPGroup>
+                            <InputOTPSeparator />
+                            <InputOTPGroup>
+                                <InputOTPSlot index={3} />
+                                <InputOTPSlot index={4} />
+                                <InputOTPSlot index={5} />
+                            </InputOTPGroup>
+                        </InputOTP>
                     </div>
                 </Section>
 

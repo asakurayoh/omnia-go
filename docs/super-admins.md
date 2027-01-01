@@ -1,11 +1,18 @@
 # Create a super admin
 
-How to give someone the super admin role. No page uses this role yet, and there is no page to sign in.
+How to give someone the super admin role, then sign in to the admin, at `/admin`. Only super admins have access to it.
 
 ## Before you start
 
-[Install Omnia](installation.md). If your copy is already installed, run `ddev laravel migrate` to bring its tables up to
-date.
+[Install Omnia](installation.md). If your copy is already installed, update its frontend packages and its tables:
+
+```sh
+ddev npm ci
+ddev restart
+ddev laravel migrate
+```
+
+The restart makes Vite load the new packages.
 
 ## Give the role
 
@@ -28,4 +35,20 @@ If the email isn't valid, the command says so, changes nothing and exits with st
 The command never asks for a password: accounts have none. Each email has a single account, and capital letters don't
 count: `Marie@Example.com` and `marie@example.com` are the same account.
 
-No command or page removes the role.
+No command or page removes the role. If you remove it in the database, the person loses access to the admin at their next
+request.
+
+## Sign in to the admin
+
+1. Open `/admin` (<https://omnia-go.ddev.site/admin>) and enter the email of the super admin.
+2. Enter the code that arrives by email. Locally, [read it in Mailpit](installation.md#read-local-emails).
+
+The code works once, for 10 minutes. If it is refused, select **Send a new code**: the old one stops working.
+
+If no email arrives, check that the account has the role: for privacy, the page gives the same answer to every email.
+The [limits of sign-in](sign-in.md#limits) can also apply. Locally, `ddev laravel cache:clear` resets their counts.
+
+If `/admin` answers with a 404 error, open it on the domain of `APP_URL`: it doesn't exist on any other, except
+[the address of another device](remote-access.md), locally.
+
+The **Your account** menu, at the top right, opens your profile and signs you out.

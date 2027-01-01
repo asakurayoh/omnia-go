@@ -21,7 +21,7 @@ type newAdmin struct {
 
 func (a *newAdmin) Rules() validation.Rules {
 	return validation.For(a,
-		rule.Field(&a.Email, rule.Required, rule.Email),
+		rule.Field(&a.Email, models.EmailRules()...),
 	)
 }
 
