@@ -28,6 +28,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `docs/` — Project documentation for developers; update it with every feature.
 - `.claude/agents/` — Project subagents (`implementer`, `pre-commit-reviewer`, `docs-reviewer`).
 - `.claude/settings.json` — Project Claude Code settings: a hook on `git commit` that reminds to run `ddev check` and both reviewers.
+- `.github/workflows/checks.yml` — The checks that GitHub runs on pull requests and on `main`, without DDEV. It repeats the list of `.ddev/commands/web/check`, to which it adds the build of the frontend, and the versions of Node.js and PostgreSQL of `.ddev/config.yaml`: change both places together.
 - `.ddev/` — The DDEV development environment: Go and the Laravel CLI (`web-build/Dockerfile`), the application's processes (`config.go.yaml`, `laravel-dev.sh`), the subdomains of the spaces (`additional_hostnames` in `config.yaml`), and the `check` and `laravel` commands (`commands/web/`).
 
 ## Commands
@@ -50,6 +51,7 @@ Everything runs in DDEV; the host only needs Docker, DDEV and Git. Never run `go
 - Everything written to this repository is in English, even when the user speaks another language.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<optional scope>): <imperative summary>`, with types `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`; mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
 - Never add Co-Authored-By or any other AI attribution line to commits, pull requests or any other content.
+- Never commit on `main`: work on a branch, then open a pull request. Its two checks, Go and Frontend, must pass before the merge.
 - Before every commit, in this order:
   1. Run `ddev check` and fix what fails, until it passes: the reviewers run no check.
   2. Run the `pre-commit-reviewer` agent (with the planned commit message) and the `docs-reviewer` agent in parallel on the pending changes. They only report.

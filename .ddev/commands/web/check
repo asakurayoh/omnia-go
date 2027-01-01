@@ -5,6 +5,7 @@
 ## Example: "ddev check"
 ## ExecRaw: true
 
+# GitHub runs the same checks: change .github/workflows/checks.yml too.
 # Changes no file. Prints one line per check, then the output of those that failed, and fails if any did.
 
 set -uo pipefail
