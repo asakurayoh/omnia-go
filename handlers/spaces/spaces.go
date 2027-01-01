@@ -118,19 +118,6 @@ func Index(r *web.Request) *web.Response {
 	})
 }
 
-// Show is the home page of the current space.
-func Show(r *web.Request) *web.Response {
-	place, user := places.Current(r), models.CurrentUser(r)
-	head.Merge(r, head.Head{Title: place.Name})
-
-	return inertia.Render("Spaces/Show", inertia.Props{
-		"place":   place,
-		"address": place.Space.Address(r),
-		"email":   user.Email,
-		"role":    place.RoleOf(user),
-	})
-}
-
 func Create(r *web.Request) *web.Response {
 	head.Merge(r, head.Head{Title: "New space"})
 
@@ -167,7 +154,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.Redirect(places.Current(r).Path)
+	return web.Redirect(places.AdminSpacesPath)
 }
 
 // Edit is the settings page of the current space.
@@ -207,7 +194,7 @@ func Destroy(r *web.Request) *web.Response {
 
 	next := "/"
 	if place.Space == nil || user.SuperAdmin {
-		next = places.Admin.Path
+		next = places.AdminSpacesPath
 	}
 
 	// The host of the space went with it, and its session can't reach the main domain.

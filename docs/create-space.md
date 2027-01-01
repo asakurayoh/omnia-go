@@ -20,7 +20,7 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
 
 ## Steps
 
-1. In the admin, select **New space**.
+1. In the admin, select **Spaces**, then **New space**.
 2. Enter the **Name** of the space.
 3. Check its **Short name**, such as `vinyl`, which fills in from the name until you type another one. With the
    **Internal** and **Subdomain** accesses, it appears in the address of the space, shown below the form's fields. It
@@ -35,13 +35,13 @@ The owner receives an email with the address of the space. It only leads there: 
 then the code that they receive. Locally, [read this email in Mailpit](installation.md#read-local-emails); the
 [devtools show the code](devtools.md#the-sign-in-code).
 
-If the owner receives nothing, send them the address shown in the list: it is all they need. The space exists even when
-its email can't be sent.
+If the owner receives nothing, send them the address shown in the list of spaces: it is all they need. The space exists
+even when its email can't be sent.
 
 ## Open a space
 
-In the list of spaces, select **Open**. The space opens in a new tab, where you are already signed in, whatever its
-access.
+In the admin, select **Spaces**, then **Open** beside the space. The space opens in a new tab, where you are already
+signed in, whatever its access.
 
 A space with a subdomain or a domain has its own session:
 

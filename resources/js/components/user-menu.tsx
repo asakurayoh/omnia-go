@@ -1,6 +1,7 @@
-import { Link, router } from '@inertiajs/react';
-import { LogOutIcon, SettingsIcon, UserIcon } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from 'lucide-react';
 
+import { accountLinks, signOut } from '@/lib/account-items';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -9,27 +10,35 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { Place } from '@/types/place';
+import type { Account, Place } from '@/types/place';
 
+/** The account menu of the desktop column, which opens above its button. */
 export function UserMenu({ place }: { place: Place }) {
+    const { email } = usePage<{ account: Account }>().props.account;
+
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Your account" />}>
+            <DropdownMenuTrigger
+                render={
+                    <Button
+                        variant="ghost"
+                        className="h-9 w-full justify-start gap-[8.5px] border-0 px-2.5 hover:bg-foreground/[0.04] aria-expanded:bg-foreground/[0.07] dark:hover:bg-foreground/[0.04] dark:aria-expanded:bg-foreground/[0.07]"
+                    />
+                }
+            >
                 <UserIcon />
+                <span className="truncate">{email}</span>
+                <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem render={<Link href={`${place.path}/profile`} />}>
-                    <UserIcon />
-                    Profile
-                </DropdownMenuItem>
-                {place.isSpace && (
-                    <DropdownMenuItem render={<Link href={`${place.path}/settings`} />}>
-                        <SettingsIcon />
-                        Settings
+            <DropdownMenuContent side="top">
+                {accountLinks(place).map(({ href, label, Icon }) => (
+                    <DropdownMenuItem key={href} render={<Link href={href} />}>
+                        <Icon />
+                        {label}
                     </DropdownMenuItem>
-                )}
+                ))}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.post(`${place.path}/sign-out`)}>
+                <DropdownMenuItem onClick={() => signOut(place)}>
                     <LogOutIcon />
                     Sign out
                 </DropdownMenuItem>

@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/database/factories"
+	"app/mails"
 	"app/models"
 	"app/tests"
 )
@@ -61,6 +62,51 @@ func TestLosingTheRoleClosesTheAdminAtOnce(t *testing.T) {
 
 	client.Get("/admin").AssertRedirect("/admin/sign-in")
 	client.Get("/admin/profile").AssertRedirect("/admin/sign-in")
+}
+
+func TestTheHomePageOfTheAdmin(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+
+	client.ActingAs(&admin).Get("/admin").
+		AssertOK().
+		AssertInertia("Homes/Show").
+		AssertTitle("Admin · Omnia").
+		AssertProp("address", "http://example.com/admin").
+		AssertProp("email", admin.Email).
+		AssertProp("role", "Super admin")
+}
+
+func TestSignedInPagesShareTheAccount(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+	ownedSpace(t, client, "vinyl", "marie@example.com")
+	signedIn := client.NewBrowser().ActingAs(&admin)
+
+	pages := []string{
+		"/admin", "/admin/spaces", "/admin/spaces/create", "/admin/profile",
+		"/spaces/vinyl", "/spaces/vinyl/profile", "/spaces/vinyl/settings",
+	}
+	for _, page := range pages {
+		signedIn.Get(page).AssertOK().AssertProp("account", map[string]string{"email": admin.Email})
+	}
+}
+
+func TestSignInPagesHoldNoAccount(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	member := client.Create(factories.User)
+	ownedSpace(t, client, "vinyl", "marie@example.com")
+
+	for _, visitor := range []*laraveltest.Client{client.NewBrowser(), client.NewBrowser().ActingAs(&member)} {
+		for _, place := range []string{"/admin", "/spaces/vinyl"} {
+			visitor.Get(place).AssertInertia("SignInCodes/Create").AssertPropMissing("account")
+			askForCodeAt(visitor, place, "marie@example.com").
+				AssertInertia("Sessions/Create").
+				AssertPropMissing("account")
+		}
+	}
+	emails.AssertSentTimes[mails.SignInCode](2)
 }
 
 func TestSuperAdminsSkipTheSignInPages(t *testing.T) {

@@ -39,7 +39,7 @@ func submitDeletion(client *laraveltest.Client, from, path string, id int64, nam
 }
 
 func deleteFromAdmin(client *laraveltest.Client, space models.Space, name string) *webtest.Response {
-	return submitDeletion(client, "/admin", adminPath(space), space.ID, name)
+	return submitDeletion(client, "/admin/spaces", adminPath(space), space.ID, name)
 }
 
 func deleteFromSettings(client *laraveltest.Client, space models.Space, name string) *webtest.Response {
@@ -94,7 +94,7 @@ func TestOwnersDeleteTheirSpaceAndStaySignedIn(t *testing.T) {
 		AssertFlash("toast", "The space was deleted.").
 		AssertSee(`"clearHistory":true`)
 
-	client.Get(stamps.Path()).AssertOK().AssertInertia("Spaces/Show")
+	client.Get(stamps.Path()).AssertOK().AssertInertia("Homes/Show")
 	assertDeleted(client, space)
 	assertKept(client, stamps)
 	assertKept(client, cameras)
@@ -120,12 +120,12 @@ func TestSuperAdminsDeleteSpacesFromTheListAndTheSettings(t *testing.T) {
 	cameras := ownedSpace(t, client, "cameras", "sam@example.com")
 
 	deleteFromAdmin(client, vinyl, "vinyl").
-		AssertRedirect("/admin").
+		AssertRedirect("/admin/spaces").
 		AssertInertia("Spaces/Index").
 		AssertFlash("toast", "The space was deleted.").
 		AssertSee(`"clearHistory":true`)
 	deleteFromSettings(client, stamps, "stamps").
-		AssertRedirect("/admin").
+		AssertRedirect("/admin/spaces").
 		AssertInertia("Spaces/Index").
 		AssertFlash("toast", "The space was deleted.")
 
@@ -140,7 +140,7 @@ func TestASuperAdminWhoOwnsASpaceReturnsToTheAdmin(t *testing.T) {
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 	space := ownedSpace(t, client, "vinyl", admin.Email)
 
-	deleteFromSettings(client.ActingAs(&admin), space, "vinyl").AssertRedirect("/admin")
+	deleteFromSettings(client.ActingAs(&admin), space, "vinyl").AssertRedirect("/admin/spaces")
 }
 
 func TestASpaceIsDeletedOnlyWithItsExactName(t *testing.T) {
@@ -149,7 +149,7 @@ func TestASpaceIsDeletedOnlyWithItsExactName(t *testing.T) {
 
 	for _, name := range []string{"", "Vinyl", "viny", "vinyl club"} {
 		deleteFromAdmin(client, space, name).
-			AssertRedirect("/admin").
+			AssertRedirect("/admin/spaces").
 			AssertInvalidMessage("name", wrongName)
 		deleteFromSettings(client, space, name).
 			AssertRedirect("/spaces/vinyl/settings").
@@ -189,7 +189,7 @@ func TestTheDeletedShortNameIsFreeForAnotherSpace(t *testing.T) {
 
 	// A page opened before the deletion still names the old space.
 	deleteFromAdmin(client, old, "vinyl").AssertNotFound()
-	submitDeletion(client, "/admin", "/admin/spaces/vinyl", old.ID, "vinyl").AssertNotFound()
+	submitDeletion(client, "/admin/spaces", "/admin/spaces/vinyl", old.ID, "vinyl").AssertNotFound()
 	deleteFromSettings(client, old, "vinyl").AssertNotFound()
 	assertKept(client, recreated)
 	actingAs(t, client, "marie@example.com").Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")

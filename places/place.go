@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
+	"go.laravel.com/config"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -23,8 +24,6 @@ type Place struct {
 	ID string `json:"-"`
 	// Name appears on the sign-in page and in the email.
 	Name string `json:"name"`
-	// Label appears in the top bar.
-	Label string `json:"label"`
 	// Path is the prefix of the addresses of its pages. It is empty for a space that
 	// has a host to itself.
 	Path string `json:"path"`
@@ -42,17 +41,18 @@ const spaceIDPrefix = "space:"
 var Admin = Place{
 	ID:     "admin",
 	Name:   "Admin",
-	Label:  "Spaces",
 	Path:   "/admin",
 	RoleOf: (*models.User).AdminRole,
 }
+
+// AdminSpacesPath is the address of the list of spaces.
+var AdminSpacesPath = Admin.Path + "/spaces"
 
 // OfSpace returns the place that the space is.
 func OfSpace(space *models.Space) Place {
 	return Place{
 		ID:      spaceIDPrefix + strconv.FormatInt(space.ID, 10),
 		Name:    space.Name,
-		Label:   space.Name,
 		Path:    space.Path(),
 		IsSpace: true,
 		RoleOf:  space.RoleOf,
@@ -84,6 +84,15 @@ func Find(ctx context.Context, id string) (Place, error) {
 // Allows reports whether the user has access to the place.
 func (p Place) Allows(user *models.User) bool {
 	return p.RoleOf(user) != models.NoRole
+}
+
+// Address is the full address of the home page, with the scheme and the port of APP_URL.
+func (p Place) Address(ctx context.Context) string {
+	if p.Space != nil {
+		return p.Space.Address(ctx)
+	}
+
+	return config.From(ctx).App.URL + p.Path
 }
 
 // HomePath is the address of the home page.

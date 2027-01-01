@@ -45,7 +45,9 @@ The [limits of sign-in](sign-in.md#limits) can also apply. Locally, `ddev larave
 If `/admin` answers with a 404 error, open it on the domain of `APP_URL`: it doesn't exist on any other, except
 [the address of another device](remote-access.md), locally.
 
-The **Your account** menu, at the top right, opens your profile and signs you out.
+You arrive at the home page of the admin, which shows its address and your account. To see the spaces, select **Spaces**.
+From that list, you can [create one](create-space.md#steps) or [open one](create-space.md#open-a-space) without a new
+code.
 
-The admin lists the spaces. From there, you can [create one](create-space.md#steps) or
-[open one](create-space.md#open-a-space) without a new code.
+To open your profile or sign out, use the account menu: the button with your email, at the bottom of the left column. On
+a small screen, select the **Your account** button, at the top right.

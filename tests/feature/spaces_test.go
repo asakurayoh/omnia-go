@@ -73,7 +73,7 @@ func assertNothingCreated(client *laraveltest.Client) {
 func TestTheAdminStartsWithNoSpaces(t *testing.T) {
 	client := superAdmin(t)
 
-	client.Get("/admin").
+	client.Get("/admin/spaces").
 		AssertOK().
 		AssertInertia("Spaces/Index").
 		AssertProp("spaces", []any{})
@@ -99,7 +99,7 @@ func TestSpacesAreListedByName(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	client.Get("/admin").AssertProp("spaces", []map[string]any{
+	client.Get("/admin/spaces").AssertProp("spaces", []map[string]any{
 		{"id": ids[0], "name": "Camera Museum", "access": "subdomain", "address": "http://cameras.example.com", "path": "", "owner": "sam@example.com"},
 		{"id": ids[1], "name": "Stamp Society", "access": "domain", "address": "http://stamps.example.org", "path": "", "owner": "marie@example.com"},
 		{"id": ids[2], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "path": "/spaces/vinyl", "owner": "marie@example.com"},
@@ -110,7 +110,7 @@ func TestCreatingASpaceCreatesTheAccountOfItsOwner(t *testing.T) {
 	client := superAdmin(t)
 
 	createSpace(client, "  Vinyl Club ", " Vinyl ", " Marie@Example.com ").
-		AssertRedirect("/admin").
+		AssertRedirect("/admin/spaces").
 		AssertInertia("Spaces/Index")
 
 	owner := findUser(t, client, "marie@example.com")
@@ -177,7 +177,7 @@ func TestAnEmailThatCannotBeSentLeavesTheSpace(t *testing.T) {
 	mailtest.New(client)
 
 	// The form accepts this valid address, but the mailer refuses it.
-	createSpace(client, "Vinyl Club", "vinyl", `"marie"@example.com`).AssertRedirect("/admin").AssertValid()
+	createSpace(client, "Vinyl Club", "vinyl", `"marie"@example.com`).AssertRedirect("/admin/spaces").AssertValid()
 
 	client.AssertDatabaseHas("spaces", db.Values{"tenant_id": "vinyl"})
 }
@@ -295,6 +295,7 @@ func TestOnlySuperAdminsManageSpaces(t *testing.T) {
 
 	for _, visitor := range []*laraveltest.Client{client, client.ActingAs(&member)} {
 		visitor.Get("/admin").AssertRedirect("/admin/sign-in")
+		visitor.Get("/admin/spaces").AssertRedirect("/admin/sign-in")
 		visitor.Get("/admin/spaces/create").AssertRedirect("/admin/sign-in")
 		createSpace(visitor, "Vinyl Club", "vinyl", "marie@example.com").AssertRedirect("/admin/sign-in")
 	}

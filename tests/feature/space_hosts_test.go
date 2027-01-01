@@ -58,7 +58,7 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 			emails := mailtest.New(client)
 			admin := client.Create(factories.User.State(factories.SuperAdmin))
 			createSpaceWith(client.NewBrowser().ActingAs(&admin), "Acme Club", "acme", "marie@example.com", access, "collection-acme.test").
-				AssertRedirect("/admin").
+				AssertRedirect("/admin/spaces").
 				AssertValid()
 			owner := findUser(t, client, "marie@example.com")
 			emails.AssertQueued(func(_ mails.SpaceCreated, email mail.QueuedEmail) bool {
@@ -68,7 +68,7 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 			client.Get(address+"/profile?from=email").
 				AssertRedirect("/sign-in").
 				AssertInertia("SignInCodes/Create").
-				AssertProp("place", map[string]any{"name": "Acme Club", "label": "Acme Club", "path": "", "isSpace": true})
+				AssertProp("place", map[string]any{"name": "Acme Club", "path": "", "isSpace": true})
 			askForCodeAt(client, address, owner.Email).AssertRedirect("/sign-in/code").AssertInertia("Sessions/Create")
 			enterCodeAt(client, address, lastCode(t, emails)).
 				AssertRedirect("/profile?from=email").
@@ -76,7 +76,7 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 				AssertInertia("Profiles/Show").
 				AssertProp("role", "Owner")
 			client.Get(address+"/").
-				AssertInertia("Spaces/Show").
+				AssertInertia("Homes/Show").
 				AssertTitle("Acme Club · Omnia").
 				AssertProp("address", address).
 				AssertProp("email", owner.Email)
@@ -106,7 +106,7 @@ func TestEachSpaceAnswersAtItsAddressOnly(t *testing.T) {
 
 			for _, address := range []string{"http://example.com/spaces/vinyl", subdomainAddress, "http://stamps.test"} {
 				visitors[0].Get(address + "/sign-in").AssertOK().AssertInertia("SignInCodes/Create")
-				visitors[1].Get(address + "/").AssertOK().AssertInertia("Spaces/Show")
+				visitors[1].Get(address + "/").AssertOK().AssertInertia("Homes/Show")
 			}
 
 			wrong := []string{
@@ -134,7 +134,7 @@ func TestTheMainDomainKeepsItsPagesToItself(t *testing.T) {
 	domainSpace(t, client, "stamps", "collection-acme.test", "marie@example.com")
 	signedIn := client.ActingAs(&admin)
 
-	for _, path := range []string{"/_components", "/admin", "/admin/spaces/create", "/admin/sign-in", "/api/version"} {
+	for _, path := range []string{"/_components", "/admin", "/admin/spaces", "/admin/spaces/create", "/admin/sign-in", "/api/version"} {
 		signedIn.Get("http://example.com" + path).AssertStatus(signedIn.Get(path).Status)
 		for _, address := range []string{subdomainAddress, domainAddress} {
 			signedIn.Get(address + path).AssertNotFound()
@@ -320,7 +320,7 @@ func TestSuperAdminsCanAlsoSignInToTheHostOfASpaceWithACode(t *testing.T) {
 	askForCodeAt(client, subdomainAddress, admin.Email)
 	enterCodeAt(client, subdomainAddress, lastCode(t, emails)).
 		AssertRedirect("/").
-		AssertInertia("Spaces/Show").
+		AssertInertia("Homes/Show").
 		AssertProp("role", "Super admin")
 }
 
@@ -342,7 +342,7 @@ func TestDeletingTheSpaceOfAHostLeadsToTheMainDomain(t *testing.T) {
 	for access, address := range map[string]string{"subdomain": subdomainAddress, "domain": domainAddress} {
 		for email, destination := range map[string]string{
 			"marie@example.com": "http://example.com/",
-			"admin@example.com": "http://example.com/admin",
+			"admin@example.com": "http://example.com/admin/spaces",
 		} {
 			t.Run(access+" "+email, func(t *testing.T) {
 				client := tests.New(t)

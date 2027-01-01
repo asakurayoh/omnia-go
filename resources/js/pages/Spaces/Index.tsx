@@ -5,8 +5,9 @@ import { DeleteSpaceDialog } from '@/components/delete-space-dialog';
 import { FlashToaster } from '@/components/flash-toaster';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
+import { cardList } from '@/lib/styles';
 import { cn } from '@/lib/utils';
-import type { Place } from '@/types/place';
+import { type Place, spacesPath } from '@/types/place';
 
 const accessLabels = { internal: 'Internal', subdomain: 'Subdomain', domain: 'Domain' };
 
@@ -28,7 +29,7 @@ interface Props {
 
 export default function Index({ place, spaces, csrfToken }: Props) {
     const newSpace = (
-        <Link href={`${place.path}/spaces/create`} className={buttonVariants()}>
+        <Link href={`${spacesPath(place)}/create`} className={buttonVariants()}>
             <PlusIcon data-icon="inline-start" />
             New space
         </Link>
@@ -53,7 +54,7 @@ export default function Index({ place, spaces, csrfToken }: Props) {
                         {newSpace}
                     </div>
                 ) : (
-                    <ul className="divide-y rounded-xl bg-card ring-1 ring-foreground/10">
+                    <ul className={cardList}>
                         {spaces.map((space) => (
                             <li key={space.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -71,13 +72,13 @@ export default function Index({ place, spaces, csrfToken }: Props) {
                                 <div className="flex items-center gap-2">
                                     <OpenSpace
                                         space={space}
-                                        action={`${place.path}/spaces/${space.id}/sign-in-links`}
+                                        action={`${spacesPath(place)}/${space.id}/sign-in-links`}
                                         csrfToken={csrfToken}
                                     />
                                     <DeleteSpaceDialog
                                         id={space.id}
                                         name={space.name}
-                                        action={`${place.path}/spaces/${space.id}`}
+                                        action={`${spacesPath(place)}/${space.id}`}
                                         trigger={
                                             <Button variant="ghost" size="icon" aria-label={`Delete ${space.name}`} />
                                         }

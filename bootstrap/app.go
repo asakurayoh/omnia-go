@@ -112,11 +112,12 @@ func register(app *laravel.Registrar) error {
 	return nil
 }
 
-// renderError sends people back to the admin when the CSRF token of the form that
-// opens a space is no longer the one of their session: the answer fills a new tab.
+// renderError sends people back to the list of spaces when the CSRF token of the
+// form that opens a space is no longer the one of their session: the answer fills a
+// new tab.
 func renderError(r *web.Request, err error) *web.Response {
 	if errors.Is(err, middleware.ErrCSRFTokenMismatch) && r.Route().Name == signinlinks.StoreRoute {
-		return web.Redirect(places.Admin.HomePath())
+		return web.Redirect(places.AdminSpacesPath)
 	}
 
 	return nil
@@ -146,7 +147,7 @@ func devtools(r *web.Request) *devtoolsLinks {
 
 	links := &devtoolsLinks{Admin: places.Admin.Path, Components: "/_components"}
 	if places.SpaceOfHost(r) != nil {
-		links.Admin, links.Components = app.URL+places.Admin.Path, ""
+		links.Admin, links.Components = places.Admin.Address(r), ""
 	}
 	// Another device can't reach Mailpit, which DDEV serves on its default port.
 	if services.NormalizeHost(r.Hostname()) != hosts.Remote {

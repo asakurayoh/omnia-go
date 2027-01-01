@@ -1,29 +1,34 @@
 import type { ReactNode } from 'react';
 
+import { MobileBar } from '@/components/mobile-bar';
+import { NavLinks } from '@/components/nav-links';
 import { UserMenu } from '@/components/user-menu';
 import { Wordmark } from '@/components/wordmark';
 import type { Place } from '@/types/place';
 
-/** The top bar and the content of the pages of a place, once signed in. */
+/** The navigation and the content of the pages of a place, once signed in. */
 export function PlaceLayout({ place, children }: { place: Place; children: ReactNode }) {
     return (
-        <div className="min-h-dvh bg-background text-foreground">
-            <header className="border-b">
-                {/* The letters of the logo sit low in its box: the label shares their baseline, and the button their middle. */}
-                <div className="mx-auto flex h-16 max-w-4xl items-start justify-between gap-3 px-4 pt-4 sm:px-6">
-                    <div className="flex min-w-0 items-baseline gap-3">
-                        <Wordmark className="h-8 w-16 shrink-0" />
-                        <span aria-hidden className="-translate-y-[5px] text-border">
-                            |
-                        </span>
-                        <span className="-translate-y-[5px] truncate text-sm font-medium">{place.label}</span>
-                    </div>
-                    <div className="mt-[7px]">
-                        <UserMenu place={place} />
-                    </div>
-                </div>
-            </header>
-            <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">{children}</main>
+        <div className="min-h-dvh bg-background text-foreground md:bg-muted md:dark:bg-sidebar">
+            <MobileBar place={place} />
+            <div className="fixed inset-y-0 left-0 hidden w-60 flex-col px-3 pt-5 pb-3 md:flex">
+                <Wordmark className="mb-4 ml-1 h-9 w-[72.8px] shrink-0" />
+                {/* The padding leaves room for the focus ring, which scrolling would cut. */}
+                <NavLinks
+                    place={place}
+                    className="-m-1 min-h-0 flex-1 overflow-y-auto p-1"
+                    linkClassName="h-9 gap-[8.5px] text-sm [&_svg]:size-4"
+                />
+                <UserMenu place={place} />
+            </div>
+            {/* Fixed behind the content, so that its corners stay on screen while the page scrolls. */}
+            <div
+                aria-hidden
+                className="fixed inset-y-0 right-0 left-60 hidden rounded-l-[12px] bg-background shadow-[-2px_0_8px_rgb(0_0_0/0.04)] md:block dark:shadow-[-2px_0_8px_rgb(0_0_0/0.28)]"
+            />
+            <div className="relative pt-13 md:ml-60 md:pt-0">
+                <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 md:pt-[26px]">{children}</main>
+            </div>
         </div>
     );
 }

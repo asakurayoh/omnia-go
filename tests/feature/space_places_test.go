@@ -80,7 +80,7 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 	client.Get("/spaces/vinyl").
 		AssertRedirect("/spaces/vinyl/sign-in").
 		AssertInertia("SignInCodes/Create").
-		AssertProp("place", map[string]any{"name": "Vinyl Club", "label": "Vinyl Club", "path": "/spaces/vinyl", "isSpace": true})
+		AssertProp("place", map[string]any{"name": "Vinyl Club", "path": "/spaces/vinyl", "isSpace": true})
 	askForCodeAt(client, "/spaces/vinyl", owner.Email).
 		AssertRedirect("/spaces/vinyl/sign-in/code").
 		AssertInertia("Sessions/Create")
@@ -91,7 +91,7 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).
 		AssertRedirect("/spaces/vinyl").
 		AssertAuthenticatedAs(&owner).
-		AssertInertia("Spaces/Show").
+		AssertInertia("Homes/Show").
 		AssertTitle("Vinyl Club · Omnia").
 		AssertProp("address", "http://example.com/spaces/vinyl").
 		AssertProp("email", owner.Email).
@@ -128,7 +128,7 @@ func TestSuperAdminsEnterEverySpaceWithTheSessionOfTheAdmin(t *testing.T) {
 	askForCode(client, admin.Email)
 	enterCode(client, lastCode(t, emails)).AssertRedirect("/admin")
 
-	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Spaces/Show").AssertProp("role", "Super admin")
+	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show").AssertProp("role", "Super admin")
 	client.Get("/spaces/vinyl/profile").AssertOK().AssertProp("role", "Super admin")
 	client.Get("/spaces/cameras").AssertOK().AssertProp("role", "Owner")
 	client.Get("/spaces/cameras/profile").AssertOK().AssertProp("role", "Owner")
@@ -145,8 +145,8 @@ func TestOwnersOfTwoSpacesSignInOnceAndStayOutOfTheRest(t *testing.T) {
 	askForCodeAt(client, "/spaces/vinyl", "marie@example.com")
 	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).AssertRedirect("/spaces/vinyl")
 
-	client.Get("/spaces/stamps").AssertOK().AssertInertia("Spaces/Show")
-	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Spaces/Show")
+	client.Get("/spaces/stamps").AssertOK().AssertInertia("Homes/Show")
+	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show")
 	client.Get("/spaces/cameras").AssertRedirect("/spaces/cameras/sign-in")
 	client.Get("/spaces/cameras/profile").AssertRedirect("/spaces/cameras/sign-in")
 	client.Get("/admin").AssertRedirect("/admin/sign-in")
@@ -166,7 +166,7 @@ func TestSigningInAsAnotherAccountHidesThePagesOfTheFirst(t *testing.T) {
 	askForCodeAt(client, "/spaces/cameras", sam.Email)
 	enterCodeAt(client, "/spaces/cameras", lastCode(t, emails)).
 		AssertAuthenticatedAs(&sam).
-		AssertInertia("Spaces/Show").
+		AssertInertia("Homes/Show").
 		AssertSee(`"clearHistory":true`)
 }
 
@@ -214,13 +214,13 @@ func TestAccessToASpaceIsCheckedOnEveryRequest(t *testing.T) {
 	ownedSpace(t, client, "cameras", "sam@example.com")
 	askForCodeAt(client, "/spaces/vinyl", "marie@example.com")
 	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails))
-	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Spaces/Show")
+	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show")
 
 	updateSpace(t, client, &space, db.Values{"owner_id": findUser(t, client, "sam@example.com").ID})
 
 	client.Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")
 	client.Get("/spaces/vinyl/profile").AssertRedirect("/spaces/vinyl/sign-in")
-	actingAs(t, client, "sam@example.com").Get("/spaces/vinyl").AssertOK().AssertInertia("Spaces/Show")
+	actingAs(t, client, "sam@example.com").Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show")
 }
 
 func TestACodeWorksOnlyForItsPlace(t *testing.T) {

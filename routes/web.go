@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/components"
+	"app/handlers/homes"
 	"app/handlers/mailpitcodes"
 	"app/handlers/profiles"
 	"app/handlers/sessions"
@@ -21,7 +22,7 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	home := web.Handler(spaces.Show).Through(places.EnterSpaceOfHost{}, places.RequireAccess{})
+	home := web.Handler(homes.Show).Through(places.EnterSpaceOfHost{}, places.RequireAccess{})
 	route.Get("/", places.ByHost(welcome.Show, home))
 
 	route.Middleware(places.MainDomain{}).Group(func(route *routing.Router) {
@@ -34,7 +35,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 			Where("tenant", routing.Matches(models.ShortNamePattern)).
 			Middleware(tenancy.ByPath(), places.EnterInternalSpace{}).
 			Group(func(route *routing.Router) {
-				route.Get("/", spaces.Show).Middleware(places.RequireAccess{})
+				route.Get("/", homes.Show).Middleware(places.RequireAccess{})
 				space(route, cfg)
 			})
 	})
@@ -53,7 +54,8 @@ func admin(route *routing.Router, cfg *config.Config) {
 	signIn(route, cfg)
 
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
-		route.Get("/", spaces.Index)
+		route.Get("/", homes.Show)
+		route.Get("/spaces", spaces.Index)
 		route.Get("/spaces/create", spaces.Create)
 		route.Post("/spaces", spaces.Store)
 		route.Delete("/spaces/{space}", spaces.Destroy)

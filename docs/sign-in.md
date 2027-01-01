@@ -28,7 +28,8 @@ the `signIn` function adds the sign-in routes, and these middleware of `places/`
   through `places.Current`.
 - `RequireAccess` checks the access on **every** request, so that losing a role takes effect at once. It sends everyone
   else to the sign-in page, then back to the page they wanted. An account without access is treated like a visitor who
-  isn't signed in, and can sign in as another account.
+  isn't signed in, and can sign in as another account. For those with access, it also
+  [shares their account](navigation.md#the-signed-in-account) with the page.
 - `RedirectIfAccess` skips the sign-in pages for people who already have access.
 
 Other middleware check the [host of the request](spaces.md#how-a-request-finds-its-space). The application refuses to
@@ -104,7 +105,8 @@ who already have access there reach the home page.
 
 The button is a plain HTML form, and not one of Inertia, which can't follow a redirect to another host. Browsers that
 don't send `Sec-Fetch-Site` need the CSRF token that the page holds. It is stale once the session changes in another
-tab: `renderError`, in `bootstrap/app.go`, then leads to the admin, or to its sign-in page, rather than to an error.
+tab: `renderError`, in `bootstrap/app.go`, then leads to the list of spaces, or to the sign-in page of the admin, rather
+than to an error.
 
 ## What an answer reveals
 

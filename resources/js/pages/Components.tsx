@@ -31,6 +31,7 @@ import {
     PopoverTitle,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -220,6 +221,20 @@ export default function Components() {
                             </PopoverHeader>
                         </PopoverContent>
                     </Popover>
+                </Section>
+
+                <Section title="Sheet">
+                    <Sheet>
+                        <SheetTrigger render={<Button variant="outline" className="self-start" />}>
+                            Open sheet
+                        </SheetTrigger>
+                        <SheetContent>
+                            <SheetHeader>
+                                <SheetTitle>Vinyl records</SheetTitle>
+                                <SheetDescription>42 items, the last one added this week.</SheetDescription>
+                            </SheetHeader>
+                        </SheetContent>
+                    </Sheet>
                 </Section>
 
                 <Section title="Toggle and Toggle group">

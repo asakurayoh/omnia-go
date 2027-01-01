@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { suggestShortName } from '@/lib/short-name';
 import { cn } from '@/lib/utils';
-import { homePath, type Place } from '@/types/place';
+import { type Place, spacesPath } from '@/types/place';
 
 const accesses = [
     { value: 'internal', label: 'Internal', help: 'A page of this site. Nothing to set up.' },
@@ -46,10 +46,10 @@ export default function Create({ place, addresses }: Props) {
         <PlaceLayout place={place}>
             <div className="flex w-full max-w-xl flex-col gap-6">
                 <div className="flex flex-col items-start gap-2">
-                    <BackLink href={homePath(place)}>{place.label}</BackLink>
+                    <BackLink href={spacesPath(place)}>Spaces</BackLink>
                     <h1 className="text-2xl font-semibold">New space</h1>
                 </div>
-                <Form action={`${place.path}/spaces`} method="post" className="flex flex-col gap-6">
+                <Form action={spacesPath(place)} method="post" className="flex flex-col gap-6">
                     {({ errors, processing }) => (
                         <>
                             <Field
@@ -139,7 +139,7 @@ export default function Create({ place, addresses }: Props) {
                             </p>
                             <div className="flex gap-2">
                                 <SubmitButton processing={processing}>Create and send the link</SubmitButton>
-                                <Link href={homePath(place)} className={cn(buttonVariants({ variant: 'outline' }))}>
+                                <Link href={spacesPath(place)} className={cn(buttonVariants({ variant: 'outline' }))}>
                                     Cancel
                                 </Link>
                             </div>

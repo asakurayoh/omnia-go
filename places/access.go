@@ -3,6 +3,7 @@ package places
 import (
 	"net/http"
 
+	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
 	"app/models"
@@ -10,11 +11,20 @@ import (
 
 const intendedPage = "intended"
 
-// RequireAccess sends people without access to the current place to its sign-in page.
+// account is the signed-in account, as the navigation of every page shows it.
+type account struct {
+	Email string `json:"email"`
+}
+
+// RequireAccess sends people without access to the current place to its sign-in
+// page, and shares their account with the pages of those who have it.
 type RequireAccess struct{}
 
 func (RequireAccess) Handle(r *web.Request, next web.Next) *web.Response {
 	if hasAccess(r) {
+		// Only here: sign-in pages must answer the same to everyone.
+		inertia.Share(r, "account", account{Email: models.CurrentUser(r).Email})
+
 		return next(r)
 	}
 

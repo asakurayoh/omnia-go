@@ -1,21 +1,15 @@
-import { Fragment } from 'react';
+import { cardList } from '@/lib/styles';
 
-import { Card, CardContent } from '@/components/ui/card';
-
-/** A card of labels, each with its value. */
+/** A list of labels, each above its value. */
 export function Details({ items }: { items: { label: string; value: string }[] }) {
     return (
-        <Card>
-            <CardContent>
-                <dl className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-                    {items.map(({ label, value }) => (
-                        <Fragment key={label}>
-                            <dt className="text-muted-foreground">{label}</dt>
-                            <dd className="-mt-3 font-medium break-all sm:mt-0">{value}</dd>
-                        </Fragment>
-                    ))}
-                </dl>
-            </CardContent>
-        </Card>
+        <dl className={cardList}>
+            {items.map(({ label, value }) => (
+                <div key={label} className="flex flex-col gap-0.5 px-4 py-3">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="text-base font-medium break-all">{value}</dd>
+                </div>
+            ))}
+        </dl>
     );
 }

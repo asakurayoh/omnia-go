@@ -83,7 +83,7 @@ func TestSuperAdminsOpenASpaceOnItsHostAlreadySignedIn(t *testing.T) {
 					browser.Get(space.Address(client.Context())+"/").
 						AssertOK().
 						AssertAuthenticatedAs(&admin).
-						AssertInertia("Spaces/Show").
+						AssertInertia("Homes/Show").
 						AssertProp("role", "Super admin").
 						AssertSee(`"clearHistory":true`).
 						AssertDontSee("signature=")
@@ -120,7 +120,7 @@ func TestTheListOfSpacesHoldsNoLink(t *testing.T) {
 	_, _, signedIn := acmeOpenedBy(t, client)
 	domainSpace(t, client, "stamps", "stamps.test", "marie@example.com")
 
-	signedIn.Get("/admin").AssertOK().AssertDontSee("signature").AssertDontSee("sign-in/link")
+	signedIn.Get("/admin/spaces").AssertOK().AssertDontSee("signature").AssertDontSee("sign-in/link")
 
 	client.AssertDatabaseEmpty("sign_in_links")
 }
@@ -169,7 +169,7 @@ func TestALinkWorksOnce(t *testing.T) {
 
 	assertLinkRefused(client, link)
 	// The browser that used it is still signed in.
-	client.Get(link).AssertAuthenticatedAs(&admin).AssertInertia("Spaces/Show")
+	client.Get(link).AssertAuthenticatedAs(&admin).AssertInertia("Homes/Show")
 }
 
 func TestAnAlteredLinkIsRefused(t *testing.T) {
@@ -317,7 +317,7 @@ func TestARefusedLinkLeavesTheSessionAsItIs(t *testing.T) {
 
 	after := client.Get(subdomainAddress + "/sign-in/link?link=1&expires=9999999999&signature=00").
 		AssertAuthenticatedAs(&owner).
-		AssertInertia("Spaces/Show").
+		AssertInertia("Homes/Show").
 		AssertDontSee("clearHistory").
 		Request.Session()
 
@@ -385,17 +385,17 @@ func TestAStaleFormLeadsToTheAdminRatherThanToAnError(t *testing.T) {
 	space, admin, _ := acmeOpenedBy(t, client)
 	askForCode(client, admin.Email)
 	enterCode(client, lastCode(t, emails))
-	token := client.Get("/admin").Request.Session().Token()
+	token := client.Get("/admin/spaces").Request.Session().Token()
 	old := client.WithHeader("Sec-Fetch-Site", "")
 	open := func(token string) *webtest.Response {
 		return old.WithoutRedirects().Post(adminPath(space)+"/sign-in-links", url.Values{"_token": {token}})
 	}
 
-	client.Get("/admin").AssertProp("csrfToken", token)
+	client.Get("/admin/spaces").AssertProp("csrfToken", token)
 	if link := open(token).Header.Get("Location"); !strings.HasPrefix(link, subdomainAddress+"/sign-in/link?") {
 		t.Errorf("the token of the page leads to %q", link)
 	}
-	open("stale").AssertHeader("Location", "/admin")
+	open("stale").AssertHeader("Location", "/admin/spaces")
 	client.Post("/admin/sign-out", nil)
 	old.Post(adminPath(space)+"/sign-in-links", url.Values{"_token": {token}}).AssertInertia("SignInCodes/Create")
 

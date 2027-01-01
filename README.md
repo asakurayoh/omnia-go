@@ -10,8 +10,8 @@
 ---
 
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
-beginning: it has a welcome page, an admin where spaces are created and deleted, and a home page and settings in each
-space. A space lives under the main address, on a subdomain or on its own domain.
+beginning: it has a welcome page, an admin with a home page and a list of spaces, where they are created and deleted,
+and a home page and settings in each space. A space lives under the main address, on a subdomain or on its own domain.
 
 It is built with [Laravel for Go](https://laravel.com/go), which is in beta, [Inertia](https://inertiajs.com), React,
 TypeScript, Tailwind CSS and PostgreSQL.
@@ -42,6 +42,8 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
   deleted, and what keeps their data apart
 - [How sign-in works](docs/sign-in.md): understand the emailed codes, the links that open a space, the sessions, and what
   protects them
+- [How the navigation works](docs/navigation.md): understand the left column, the bar of small screens, and where their
+  links come from
 - [Open Omnia from another device](docs/remote-access.md): see your development copy on your phone, with Tailscale
 - [Build a feature with Claude Code](docs/building-features.md): go from a request to reviewed commits, with mockups
 - [Devtools](docs/devtools.md): the color mode, the sign-in code and links to the admin, Mailpit and the components,
