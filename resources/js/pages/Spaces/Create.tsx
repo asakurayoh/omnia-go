@@ -3,7 +3,7 @@ import { type ComponentProps, useState } from 'react';
 
 import { BackLink } from '@/components/back-link';
 import { FieldError } from '@/components/field-error';
-import { LanguageControl } from '@/components/language-control';
+import { LanguageField } from '@/components/language-field';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -125,19 +125,13 @@ export default function Create({ place, addresses }: Props) {
                                     onChange={(event) => setDomain(event.target.value)}
                                 />
                             )}
-                            <div className="flex flex-col gap-2">
-                                <p id="language-label" className="text-sm leading-none font-medium">
-                                    {t('Language of the space')}
-                                </p>
-                                <LanguageControl
-                                    value={language}
-                                    onChange={setLanguage}
-                                    labelledBy="language-label"
-                                    className="sm:w-56"
-                                />
-                                <input type="hidden" name="language" value={language} />
-                                <FieldError id="language-error" message={errors.language} />
-                            </div>
+                            <LanguageField
+                                label={t('Language of the space')}
+                                error={errors.language}
+                                value={language}
+                                onChange={setLanguage}
+                                className="sm:w-56"
+                            />
                             <Field
                                 name="owner_email"
                                 label={t("Owner's email")}

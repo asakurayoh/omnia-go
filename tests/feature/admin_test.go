@@ -88,7 +88,7 @@ func TestSignedInPagesShareTheAccount(t *testing.T) {
 		"/spaces/vinyl", "/spaces/vinyl/profile", "/spaces/vinyl/settings",
 	}
 	for _, page := range pages {
-		signedIn.Get(page).AssertOK().AssertProp("account", map[string]string{"email": admin.Email})
+		signedIn.Get(page).AssertOK().AssertProp("account", map[string]string{"name": admin.Name, "email": admin.Email})
 	}
 }
 
@@ -157,9 +157,11 @@ func TestTheAdminAnswersOnTheRemoteAddressOnlyLocally(t *testing.T) {
 	remote := "https://my-computer.example.ts.net"
 
 	for env, status := range map[string]int{"local": 200, "testing": 404} {
-		client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": env, "REMOTE_URL": remote}))
+		t.Run(env, func(t *testing.T) {
+			client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": env, "REMOTE_URL": remote}))
 
-		client.Get(remote + "/admin/sign-in").AssertStatus(status)
-		client.Get("/admin/sign-in").AssertOK()
+			client.Get(remote + "/admin/sign-in").AssertStatus(status)
+			client.Get("/admin/sign-in").AssertOK()
+		})
 	}
 }

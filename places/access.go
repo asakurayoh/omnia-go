@@ -13,6 +13,8 @@ const intendedPage = "intended"
 
 // account is the signed-in account, as the navigation of every page shows it.
 type account struct {
+	// Name is empty until the person gives it.
+	Name  string `json:"name"`
 	Email string `json:"email"`
 }
 
@@ -23,17 +25,22 @@ type RequireAccess struct{}
 func (RequireAccess) Handle(r *web.Request, next web.Next) *web.Response {
 	if hasAccess(r) {
 		// Only here: sign-in pages must answer the same to everyone.
-		inertia.Share(r, "account", account{Email: models.CurrentUser(r).Email})
+		user := models.CurrentUser(r)
+		inertia.Share(r, "account", account{Name: user.Name, Email: user.Email})
 
 		return next(r)
 	}
 
-	place := Current(r)
-	if r.Method == http.MethodGet {
-		r.Session().Put(place.SessionKey(intendedPage), r.URL.RequestURI())
-	}
+	rememberIntended(r)
 
-	return web.Redirect(place.SignInPath())
+	return web.Redirect(Current(r).SignInPath())
+}
+
+// rememberIntended keeps the requested page for RedirectIntended.
+func rememberIntended(r *web.Request) {
+	if r.Method == http.MethodGet {
+		r.Session().Put(Current(r).SessionKey(intendedPage), r.URL.RequestURI())
+	}
 }
 
 // RedirectIfAccess sends people who already have access to the current place to its home page.
@@ -47,7 +54,8 @@ func (RedirectIfAccess) Handle(r *web.Request, next web.Next) *web.Response {
 	return next(r)
 }
 
-// RedirectIntended goes to the page that RequireAccess refused, or else to the home page of the current place.
+// RedirectIntended goes to the page that RequireAccess or RequireSetup refused, or
+// else to the home page of the current place.
 func RedirectIntended(r *web.Request) *web.Response {
 	place := Current(r)
 	if page, ok := r.Session().Pull[string](place.SessionKey(intendedPage)); ok {

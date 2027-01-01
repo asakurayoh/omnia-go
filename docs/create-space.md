@@ -29,13 +29,16 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
 4. Choose the **Access**. For **Domain**, also enter the domain alone, such as `collection-vinyl.com`, without
    `https://`.
 5. Choose the **Language of the space**: **English** or **Français**. **Français** is selected by default. Its pages and
-   emails are in this [language](languages.md), whatever that of the admin. Those who can enter the space can change it in its **Settings**.
+   emails are in this [language](languages.md), whatever that of the admin. For the owner, it is only preselected: they
+   confirm or change it at their [first sign-in](first-sign-in.md). Those who can enter the space can also change it in
+   its **Settings**.
 6. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays
    as it is.
 7. Select **Create and send the link**. The list of spaces shows the new one.
 
 The owner receives an email with the address of the space. It only leads there: to sign in, they enter the same email,
-then the code that they receive. Locally, [read this email in Mailpit](installation.md#read-local-emails); the
+then the code that they receive. At their [first sign-in](first-sign-in.md), they're asked to finish setting up their
+space. Locally, [read this email in Mailpit](installation.md#read-local-emails); the
 [devtools show the code](devtools.md#the-sign-in-code).
 
 If the owner receives nothing, send them the address shown in the list of spaces: it is all they need. The space exists

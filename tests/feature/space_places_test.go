@@ -32,7 +32,35 @@ func newSpace(shortName, owner string) actions.NewSpace {
 	return actions.NewSpace{Name: shortName, ShortName: shortName, Access: models.InternalSpace, OwnerEmail: owner, Language: models.French}
 }
 
+// spaceWith creates a space whose owner already completed their first sign-in.
 func spaceWith(t *testing.T, client *laraveltest.Client, details actions.NewSpace) models.Space {
+	t.Helper()
+
+	untouchedSpace(t, client, details)
+
+	return completeSetup(t, client, details.ShortName)
+}
+
+// completeSetup does the first sign-in of the owner of the space.
+func completeSetup(t *testing.T, client *laraveltest.Client, shortName string) models.Space {
+	t.Helper()
+
+	space, err := model.Query[models.Space]().With("owner").WhereEq("tenant_id", shortName).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	updateSpace(t, client, &space, db.Values{"language_confirmed": true})
+	if space.Owner.Name == "" {
+		if err := model.Update(client.Context(), space.Owner, db.Values{"name": "Marie Tremblay"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return space
+}
+
+// untouchedSpace creates a space that its owner never entered.
+func untouchedSpace(t *testing.T, client *laraveltest.Client, details actions.NewSpace) models.Space {
 	t.Helper()
 
 	if err := actions.CreateSpace(client.Context(), details); err != nil {

@@ -49,11 +49,14 @@ type Space struct {
 	Name     string      `json:"name"`
 	Access   SpaceAccess `json:"access"`
 	// Domain is the host of a DomainSpace, and nil for every other access.
-	Domain    *string   `json:"domain"`
-	OwnerID   int64     `json:"owner_id"`
-	Language  Language  `json:"language"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Domain   *string  `json:"domain"`
+	OwnerID  int64    `json:"owner_id"`
+	Language Language `json:"language"`
+	// LanguageConfirmed is false until the owner chooses the language, at their first
+	// sign-in. Until then, it is the one that the super admin chose for them.
+	LanguageConfirmed bool      `json:"language_confirmed"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 
 	Owner *User `json:"owner,omitzero" model:"belongs_to"`
 }

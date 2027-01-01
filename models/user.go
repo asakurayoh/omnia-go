@@ -13,7 +13,9 @@ import (
 
 // User is an account. Its email is always normalized with NormalizeEmail.
 type User struct {
-	ID              int64      `json:"id"`
+	ID int64 `json:"id"`
+	// Name is empty until the person gives it, at their first sign-in.
+	Name            string     `json:"name"`
 	Email           string     `json:"email"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	SuperAdmin      bool       `json:"-"`
@@ -68,6 +70,14 @@ func NormalizeEmail(email string) string {
 // EmailRules validates an email that identifies an account.
 func EmailRules() []validation.Rule {
 	return []validation.Rule{rule.Required, rule.Email, rule.Max(255)}
+}
+
+// NameRules validates the name that a person gives.
+func NameRules() []validation.Rule {
+	return []validation.Rule{
+		rule.Required.Message("Enter your name."),
+		rule.Max(255).Message("Use 255 characters or fewer."),
+	}
 }
 
 func CurrentUser(ctx context.Context) *User {

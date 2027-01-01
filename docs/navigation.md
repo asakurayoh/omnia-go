@@ -60,8 +60,9 @@ open one disappears at once, without its animation.
 
 ## The signed-in account
 
-The navigation shows the email of the account, which pages read from the shared `account` prop. `places.RequireAccess`,
-in `places/access.go`, shares it once it has confirmed the access to the place.
+The account menu of the column shows the name of the account, or its email until the person
+[gives a name](first-sign-in.md). Both come from the shared `account` prop. `places.RequireAccess`, in
+`places/access.go`, shares it once it has confirmed the access to the place.
 
 Don't share it from `share`, in `bootstrap/app.go`, which runs on every page: sign-in pages must
 [answer the same to everyone](sign-in.md#what-an-answer-reveals), including someone who is signed in without access.

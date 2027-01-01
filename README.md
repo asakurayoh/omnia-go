@@ -45,6 +45,8 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
 - [Translate Omnia](docs/translate.md): add a text, a language or the new texts of the framework
 - [How sign-in works](docs/sign-in.md): understand the emailed codes, the links that open a space, the sessions, and what
   protects them
+- [The first sign-in](docs/first-sign-in.md): understand who is asked for a name and a language, where the answers go,
+  and what waits for them
 - [How the navigation works](docs/navigation.md): understand the left column, the bar of small screens, and where their
   links come from
 - [Open Omnia from another device](docs/remote-access.md): see your development copy on your phone, with Tailscale

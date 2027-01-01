@@ -14,6 +14,7 @@ import (
 	"app/handlers/profiles"
 	"app/handlers/sessions"
 	"app/handlers/settings"
+	"app/handlers/setups"
 	"app/handlers/signincodes"
 	"app/handlers/signinlinks"
 	"app/handlers/spaces"
@@ -54,15 +55,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 func admin(route *routing.Router, cfg *config.Config) {
 	signIn(route, cfg)
 
-	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
-		route.Get("/", homes.Show)
+	route.Get("/", homes.Show).Middleware(places.RequireAccess{})
+	signedIn(route, func(route *routing.Router) {
 		route.Get("/spaces", spaces.Index)
 		route.Get("/spaces/create", spaces.Create)
 		route.Post("/spaces", spaces.Store)
 		route.Delete("/spaces/{space}", spaces.Destroy)
 		route.Post("/spaces/{space}/sign-in-links", signinlinks.Store).Name(signinlinks.StoreRoute)
-		route.Get("/profile", profiles.Show)
-		placeSettings(route)
 	})
 }
 
@@ -71,17 +70,23 @@ func admin(route *routing.Router, cfg *config.Config) {
 func space(route *routing.Router, cfg *config.Config) {
 	signIn(route, cfg)
 
-	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
+	signedIn(route, func(route *routing.Router) {
 		route.Delete("/", spaces.Destroy)
-		route.Get("/profile", profiles.Show)
-		placeSettings(route)
 	})
 }
 
-// placeSettings adds the settings page of a place.
-func placeSettings(route *routing.Router) {
-	route.Get("/settings", settings.Edit)
-	route.Put("/settings", settings.Update)
+// signedIn adds the pages behind sign-in that every place has, other than its home
+// page, and its own ones. All of them wait for the answers of the first sign-in.
+func signedIn(route *routing.Router, own func(route *routing.Router)) {
+	route.Post("/setup", setups.Store).Middleware(places.RequireAccess{})
+
+	route.Middleware(places.RequireAccess{}, places.RequireSetup{}).Group(func(route *routing.Router) {
+		route.Get("/profile", profiles.Show)
+		route.Put("/profile", profiles.Update)
+		route.Get("/settings", settings.Edit)
+		route.Put("/settings", settings.Update)
+		own(route)
+	})
 }
 
 // signIn adds the pages that every place needs to sign people in and out.

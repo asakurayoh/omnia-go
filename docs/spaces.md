@@ -13,7 +13,7 @@ their data apart. See also [Create a space](create-space.md) and [Delete a space
 | Access | [Where it answers](#where-a-space-answers): `internal`, `subdomain` or `domain` |
 | Domain | Its host, for the `domain` access only. Each domain belongs to one space |
 | Owner | An account of the `users` table. One account can own several spaces |
-| Language | The [language](languages.md) of its pages and emails: `en` or `fr` |
+| Language | The [language](languages.md) of its pages and emails: `en` or `fr`. The owner confirms it at their [first sign-in](first-sign-in.md) |
 
 Only the language can be changed.
 
@@ -83,7 +83,7 @@ tenant, so `bootstrap/app.go` sets the mode in code: the `TENANCY_DATABASE` envi
 | --- | --- | --- |
 | `tenants` | The package | A row per space, whose `id` is the short name |
 | `domains` | The package | Nothing: a space has one domain at most, in its own row |
-| `spaces` | Omnia | The name, the access, the domain, the owner and the language, with the tenant's ID in `tenant_id` |
+| `spaces` | Omnia | The name, the access, the domain, the owner, the language and whether the owner [confirmed it](first-sign-in.md), with the tenant's ID in `tenant_id` |
 
 Foreign keys tie a space to its tenant and to its owner. Deleting the tenant deletes the space. The database refuses to
 delete an account that owns a space. It also refuses a domain that another space has, or that comes with another access

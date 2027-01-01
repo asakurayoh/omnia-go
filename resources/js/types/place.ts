@@ -10,7 +10,15 @@ export interface Place {
 
 /** The signed-in account, shared with every page behind sign-in: see `places/access.go`. */
 export interface Account {
+    /** Empty until the person gives it, at their first sign-in. */
+    name: string;
     email: string;
+}
+
+/** What the first sign-in in a place still asks: `Setup` of `places/setup.go`. */
+export interface Setup {
+    name: boolean;
+    language: boolean;
 }
 
 /** What gives access to a place: `Role` of `models/user.go`. */

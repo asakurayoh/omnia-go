@@ -10,13 +10,14 @@ A person has no language. Each [space](spaces.md) has its own, and so does the a
 
 | Place | Where its language is | Who chooses it |
 | --- | --- | --- |
-| A space | `spaces.language` | A super admin, when [creating it](create-space.md), then those who can enter it, on its **Settings** page |
-| The admin, and the welcome page | `admin_settings.language` | Super admins, on the **Settings** page of the admin |
+| A space | `spaces.language` | A super admin, when [creating it](create-space.md), then its owner, at their [first sign-in](first-sign-in.md). After that, those who can enter it, on its **Settings** page |
+| The admin, and the welcome page | `admin_settings.language` | The first super admin, at their [first sign-in](first-sign-in.md), then super admins, on the **Settings** page of the admin |
 
 `admin_settings` holds exactly one row, which its migration inserts and a check constraint keeps unique.
 
-A new installation is in French. The other pages of this documentation quote labels in English: to see them, switch the
-admin to English in `/admin/settings` (**Paramètres**, then **English**).
+A new installation is in French. The other pages of this documentation quote labels in English: to see them, choose
+**English** at the [first sign-in](first-sign-in.md), or later switch the admin in `/admin/settings` (**Paramètres**,
+then **English**).
 
 ## The language of a request
 
@@ -47,8 +48,10 @@ The code holds the English texts, and `lang/fr.json` translates them, with the E
 written. Go embeds the file, and Vite bundles the same one for the React pages, so the server sends no text as a prop,
 only the `locale`.
 
-Two cases differ:
+Three cases differ:
 
 - A message that one request flashes and another page shows, such as the notification of a deleted space, is flashed in
   English and translated by the page: the two can be in different languages.
 - A value that the server sends, such as a role, is an identifier that React maps to its label.
+- The errors of the [first sign-in](first-sign-in.md) come from the server in English, and the dialog translates them to
+  the language being chosen, which isn't yet the one of the page.

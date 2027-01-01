@@ -30,6 +30,8 @@ the `signIn` function adds the sign-in routes, and these middleware of `places/`
   else to the sign-in page, then back to the page they wanted. An account without access is treated like a visitor who
   isn't signed in, and can sign in as another account. For those with access, it also
   [shares their account](navigation.md#the-signed-in-account) with the page.
+- `RequireSetup`, after it, keeps people on the home page until they answer the questions of
+  [their first sign-in](first-sign-in.md).
 - `RedirectIfAccess` skips the sign-in pages for people who already have access.
 
 Other middleware check the [host of the request](spaces.md#how-a-request-finds-its-space). The application refuses to

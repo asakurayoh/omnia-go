@@ -258,10 +258,7 @@ func TestTheRoleIsCheckedAgainWhenTheLinkIsUsed(t *testing.T) {
 	for _, owner := range []string{"marie@example.com", "admin@example.com"} {
 		t.Run("space of "+owner, func(t *testing.T) {
 			client := tests.New(t)
-			if _, err := actions.GrantSuperAdmin(client.Context(), "admin@example.com"); err != nil {
-				t.Fatal(err)
-			}
-			admin := findUser(t, client, "admin@example.com")
+			admin := createSuperAdmin(client, "admin@example.com")
 			space := subdomainSpace(t, client, "acme", owner)
 			link := signInLink(t, client.NewBrowser().ActingAs(&admin), space)
 

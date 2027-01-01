@@ -33,13 +33,15 @@ spaces that they don't own, at their next request.
 
 ## Sign in to the admin
 
-The admin of a new installation is in French, and this documentation quotes its labels in English. To switch it, sign in,
-then open `/admin/settings` and select **English**. This also changes the welcome page and the emails of the admin, for
-everyone: see [How languages work](languages.md).
+The admin of a new installation is in French, and this documentation quotes its labels in English.
 
 1. Open `/admin` (<https://omnia-go.ddev.site/admin>) and enter the email of the super admin.
 2. Enter the code that arrives by email. Locally, the [devtools show it](devtools.md#the-sign-in-code) at the bottom
    right of the page.
+3. At your first sign-in, answer the [questions of the dialog](first-sign-in.md), then select **Finish** (**Terminer**).
+   To read the admin in English, choose **English** as its language. This also changes the welcome page and the emails of
+   the admin, for everyone: see [How languages work](languages.md). If the dialog doesn't ask for the language, another
+   super admin chose it: you can change it in `/admin/settings`.
 
 The code works once, for 10 minutes. If it is refused, select **Send a new code**: the old one stops working.
 
@@ -53,5 +55,5 @@ You arrive at the home page of the admin, which shows its address and your accou
 From that list, you can [create one](create-space.md#steps) or [open one](create-space.md#open-a-space) without a new
 code.
 
-To open your profile or sign out, use the account menu: the button with your email, at the bottom of the left column. On
+To open your profile or sign out, use the account menu: the button with your name, at the bottom of the left column. On
 a small screen, select the **Your account** button, at the top right.

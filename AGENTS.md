@@ -9,7 +9,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `handlers/` — Request handler packages organized by resource.
 - `actions/` — Domain operations called by handlers and commands, so both stay lean.
 - `models/` — Database models (and `CurrentUser`).
-- `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes, and set the language of a request (see `docs/spaces.md` and `docs/sign-in.md`).
+- `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes, and set the language of a request (see `docs/spaces.md`, `docs/sign-in.md` and `docs/first-sign-in.md`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
 - `mails/` — Emails, built with `newMessage`, which adds the logo; their views are in `resources/views/mails/` and render `mails.base`.
 - `commands/` — Console commands and scheduled tasks.
@@ -61,9 +61,10 @@ Everything runs in DDEV; the host only needs Docker, DDEV and Git. Never run `go
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's authorization policy alongside the model (or in `policies/` if the project uses one), and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers and console commands lean: they validate or ask, call, and respond or print. Put multi-step domain operations, transactions and external API calls in plain functions under `actions/`, and guards shared by several routes in middleware. Models don't call actions.
 - Every space shares one database, and nothing separates their rows by itself: a table that holds the content of a space follows [What keeps the data of spaces apart](docs/spaces.md#what-keeps-the-data-of-spaces-apart).
+- Add a route behind sign-in through `signedIn`, in `routes/web.go`: any other way skips the questions of [the first sign-in](docs/first-sign-in.md#what-waits-for-the-answers).
 - Keep handlers resource-oriented, using standard CRUD actions (`Index`, `Show`, `Create`, `Store`, `Edit`, `Update`, `Destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler package rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
-- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself. Boot one application per test or subtest: a second one waits forever for a row that the first one locks (see `tests/tests.go`).
 
 ## Skills
 

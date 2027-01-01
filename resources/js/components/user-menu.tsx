@@ -16,7 +16,7 @@ import type { Account, Place } from '@/types/place';
 /** The account menu of the desktop column, which opens above its button. */
 export function UserMenu({ place }: { place: Place }) {
     const t = useTranslate();
-    const { email } = usePage<{ account: Account }>().props.account;
+    const { name, email } = usePage<{ account: Account }>().props.account;
 
     return (
         <DropdownMenu>
@@ -29,7 +29,7 @@ export function UserMenu({ place }: { place: Place }) {
                 }
             >
                 <UserIcon />
-                <span className="truncate">{email}</span>
+                <span className="truncate">{name || email}</span>
                 <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
             </DropdownMenuTrigger>
             {/* It rises from its button, rather than grow from a corner. */}

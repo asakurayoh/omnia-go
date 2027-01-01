@@ -14,4 +14,6 @@ var All = []db.Migration{
 	{Name: "2027_01_01_070000_create_sign_in_links_table", Run: createSignInLinksTable},
 	{Name: "2027_01_01_090000_add_language_to_spaces_table", Run: addLanguageToSpaces},
 	{Name: "2027_01_01_090100_create_admin_settings_table", Run: createAdminSettingsTable},
+	{Name: "2027_01_01_110000_add_name_to_users_table", Run: addNameToUsers},
+	{Name: "2027_01_01_110100_add_language_confirmed_to_places", Run: addLanguageConfirmedToPlaces},
 }

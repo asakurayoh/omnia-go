@@ -14,7 +14,7 @@ by default.
 
 ## Delete it from its settings
 
-1. In the space, open the account menu, then select **Settings**. The menu is the button with your email, at the bottom
+1. In the space, open the account menu, then select **Settings**. The menu is the button with your name, at the bottom
    of the left column. On a small screen, it is the **Your account** button, at the top right.
 2. Select **Delete the space**.
 3. [Confirm](#confirm-the-deletion).

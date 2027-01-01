@@ -11,6 +11,8 @@ type AdminSettings struct {
 
 	ID       int64    `json:"id"`
 	Language Language `json:"language"`
+	// LanguageConfirmed is false until a super admin chooses the language, at the first sign-in.
+	LanguageConfirmed bool `json:"language_confirmed"`
 }
 
 func (AdminSettings) TableName() string {

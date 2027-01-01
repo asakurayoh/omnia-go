@@ -60,6 +60,7 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 			createSpaceWith(client.NewBrowser().ActingAs(&admin), "Acme Club", "acme", "marie@example.com", access, "collection-acme.test").
 				AssertRedirect("/admin/spaces").
 				AssertValid()
+			completeSetup(t, client, "acme")
 			owner := findUser(t, client, "marie@example.com")
 			emails.AssertQueued(func(_ mails.SpaceCreated, email mail.QueuedEmail) bool {
 				return email.HasTo(owner.Email) && strings.Contains(email.HTML, `href="`+address+`"`)
@@ -347,9 +348,7 @@ func TestDeletingTheSpaceOfAHostLeadsToTheMainDomain(t *testing.T) {
 			t.Run(access+" "+email, func(t *testing.T) {
 				client := tests.New(t)
 				emails := mailtest.New(client)
-				if _, err := actions.GrantSuperAdmin(client.Context(), "admin@example.com"); err != nil {
-					t.Fatal(err)
-				}
+				createSuperAdmin(client, "admin@example.com")
 				details := newSpace("acme", "marie@example.com")
 				details.Access, details.Domain = models.SpaceAccess(access), "collection-acme.test"
 				space := spaceWith(t, client, details)

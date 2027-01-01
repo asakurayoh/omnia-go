@@ -14,10 +14,20 @@ func Show(r *web.Request) *web.Response {
 	place, user := places.Current(r), models.CurrentUser(r)
 	head.Merge(r, head.Head{Title: place.Name})
 
-	return inertia.Render("Homes/Show", inertia.Props{
+	setup, err := places.SetupOf(r, place, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	props := inertia.Props{
 		"place":   place,
 		"address": place.Address(r),
 		"email":   user.Email,
 		"role":    place.RoleOf(user),
-	})
+	}
+	if setup.Pending() {
+		props["setup"] = setup
+	}
+
+	return inertia.Render("Homes/Show", props)
 }

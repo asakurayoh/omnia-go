@@ -17,6 +17,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { scrollingDialog } from '@/lib/styles';
 import { type Text, useTranslate } from '@/lib/translate';
 
 export const deletionWarning = "The space and everything in it will be deleted. You can't undo this." satisfies Text;
@@ -39,7 +40,7 @@ export function DeleteSpaceDialog({ id, name, action, trigger, children }: Props
     return (
         <Dialog>
             <DialogTrigger render={trigger}>{children}</DialogTrigger>
-            <DialogContent initialFocus={field} className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere">
+            <DialogContent initialFocus={field} className={scrollingDialog}>
                 <DialogHeader>
                     <DialogTitle className="pr-8 leading-snug">{t('Delete :name?', { name })}</DialogTitle>
                     <DialogDescription>{t(deletionWarning)}</DialogDescription>

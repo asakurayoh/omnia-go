@@ -4,16 +4,21 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 
 	"app/bootstrap"
+	"app/models"
 )
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	return Boot(t, bootstrap.Options(), with...)
 }
 
-// Boot is New for an application with other options, such as one more listener.
+// Boot is New for an application with other options, such as one more listener. The
+// language of the admin is already confirmed, so that super admins reach every page.
+// Its row stays locked until the test ends: boot one application per test, or subtest.
 func Boot(t testing.TB, options laravel.Options, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{
@@ -36,5 +41,10 @@ func Boot(t testing.TB, options laravel.Options, with ...laraveltest.Option) *la
 		laraveltest.RefreshDatabase,
 	}, with...)
 
-	return laraveltest.New(t, options, with...)
+	client := laraveltest.New(t, options, with...)
+	if _, err := model.Query[models.AdminSettings]().Update(client.Context(), db.Values{"language_confirmed": true}); err != nil {
+		t.Fatal(err)
+	}
+
+	return client
 }

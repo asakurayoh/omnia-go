@@ -30,6 +30,10 @@ func superAdmin(t *testing.T) *laraveltest.Client {
 	return client.ActingAs(&admin)
 }
 
+func createSuperAdmin(client *laraveltest.Client, email string) models.User {
+	return client.Create(factories.User.State(factories.SuperAdmin), func(user *models.User) { user.Email = email })
+}
+
 func createSpace(client *laraveltest.Client, name, shortName, owner string) *webtest.Response {
 	return createSpaceWith(client, name, shortName, owner, "internal", "")
 }
