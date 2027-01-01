@@ -9,7 +9,10 @@ import (
 	"app/models"
 )
 
-const intendedPage = "intended"
+const (
+	intendedPage = "intended"
+	openedBy     = "opened-by"
+)
 
 // account is the signed-in account, as the navigation of every page shows it.
 type account struct {
@@ -66,7 +69,16 @@ func RedirectIntended(r *web.Request) *web.Response {
 }
 
 func hasAccess(r *web.Request) bool {
-	user := models.CurrentUser(r)
+	user, place := models.CurrentUser(r), Current(r)
+	if user == nil || !place.Allows(user) {
+		return false
+	}
 
-	return user != nil && Current(r).Allows(user)
+	return place.AllowsCode(user) || r.Session().ValueOr(place.SessionKey(openedBy), "") == user.AuthIdentifier()
+}
+
+// Open gives the super admin access to the current space until the session ends.
+// Their role isn't enough: a space opens from the admin, one at a time.
+func Open(r *web.Request, admin *models.User) {
+	r.Session().Put(Current(r).SessionKey(openedBy), admin.AuthIdentifier())
 }

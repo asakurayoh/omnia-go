@@ -3,8 +3,10 @@ package places
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
+	"go.laravel.com/config"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -90,6 +92,52 @@ func ByHost(main, space web.Handler) web.Handler {
 
 		return main(r)
 	}
+}
+
+// SeparateAdminSession gives the admin a session of its own, while the rest of the
+// main domain, internal spaces included, shares another one. The framework knows a
+// single cookie for the session: in the admin, this one reads and writes another
+// cookie in its place, which browsers send to the admin only. Put it between
+// EncryptCookies, which ties a value to the name of its cookie, and StartSession.
+type SeparateAdminSession struct{}
+
+func (SeparateAdminSession) Handle(r *web.Request, next web.Next) *web.Response {
+	uri := r.Route().URI
+	if SpaceOfHost(r) != nil || uri != Admin.Path && !strings.HasPrefix(uri, Admin.Path+"/") {
+		return next(r)
+	}
+
+	shared := config.From(r).Session.Cookie
+	own := shared + "_admin"
+
+	var received []*http.Cookie
+	for _, cookie := range r.Cookies() {
+		switch cookie.Name {
+		case shared:
+			continue
+		case own:
+			renamed := *cookie
+			renamed.Name = shared
+			cookie = &renamed
+		}
+		received = append(received, cookie)
+	}
+	r.SetCookies(received)
+
+	res := next(r)
+
+	cookies := res.Cookies()
+	for i, cookie := range cookies {
+		sent := *cookie
+		if sent.Name == shared {
+			sent.Name = own
+		}
+		// The CSRF token too: each session has its own.
+		sent.Path = Admin.Path
+		cookies[i] = &sent
+	}
+
+	return res
 }
 
 const sessionSpace = "space"

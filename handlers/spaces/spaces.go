@@ -88,10 +88,7 @@ type listedSpace struct {
 	Name    string             `json:"name"`
 	Access  models.SpaceAccess `json:"access"`
 	Address string             `json:"address"`
-	// Path opens an internal space, on the current host, which isn't always the one of
-	// Address. It is empty for the others, which open through a sign-in link.
-	Path  string `json:"path"`
-	Owner string `json:"owner"`
+	Owner   string             `json:"owner"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -109,7 +106,6 @@ func Index(r *web.Request) *web.Response {
 			Name:    space.Name,
 			Access:  space.Access,
 			Address: space.Address(r),
-			Path:    space.Path(),
 			Owner:   space.Owner.Email,
 		}
 	}
@@ -188,8 +184,8 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	next := "/"
-	if place.Space == nil || user.SuperAdmin {
+	toAdmin, next := place.Space == nil || user.SuperAdmin, "/"
+	if toAdmin {
 		next = places.AdminSpacesPath
 	}
 
@@ -204,9 +200,12 @@ func Destroy(r *web.Request) *web.Response {
 
 	// The back button must not show the pages of the space again.
 	inertia.ClearHistory(r)
-	// Untranslated: the page that shows it can be in another language than this
-	// request, so it translates it.
-	inertia.Flash(r, "toast", "The space was deleted.")
+	// From a space, the admin has another session, which wouldn't get the message.
+	if !toAdmin || place.Space == nil {
+		// Untranslated: the page that shows it can be in another language than this
+		// request, so it translates it.
+		inertia.Flash(r, "toast", "The space was deleted.")
+	}
 
 	return web.Redirect(next)
 }

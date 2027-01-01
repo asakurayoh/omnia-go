@@ -1,9 +1,10 @@
-// Package signinlinks opens the spaces that have a host to themselves to the
-// super admins, who are already signed in to the admin.
+// Package signinlinks opens the spaces to the super admins, who are already signed
+// in to the admin.
 package signinlinks
 
 import (
 	"errors"
+	"net/url"
 
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -17,26 +18,29 @@ import (
 // StoreRoute is the name of the route of Store.
 const StoreRoute = "sign-in-links.store"
 
-// Store opens a space from the admin. An internal space needs no link: it shares
-// the session of the admin.
+// Store opens a space from the admin.
 func Store(r *web.Request) *web.Response {
 	space, err := model.FromRoute[models.Space](r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if space.Access == models.InternalSpace {
-		return web.Redirect(space.Path())
-	}
-
 	link, err := actions.CreateSignInLink(r, &space, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
+	}
+	// An internal space opens on the current host, which isn't always the one of its address.
+	if space.Access == models.InternalSpace {
+		address, err := url.Parse(link)
+		if err != nil {
+			return web.Fail(err)
+		}
+		link = address.RequestURI()
 	}
 
 	return redirect(link)
 }
 
-// Show signs in with the link, on the host of the space. A refused link changes
+// Show signs in with the link, in the space. A refused link changes
 // nothing: the sign-in page leads those who already have access to the home page.
 func Show(r *web.Request) *web.Response {
 	place := places.Current(r)
@@ -51,6 +55,7 @@ func Show(r *web.Request) *web.Response {
 	if err := sessions.Start(r, user); err != nil {
 		return web.Fail(err)
 	}
+	places.Open(r, user)
 
 	return redirect(place.HomePath())
 }

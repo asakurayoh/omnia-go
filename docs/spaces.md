@@ -28,7 +28,7 @@ A space answers at one address only, the one of its access. For a space whose sh
 
 | Access | Address | Its session |
 | --- | --- | --- |
-| `internal` | `https://example.com/spaces/acme` | The one of the main domain |
+| `internal` | `https://example.com/spaces/acme` | [Shared](sign-in.md#the-sessions) by the internal spaces |
 | `subdomain` | `https://acme.example.com` | Its own |
 | `domain` | `https://collection-acme.com` | Its own |
 
@@ -101,8 +101,8 @@ creation sends nothing, and a failed email doesn't undo the space.
 | Removed | Kept |
 | --- | --- |
 | The space and its tenant | Every account, including that of an owner who has no other space |
-| The sign-in codes and links created for the space | The session of the main domain |
-| The access to its host, and [the session there](sign-in.md#one-session-for-each-host) | |
+| The sign-in codes and links created for the space | The sessions of the admin and of the internal spaces |
+| The access to its host, and [the session there](sign-in.md#the-sessions) | |
 
 Deletion is final, and the short name and the domain are free at once.
 
@@ -131,7 +131,7 @@ The [package's documentation](https://github.com/orhan17/laravel-tenancy-go#sche
 
 The package doesn't check [who can enter a space](#who-can-enter-a-space): that is up to the application. Don't use its
 `ScopeSessions` middleware, which ties a session to one tenant: internal spaces
-[share theirs](sign-in.md#one-session-for-each-host).
+[share theirs](sign-in.md#the-sessions).
 
 ## The package's commands
 

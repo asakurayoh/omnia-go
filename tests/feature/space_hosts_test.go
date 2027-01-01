@@ -100,14 +100,17 @@ func TestEachSpaceAnswersAtItsAddressOnly(t *testing.T) {
 		t.Run(environment, func(t *testing.T) {
 			client := inEnvironment(t, environment)
 			admin := client.Create(factories.User.State(factories.SuperAdmin))
-			ownedSpace(t, client, "vinyl", "marie@example.com")
-			subdomainSpace(t, client, "acme", "marie@example.com")
-			domainSpace(t, client, "stamps", "stamps.test", "marie@example.com")
+			vinyl := ownedSpace(t, client, "vinyl", "marie@example.com")
+			acme := subdomainSpace(t, client, "acme", "marie@example.com")
+			stamps := domainSpace(t, client, "stamps", "stamps.test", "marie@example.com")
 			visitors := []*laraveltest.Client{client, client.NewBrowser().ActingAs(&admin)}
 
-			for _, address := range []string{"http://example.com/spaces/vinyl", subdomainAddress, "http://stamps.test"} {
+			for _, space := range []models.Space{vinyl, acme, stamps} {
+				address := space.Address(client.Context())
 				visitors[0].Get(address + "/sign-in").AssertOK().AssertInertia("SignInCodes/Create")
-				visitors[1].Get(address + "/").AssertOK().AssertInertia("Homes/Show")
+				browser := client.NewBrowser().ActingAs(&admin)
+				enter(t, browser, space)
+				browser.Get(address + "/").AssertOK().AssertInertia("Homes/Show")
 			}
 
 			wrong := []string{
@@ -249,9 +252,10 @@ func TestASessionReplayedOnAnotherHostIsEnded(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
+	ownedSpace(t, client, "vinyl", admin.Email)
 	subdomainSpace(t, client, "acme", admin.Email)
 	domainSpace(t, client, "stamps", "collection-acme.test", admin.Email)
-	places := []string{"http://example.com/admin", subdomainAddress, domainAddress}
+	places := []string{"http://example.com/spaces/vinyl", subdomainAddress, domainAddress}
 
 	for _, from := range places {
 		for _, to := range places {

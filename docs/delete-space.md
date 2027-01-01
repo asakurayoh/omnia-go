@@ -23,7 +23,7 @@ An owner then sees the welcome page, and a super admin the list of spaces.
 
 If the space was internal, you stay signed in, and your other internal spaces stay open. If it had a subdomain or a
 domain, its address stops working, and your session there ends. A super admin who isn't signed in to the admin is asked
-to sign in.
+to sign in first. A message confirms the deletion only when an owner who isn't a super admin deletes an internal space.
 
 ## Delete it from the list of spaces
 

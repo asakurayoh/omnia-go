@@ -14,11 +14,11 @@ nothing.
 | The owner, at their first entry in their space | Their name and the language of the space |
 | An owner who has a name, in a new space of theirs | The language of that space |
 | The first super admin, in the admin | Their name if missing, and the language of the admin |
-| Another super admin without a name, in the admin or in someone else's space | Their name |
-| A super admin who has a name, in someone else's space, or in the admin once its language is confirmed | Nothing |
+| Another super admin without a name, in the admin | Their name |
+| A super admin in someone else's space, or one who has a name in the admin once its language is confirmed | Nothing |
 
-The language of a space is its owner's to confirm. A super admin often enters a space before its owner, and is never
-asked for that language. An owner who is also a super admin counts as the owner.
+The language of a space is its owner's to confirm. A super admin often enters a space before its owner, and is asked
+nothing there: the admin already has their name when they open it. An owner who is also a super admin counts as the owner.
 
 Each question is asked until someone answers it: `places.SetupOf`, in `places/setup.go`, decides from what the database
 holds.

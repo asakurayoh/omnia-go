@@ -132,19 +132,18 @@ func TestOnlyTheFirstSuperAdminChoosesTheLanguageOfTheAdmin(t *testing.T) {
 
 func TestSuperAdminsLeaveTheLanguageToTheOwner(t *testing.T) {
 	client := tests.New(t)
-	untouchedSpace(t, client, newSpace("vinyl", "marie@example.com"))
+	vinyl := untouchedSpace(t, client, newSpace("vinyl", "marie@example.com"))
 	named := client.Create(factories.User.State(factories.SuperAdmin))
 	unnamed := client.Create(factories.User.State(factories.SuperAdmin).State(factories.Unnamed))
 
 	admin := client.NewBrowser().ActingAs(&named)
+	enter(t, admin, vinyl)
 	admin.Get("/spaces/vinyl").AssertOK().AssertPropMissing("setup")
 	admin.Put("/spaces/vinyl/settings", url.Values{"language": {"en"}}).AssertRedirect("/spaces/vinyl/settings")
 	answer(admin, "/spaces/vinyl", "", "fr").AssertRedirect("/spaces/vinyl")
 
-	other := client.NewBrowser().ActingAs(&unnamed)
-	other.Get("/spaces/vinyl").AssertProp("setup", asked(true, false))
-	answer(other, "/spaces/vinyl", "Sam", "fr").AssertRedirect("/spaces/vinyl")
-	actingAs(t, client, unnamed.Email).Get("/spaces/vinyl").AssertPropMissing("setup")
+	// The admin asks for the name before it opens a space.
+	openSpace(client.NewBrowser().ActingAs(&unnamed), vinyl).AssertHeader("Location", "/admin")
 
 	// The choice made in the settings is only preselected for the owner.
 	assertLanguage(actingAs(t, client, "marie@example.com").Get("/spaces/vinyl"), "en").

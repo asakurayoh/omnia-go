@@ -42,10 +42,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 			})
 	})
 
-	route.Middleware(places.EnterSpaceOfHost{}).Group(func(route *routing.Router) {
-		space(route, cfg)
-		route.Get("/sign-in/link", signinlinks.Show)
-	})
+	route.Middleware(places.EnterSpaceOfHost{}).Group(func(route *routing.Router) { space(route, cfg) })
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
@@ -69,6 +66,7 @@ func admin(route *routing.Router, cfg *config.Config) {
 // of a host is shared with the welcome page.
 func space(route *routing.Router, cfg *config.Config) {
 	signIn(route, cfg)
+	route.Get("/sign-in/link", signinlinks.Show)
 
 	signedIn(route, func(route *routing.Router) {
 		route.Delete("/", spaces.Destroy)

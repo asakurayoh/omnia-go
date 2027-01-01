@@ -124,10 +124,12 @@ func TestSuperAdminsDeleteSpacesFromTheListAndTheSettings(t *testing.T) {
 		AssertInertia("Spaces/Index").
 		AssertFlash("toast", "The space was deleted.").
 		AssertSee(`"clearHistory":true`)
+	enter(t, client, stamps)
+	// The message would wait for a page of another space: the admin has another session.
 	deleteFromSettings(client, stamps, "stamps").
 		AssertRedirect("/admin/spaces").
-		AssertInertia("Spaces/Index").
-		AssertFlash("toast", "The space was deleted.")
+		AssertInertia("Spaces/Index")
+	client.Get("/").AssertInertia("Welcome").AssertDontSee("The space was deleted.")
 
 	assertDeleted(client, vinyl)
 	assertDeleted(client, stamps)
@@ -146,6 +148,7 @@ func TestASuperAdminWhoOwnsASpaceReturnsToTheAdmin(t *testing.T) {
 func TestASpaceIsDeletedOnlyWithItsExactName(t *testing.T) {
 	client := superAdmin(t)
 	space := ownedSpace(t, client, "vinyl", "marie@example.com")
+	enter(t, client, space)
 
 	for _, name := range []string{"", "Vinyl", "viny", "vinyl club"} {
 		deleteFromAdmin(client, space, name).
@@ -186,6 +189,7 @@ func TestTheDeletedShortNameIsFreeForAnotherSpace(t *testing.T) {
 	deleteFromAdmin(client, old, "vinyl").AssertValid()
 
 	recreated := ownedSpace(t, client, "vinyl", "sam@example.com")
+	enter(t, client, recreated)
 
 	// A page opened before the deletion still names the old space.
 	deleteFromAdmin(client, old, "vinyl").AssertNotFound()

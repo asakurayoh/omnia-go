@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.laravel.com/config"
@@ -21,8 +22,8 @@ import (
 // link, one for another space, or an account that is no longer a super admin.
 var ErrSignInLinkRefused = errors.New("the sign-in link is refused")
 
-// CreateSignInLink returns a link that signs the super admin in, once, to a space
-// that has a host to itself. Whoever has the link can use it: never show or log it.
+// CreateSignInLink returns a link that signs the super admin in, once, to the
+// space. Whoever has the link can use it: never show or log it.
 func CreateSignInLink(ctx context.Context, space *models.Space, admin *models.User) (string, error) {
 	now := date.Now(ctx)
 	if _, err := model.Query[models.SignInLink]().WhereLe("expires_at", now).Delete(ctx); err != nil {
@@ -42,8 +43,8 @@ func CreateSignInLink(ctx context.Context, space *models.Space, admin *models.Us
 	)
 }
 
-// RedeemSignInLink uses up the link, requested at this address on the host of the
-// space, and returns its account, or ErrSignInLinkRefused.
+// RedeemSignInLink uses up the link, requested at this address of the space, and
+// returns its account, or ErrSignInLinkRefused.
 func RedeemSignInLink(ctx context.Context, space *models.Space, address *url.URL) (*models.User, error) {
 	err := signInLinkSigner(ctx, space).Verify(address)
 	if errors.Is(err, urls.ErrInvalidSignature) || errors.Is(err, urls.ErrExpired) {
@@ -94,13 +95,14 @@ func refusedIfMissing(err error) error {
 	return err
 }
 
-// signInLinkSigner signs for the address of the space. The functions of urls sign
-// for the host of the request, which is that of the admin when the link is created.
+// signInLinkSigner signs for the host of the address of the space. The functions of
+// urls sign for the host of the request, which is that of the admin when the link is
+// created.
 func signInLinkSigner(ctx context.Context, space *models.Space) *urls.Generator {
 	app := config.From(ctx).App
 
 	return &urls.Generator{
-		Root:         space.Address(ctx),
+		Root:         strings.TrimSuffix(space.Address(ctx), space.Path()),
 		Key:          app.Key,
 		PreviousKeys: app.PreviousKeys,
 		Now:          func() time.Time { return date.Now(ctx) },

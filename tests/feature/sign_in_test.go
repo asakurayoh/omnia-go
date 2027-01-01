@@ -199,14 +199,19 @@ func TestCodesExpireAfterTenMinutes(t *testing.T) {
 func TestACodeWorksOnce(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
-	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	other := client.NewBrowser()
-	askForCode(client, admin.Email)
+	vinyl := ownedSpace(t, client, "vinyl", "marie@example.com")
+	owner := findUser(t, client, "marie@example.com")
+	askForCodeAt(client, vinyl.Path(), owner.Email)
 	code := lastCode(t, emails)
-	other.WithSession(map[string]any{"place:admin:email": admin.Email})
+	other := askedForCode(client, vinyl, owner.Email)
 
-	enterCode(client, code).AssertAuthenticatedAs(&admin)
-	enterCode(other, code).AssertInvalidMessage("code", codeRefused).AssertGuest()
+	enterCodeAt(client, vinyl.Path(), code).AssertAuthenticatedAs(&owner)
+	enterCodeAt(other, vinyl.Path(), code).AssertInvalidMessage("code", codeRefused).AssertGuest()
+}
+
+// askedForCode returns another browser at the page of the code, without sending a newer one.
+func askedForCode(client *laraveltest.Client, space models.Space, email string) *laraveltest.Client {
+	return client.NewBrowser().WithSession(map[string]any{places.OfSpace(&space).SessionKey("email"): email})
 }
 
 func TestANewCodeCancelsTheOldOne(t *testing.T) {

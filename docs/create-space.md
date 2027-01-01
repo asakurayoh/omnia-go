@@ -49,10 +49,14 @@ even when its email can't be sent.
 In the admin, select **Spaces**, then **Open** beside the space. The space opens in a new tab, where you are already
 signed in, whatever its access.
 
-A space with a subdomain or a domain has its own session:
+Unless you own the space, **Open** is the only way in: its sign-in page sends you no code, and its address leads to that
+page until you open it. You can then come back to it until you sign out.
 
-- If another account was signed in there in this browser, yours replaces it.
-- Signing out there leaves you signed in to the admin, and the reverse.
+The spaces don't share the [session](sign-in.md#the-sessions) of the admin:
+
+- If another account was signed in to the space in this browser, yours replaces it. The internal spaces share one
+  session: yours replaces the other account in all of them.
+- Signing out of a space leaves you signed in to the admin, and the reverse.
 
 If the sign-in page of the space appears instead, go back to the list and select **Open** again: the space must open
 within 10 seconds. If the sign-in page of the admin appears, your session there has ended: sign in, then select **Open**

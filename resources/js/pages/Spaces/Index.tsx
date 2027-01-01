@@ -7,7 +7,6 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { cardList } from '@/lib/styles';
 import { type Text, useTranslate } from '@/lib/translate';
-import { cn } from '@/lib/utils';
 import { type Place, spacesPath } from '@/types/place';
 
 const accessLabels = { internal: 'Internal', subdomain: 'Subdomain', domain: 'Domain' } satisfies Record<string, Text>;
@@ -17,8 +16,6 @@ interface Space {
     name: string;
     access: keyof typeof accessLabels;
     address: string;
-    /** Opens an internal space. It is empty for the others. */
-    path: string;
     owner: string;
 }
 
@@ -106,33 +103,14 @@ export default function Index({ place, spaces, csrfToken }: Props) {
 
 function OpenSpace({ space, action, csrfToken }: { space: Space; action: string; csrfToken: string }) {
     const t = useTranslate();
-    const label = t('Open :name', { name: space.name });
-    const content = (
-        <>
-            {t('Open')}
-            <ExternalLinkIcon data-icon="inline-end" />
-        </>
-    );
-
-    if (space.path) {
-        return (
-            <a
-                href={space.path}
-                target="_blank"
-                aria-label={label}
-                className={cn(buttonVariants({ variant: 'outline' }))}
-            >
-                {content}
-            </a>
-        );
-    }
 
     // Not a form of Inertia, which can't follow the redirect to another host, nor should see its link.
     return (
         <form action={action} method="post" target="_blank" rel="noopener" className="flex">
             <input type="hidden" name="_token" value={csrfToken} />
-            <Button type="submit" variant="outline" aria-label={label}>
-                {content}
+            <Button type="submit" variant="outline" aria-label={t('Open :name', { name: space.name })}>
+                {t('Open')}
+                <ExternalLinkIcon data-icon="inline-end" />
             </Button>
         </form>
     );

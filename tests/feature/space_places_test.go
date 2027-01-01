@@ -147,21 +147,47 @@ func TestGuestsReturnToTheSpacePageTheyWanted(t *testing.T) {
 	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).AssertRedirect("/spaces/vinyl/profile?from=email")
 }
 
-func TestSuperAdminsEnterEverySpaceWithTheSessionOfTheAdmin(t *testing.T) {
+func TestSuperAdminsEnterOnlyTheInternalSpacesThatTheyOpened(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	ownedSpace(t, client, "vinyl", "marie@example.com")
+	vinyl := ownedSpace(t, client, "vinyl", "marie@example.com")
+	stamps := ownedSpace(t, client, "stamps", "marie@example.com")
 	ownedSpace(t, client, "cameras", admin.Email)
 	askForCode(client, admin.Email)
 	enterCode(client, lastCode(t, emails)).AssertRedirect("/admin")
 
-	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show").AssertProp("role", "super_admin")
+	// Signed in to the admin, they get the sign-in page like anyone else.
+	for _, space := range []string{"/spaces/vinyl", "/spaces/stamps", "/spaces/cameras"} {
+		client.Get(space).AssertRedirect(space + "/sign-in").AssertInertia("SignInCodes/Create").AssertGuest()
+	}
+
+	enter(t, client, vinyl)
 	client.Get("/spaces/vinyl/profile").AssertOK().AssertProp("role", "super_admin")
+	client.Get("/spaces/stamps").AssertRedirect("/spaces/stamps/sign-in").AssertPropMissing("account")
 	client.Get("/spaces/cameras").AssertOK().AssertProp("role", "owner")
-	client.Get("/spaces/cameras/profile").AssertOK().AssertProp("role", "owner")
-	client.Get("/admin/profile").AssertOK().AssertProp("role", "super_admin")
-	emails.AssertSentTimes[mails.SignInCode](1)
+
+	enter(t, client, stamps)
+	client.Get("/spaces/vinyl").AssertOK().AssertProp("role", "super_admin")
+
+	removeRole(t, client, &admin)
+	client.Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")
+	client.Get("/spaces/cameras").AssertOK()
+}
+
+func TestAnOpenedSpaceIsNotInheritedByAnotherAccount(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	first := client.Create(factories.User.State(factories.SuperAdmin))
+	second := client.Create(factories.User.State(factories.SuperAdmin))
+	vinyl := ownedSpace(t, client, "vinyl", "marie@example.com")
+	ownedSpace(t, client, "cameras", second.Email)
+	client.Get(signInLink(t, client.NewBrowser().ActingAs(&first), vinyl)).AssertAuthenticatedAs(&first)
+
+	askForCodeAt(client, "/spaces/cameras", second.Email)
+	enterCodeAt(client, "/spaces/cameras", lastCode(t, emails)).AssertAuthenticatedAs(&second)
+
+	client.Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")
 }
 
 func TestOwnersOfTwoSpacesSignInOnceAndStayOutOfTheRest(t *testing.T) {
@@ -357,27 +383,64 @@ func TestSpacesAnswerOnTheRemoteAddressOnlyLocally(t *testing.T) {
 	}
 }
 
-func TestSigningOutOfAnyPlaceSignsOutOfAll(t *testing.T) {
+func TestTheAdminAndTheInternalSpacesHaveSeparateSessions(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 	ownedSpace(t, client, "vinyl", "marie@example.com")
 	ownedSpace(t, client, "stamps", "marie@example.com")
-	places := []string{"/admin", "/spaces/vinyl", "/spaces/stamps"}
-
-	for _, place := range places {
+	owner := findUser(t, client, "marie@example.com")
+	signIn := func() {
 		askForCode(client, admin.Email)
 		enterCode(client, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
+		askForCodeAt(client, "/spaces/vinyl", owner.Email)
+		enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).AssertAuthenticatedAs(&owner)
+	}
 
-		client.Post(place+"/sign-out", nil).
-			AssertRedirect(place + "/sign-in").
-			AssertGuest().
-			AssertSee(`"clearHistory":true`)
+	signIn()
+	client.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
+	client.Get("/spaces/stamps").AssertOK().AssertAuthenticatedAs(&owner)
 
-		for _, other := range places {
-			client.Get(other).AssertRedirect(other + "/sign-in")
+	client.Post("/admin/sign-out", nil).
+		AssertRedirect("/admin/sign-in").
+		AssertGuest().
+		AssertSee(`"clearHistory":true`)
+	client.Get("/spaces/vinyl").AssertOK().AssertAuthenticatedAs(&owner)
+
+	signIn()
+	client.Post("/spaces/stamps/sign-out", nil).
+		AssertRedirect("/spaces/stamps/sign-in").
+		AssertGuest().
+		AssertSee(`"clearHistory":true`)
+	client.Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")
+	client.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
+}
+
+func TestTheSessionOfTheAdminStaysInTheAdmin(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+	ownedSpace(t, client, "vinyl", admin.Email)
+
+	for _, cookie := range client.Get("/admin/sign-in").Header["Set-Cookie"] {
+		if !strings.Contains(strings.ToLower(cookie), "path=/admin;") {
+			t.Errorf("browsers send a cookie of the admin elsewhere: %s", cookie)
 		}
 	}
+	askForCode(client, admin.Email)
+	enterCode(client, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
+	askForCodeAt(client, "/spaces/vinyl", admin.Email)
+	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).AssertAuthenticatedAs(&admin)
+
+	// The value of one cookie is refused under the name of the other.
+	const shared, own = "laravel_session", "laravel_session_admin"
+	ofSpaces, _ := client.Cookie(shared)
+	ofAdmin, _ := client.Cookie(own)
+	thief := client.NewBrowser()
+	thief.SetCookie(shared, ofAdmin)
+	thief.SetCookie(own, ofSpaces)
+	thief.Get("/admin").AssertRedirect("/admin/sign-in").AssertGuest()
+	thief.Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in").AssertGuest()
 }
 
 // The jobs of a request carry its current tenant, which shows what the handlers get.

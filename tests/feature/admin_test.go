@@ -80,8 +80,8 @@ func TestTheHomePageOfTheAdmin(t *testing.T) {
 func TestSignedInPagesShareTheAccount(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	ownedSpace(t, client, "vinyl", "marie@example.com")
 	signedIn := client.NewBrowser().ActingAs(&admin)
+	enter(t, signedIn, ownedSpace(t, client, "vinyl", "marie@example.com"))
 
 	pages := []string{
 		"/admin", "/admin/spaces", "/admin/spaces/create", "/admin/profile",

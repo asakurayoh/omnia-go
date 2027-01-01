@@ -56,7 +56,8 @@ func Options() laravel.Options {
 			m.API.Prepend(places.MainDomain{})
 
 			// First, so that even a refused CSRF token is answered in the language of the place.
-			m.Web.Prepend(places.Localize{})
+			m.Web.Remove(middleware.EncryptCookies{})
+			m.Web.Prepend(places.Localize{}, middleware.EncryptCookies{}, places.SeparateAdminSession{})
 			m.Web.Append(places.SeparateSessions{}, auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

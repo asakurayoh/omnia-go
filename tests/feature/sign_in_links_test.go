@@ -29,12 +29,24 @@ func openSpace(client *laraveltest.Client, space models.Space) *webtest.Response
 
 func signInLink(t *testing.T, client *laraveltest.Client, space models.Space) string {
 	t.Helper()
+	// An internal space opens on the host of the request.
+	address := space.Path()
+	if space.Access != models.InternalSpace {
+		address = strings.ToLower(space.Address(client.Context()))
+	}
 	link := openSpace(client, space).AssertStatus(http.StatusFound).Header.Get("Location")
-	if !strings.HasPrefix(link, strings.ToLower(space.Address(client.Context()))+"/sign-in/link?") {
+	if !strings.HasPrefix(link, address+"/sign-in/link?") {
 		t.Fatalf("the admin leads to %q, want a sign-in link of %s", link, space.TenantID)
 	}
 
 	return link
+}
+
+// enter opens the space from the admin, in the same browser.
+func enter(t *testing.T, client *laraveltest.Client, space models.Space) {
+	t.Helper()
+
+	client.Get(signInLink(t, client, space)).AssertInertia("Homes/Show")
 }
 
 // acmeOpenedBy creates the space acme, and a browser signed in to the admin.
@@ -105,14 +117,26 @@ func TestALinkIsCheckedAgainstTheAddressOfTheSpace(t *testing.T) {
 	}
 }
 
-func TestInternalSpacesOpenWithoutALink(t *testing.T) {
-	client := tests.New(t)
+func TestAnInternalSpaceOpensOnTheHostOfTheRequest(t *testing.T) {
+	remote := "https://my-computer.example.ts.net"
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "local", "REMOTE_URL": remote}))
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 	space := ownedSpace(t, client, "vinyl", "marie@example.com")
+	signedIn := client.NewBrowser().ActingAs(&admin)
 
-	openSpace(client.ActingAs(&admin), space).AssertHeader("Location", "/spaces/vinyl")
+	for _, host := range []string{"http://example.com", remote} {
+		opened := signedIn.WithoutRedirects().Post(host+adminPath(space)+"/sign-in-links", nil)
+		assertKeepsTheLinkPrivate(t, opened)
+		link := opened.Header.Get("Location")
+		if !strings.HasPrefix(link, "/spaces/vinyl/sign-in/link?") {
+			t.Fatalf("the admin leads to %q", link)
+		}
 
-	client.AssertDatabaseEmpty("sign_in_links")
+		client.NewBrowser().Get(host+link).
+			AssertRedirect("/spaces/vinyl").
+			AssertAuthenticatedAs(&admin).
+			AssertProp("role", "super_admin")
+	}
 }
 
 func TestTheListOfSpacesHoldsNoLink(t *testing.T) {
@@ -219,7 +243,8 @@ func TestALinkWorksOnTheHostOfItsSpaceOnly(t *testing.T) {
 	path := strings.TrimPrefix(link, subdomainAddress)
 
 	assertLinkRefused(client, "http://stamps.test"+path)
-	for _, address := range []string{"http://example.com", "http://example.com/admin", "http://example.com/spaces/vinyl", "http://example.com/spaces/acme"} {
+	client.NewBrowser().Get("http://example.com/spaces/vinyl" + path).AssertRedirect("/spaces/vinyl/sign-in").AssertGuest()
+	for _, address := range []string{"http://example.com", "http://example.com/admin", "http://example.com/spaces/acme"} {
 		client.NewBrowser().Get(address + path).AssertNotFound()
 	}
 

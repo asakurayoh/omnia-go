@@ -114,10 +114,11 @@ func TestTheDevtoolsShowOnlyACodeThatStillWorks(t *testing.T) {
 	}
 	assertMailedCode(client, mailedCodePath, "")
 
-	askForCode(client, admin.Email)
-	other := client.NewBrowser().WithSession(map[string]any{"place:admin:email": admin.Email})
-	enterCode(client, lastCode(t, box.emails)).AssertAuthenticatedAs(&admin)
-	assertMailedCode(other, mailedCodePath, "")
+	vinyl := ownedSpace(t, client, "vinyl", admin.Email)
+	askForCodeAt(client, vinyl.Path(), admin.Email)
+	other := askedForCode(client, vinyl, admin.Email)
+	enterCodeAt(client, vinyl.Path(), lastCode(t, box.emails)).AssertAuthenticatedAs(&admin)
+	assertMailedCode(other, vinyl.Path()+"/sign-in/code/mailpit", "")
 }
 
 func TestTheDevtoolsShowTheCodeOfThePlaceOnly(t *testing.T) {

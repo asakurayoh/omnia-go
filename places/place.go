@@ -118,8 +118,7 @@ func (p Place) SignInCodePath() string {
 	return p.SignInPath() + "/code"
 }
 
-// SignInLinkPath is the address where a sign-in link leads. It exists only for a
-// space that has a host to itself.
+// SignInLinkPath is the address where a sign-in link leads. It exists only for a space.
 func (p Place) SignInLinkPath() string {
 	return p.SignInPath() + "/link"
 }

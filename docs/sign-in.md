@@ -38,19 +38,28 @@ the `signIn` function adds the sign-in routes, and these middleware of `places/`
 Other middleware check the [host of the request](spaces.md#how-a-request-finds-its-space). The application refuses to
 start if `APP_URL`, or `REMOTE_URL` locally, isn't a full address, such as `https://example.com`.
 
-## One session for each host
+## The sessions
 
-The main domain has a session, and so does each space with a subdomain or a domain. Signing in or out on one host
-changes nothing on the others.
+| Session | Used by |
+| --- | --- |
+| The one of the admin | `/admin` |
+| The one of the main domain | Every internal space |
+| One for each space with a subdomain or a domain | That space |
 
-The admin and the internal spaces share the session of the main domain, which holds one account at a time:
+Each session holds one account at a time. Signing in or out of one changes nothing in the others, so a super admin stays
+signed in to the admin while they are the owner, or nobody, in the internal spaces.
 
-- An owner of two spaces goes from one to the other without a new code, and a super admin goes from the admin to any
-  space.
-- Signing out of one place signs out of all of them.
-- Signing in as another account replaces the first one everywhere.
+Internal spaces share a session so that an owner goes from one of theirs to another without a new code. Signing out of
+one signs out of all of them, and signing in as another account replaces the first one everywhere.
 
-Sharing the session doesn't share the access: each place checks the role of the account.
+Sharing the session doesn't share the access: each space checks the role of the account. The role of super admin isn't
+enough: `places.Open` writes in the session that they [opened this space](#the-link-that-opens-a-space) from the admin.
+Otherwise, a super admin who signed in to a space that they own would enter all the others. Losing the role closes the
+opened spaces at once.
+
+The framework knows a single cookie for the session. In the admin, `places.SeparateAdminSession` reads and writes another
+one in its place, whose name ends with `_admin` and whose path is `/admin`, so that browsers send it nowhere else. The
+value of one is refused under the name of the other.
 
 Three protections keep the sessions of the hosts apart:
 
@@ -80,17 +89,16 @@ Signing out ends the session. After it, after signing in as another account, or 
 
 ## The link that opens a space
 
-A space with a subdomain or a domain doesn't see the session of the admin. The **Open** button of the admin therefore
-signs the super admin in there, through a signed link that they never see:
+No space sees the session of the admin. The **Open** button of the admin therefore signs the super admin in there, through
+a signed link that they never see:
 
 1. The button sends a form to `signinlinks.Store`, which only super admins reach. `actions.CreateSignInLink` adds a row
-   to `sign_in_links` and signs the link. The answer redirects the new tab to it, on the host of the space.
+   to `sign_in_links` and signs the link. The answer redirects the new tab to it, at the address of the space.
+   An internal space opens on the host of the request, which can be that of [another device](remote-access.md).
 2. There, `signinlinks.Show` calls `actions.RedeemSignInLink`, which checks the signature, deletes the row, and checks
    that the account is still a super admin.
-3. The session of that host gets a new ID and the account, in place of any other. The tab goes at once to the home page
-   of the space.
-
-An internal space needs no link: its button leads straight to it, with the session that it shares with the admin.
+3. The [session](#the-sessions) of the space gets a new ID and the account, in place of any other, and the right to enter
+   this space. The tab goes at once to the home page of the space.
 
 These protections limit what a stolen link could do:
 
