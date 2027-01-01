@@ -21,7 +21,7 @@ Select it to fill the field, then select **Sign in**. It works in the admin and 
 
 The button only shows a code that still works, whatever the [language](languages.md) of its email. It shows nothing when:
 
-- the email has no access, so no code is sent;
+- the email can't [sign in with a code](sign-in.md#places) there, so none is sent;
 - the code has expired, or too many wrong tries blocked it;
 - `MAIL_MAILER` isn't `mailpit`;
 - Mailpit doesn't answer.

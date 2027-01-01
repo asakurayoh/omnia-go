@@ -55,8 +55,8 @@ A space with a subdomain or a domain has its own session:
 - Signing out there leaves you signed in to the admin, and the reverse.
 
 If the sign-in page of the space appears instead, go back to the list and select **Open** again: the space must open
-within 10 seconds. You can also sign in there with a code. If the sign-in page of the admin appears, your session
-there has ended: sign in, then select **Open** again.
+within 10 seconds. If the sign-in page of the admin appears, your session there has ended: sign in, then select **Open**
+again.
 
 ## Set up the subdomains
 

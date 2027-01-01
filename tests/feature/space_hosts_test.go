@@ -225,8 +225,8 @@ func TestEachHostHasItsOwnSession(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	subdomainSpace(t, client, "acme", "marie@example.com")
-	domainSpace(t, client, "stamps", "collection-acme.test", "marie@example.com")
+	subdomainSpace(t, client, "acme", admin.Email)
+	domainSpace(t, client, "stamps", "collection-acme.test", admin.Email)
 	places := []string{"http://example.com/admin", subdomainAddress, domainAddress}
 
 	browsers := map[string]*laraveltest.Client{}
@@ -249,8 +249,8 @@ func TestASessionReplayedOnAnotherHostIsEnded(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	subdomainSpace(t, client, "acme", "marie@example.com")
-	domainSpace(t, client, "stamps", "collection-acme.test", "marie@example.com")
+	subdomainSpace(t, client, "acme", admin.Email)
+	domainSpace(t, client, "stamps", "collection-acme.test", admin.Email)
 	places := []string{"http://example.com/admin", subdomainAddress, domainAddress}
 
 	for _, from := range places {
@@ -312,17 +312,37 @@ func TestASiblingSubdomainCannotForgeARequest(t *testing.T) {
 	}
 }
 
-func TestSuperAdminsCanAlsoSignInToTheHostOfASpaceWithACode(t *testing.T) {
+func TestSuperAdminsGetNoCodeForTheSpaceOfAnother(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 	subdomainSpace(t, client, "acme", "marie@example.com")
+	ownedSpace(t, client, "vinyl", "marie@example.com")
+	subdomainSpace(t, client, "stamps", admin.Email)
 
-	askForCodeAt(client, subdomainAddress, admin.Email)
-	enterCodeAt(client, subdomainAddress, lastCode(t, emails)).
-		AssertRedirect("/").
-		AssertInertia("Homes/Show").
-		AssertProp("role", "super_admin")
+	for _, address := range []string{subdomainAddress, "/spaces/vinyl"} {
+		askForCodeAt(client, address, admin.Email).AssertInertia("Sessions/Create").AssertValid()
+	}
+	emails.AssertNotSent[mails.SignInCode]()
+
+	askForCodeAt(client, "http://stamps.example.com", admin.Email)
+	enterCodeAt(client, "http://stamps.example.com", lastCode(t, emails)).
+		AssertAuthenticatedAs(&admin).
+		AssertProp("role", "owner")
+}
+
+// A code can outlive the ownership of its account.
+func TestTheCodeOfAFormerOwnerIsRefused(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+	space := ownedSpace(t, client, "vinyl", admin.Email)
+	other := client.Create(factories.User)
+	askForCodeAt(client, "/spaces/vinyl", admin.Email)
+
+	updateSpace(t, client, &space, db.Values{"owner_id": other.ID})
+
+	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).AssertInvalidMessage("code", codeRefused).AssertGuest()
 }
 
 func TestStrangersStayOutOfTheHostOfASpace(t *testing.T) {
@@ -348,12 +368,16 @@ func TestDeletingTheSpaceOfAHostLeadsToTheMainDomain(t *testing.T) {
 			t.Run(access+" "+email, func(t *testing.T) {
 				client := tests.New(t)
 				emails := mailtest.New(client)
-				createSuperAdmin(client, "admin@example.com")
+				admin := createSuperAdmin(client, "admin@example.com")
 				details := newSpace("acme", "marie@example.com")
 				details.Access, details.Domain = models.SpaceAccess(access), "collection-acme.test"
 				space := spaceWith(t, client, details)
-				askForCodeAt(client, address, email)
-				enterCodeAt(client, address, lastCode(t, emails)).AssertRedirect("/")
+				if email == admin.Email {
+					client.Get(signInLink(t, client.NewBrowser().ActingAs(&admin), space)).AssertRedirect("/")
+				} else {
+					askForCodeAt(client, address, email)
+					enterCodeAt(client, address, lastCode(t, emails)).AssertRedirect("/")
+				}
 
 				deleteFromSettings(client, space, "Acme").
 					AssertRedirect("/settings").

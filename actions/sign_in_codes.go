@@ -23,11 +23,11 @@ import (
 )
 
 // ErrSignInCodeRefused says nothing of the reason: a wrong, expired or blocked
-// code, or an email without access.
+// code, or an email that can't use one there.
 var ErrSignInCodeRefused = errors.New("the sign-in code is refused")
 
 // SendSignInCode replaces the code of this normalized email for the place, and
-// sends the new one if the email has access.
+// sends the new one if the account of the email can use it.
 func SendSignInCode(ctx context.Context, place places.Place, email string) error {
 	code, err := newSignInCode()
 	if err != nil {
@@ -37,7 +37,7 @@ func SendSignInCode(ctx context.Context, place places.Place, email string) error
 		return err
 	}
 
-	user, err := userWithAccess(ctx, place, email)
+	user, err := userWithCode(ctx, place, email)
 	if err != nil || user == nil {
 		return err
 	}
@@ -58,7 +58,7 @@ func RedeemSignInCode(ctx context.Context, place places.Place, email, code strin
 		return nil, ErrSignInCodeRefused
 	}
 
-	user, err := userWithAccess(ctx, place, email)
+	user, err := userWithCode(ctx, place, email)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func SignInCodeWorks(ctx context.Context, place places.Place, email, code string
 		return false, err
 	}
 
-	user, err := userWithAccess(ctx, place, email)
+	user, err := userWithCode(ctx, place, email)
 
 	return user != nil, err
 }
@@ -143,8 +143,9 @@ func stillOpen(ctx context.Context, stored *models.SignInCode) bool {
 	return stored.FailedTries < models.SignInCodeTries && date.Now(ctx).Before(stored.ExpiresAt)
 }
 
-// userWithAccess returns nil when the email has no account, or no access to the place.
-func userWithAccess(ctx context.Context, place places.Place, email string) (*models.User, error) {
+// userWithCode returns nil when the email has no account, or one that can't sign in to
+// the place with a code.
+func userWithCode(ctx context.Context, place places.Place, email string) (*models.User, error) {
 	user, err := model.Query[models.User]().WhereEq("email", email).First(ctx)
 	if _, missing := errors.AsType[*db.NotFoundError](err); missing {
 		return nil, nil
@@ -152,7 +153,7 @@ func userWithAccess(ctx context.Context, place places.Place, email string) (*mod
 	if err != nil {
 		return nil, err
 	}
-	if !place.Allows(&user) {
+	if !place.AllowsCode(&user) {
 		return nil, nil
 	}
 

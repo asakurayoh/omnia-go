@@ -86,6 +86,16 @@ func (p Place) Allows(user *models.User) bool {
 	return p.RoleOf(user) != models.NoRole
 }
 
+// AllowsCode reports whether the user can sign in to the place with an emailed
+// code. In a space, only its owner can: the other super admins open it from the admin.
+func (p Place) AllowsCode(user *models.User) bool {
+	if p.Space != nil {
+		return p.RoleOf(user) == models.OwnerRole
+	}
+
+	return p.Allows(user)
+}
+
 // Address is the full address of the home page, with the scheme and the port of APP_URL.
 func (p Place) Address(ctx context.Context) string {
 	if p.Space != nil {

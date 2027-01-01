@@ -204,6 +204,7 @@ func TestPeopleWithoutAccessToASpaceGetTheSameAnswersAndNoCode(t *testing.T) {
 	ownedSpace(t, client, "vinyl", "marie@example.com")
 	ownedSpace(t, client, "cameras", "sam@example.com")
 	stranger := client.Create(factories.User)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
 
 	answers := func(visitor *laraveltest.Client, email string) string {
 		refused := visitor.Get("/spaces/vinyl").
@@ -227,6 +228,7 @@ func TestPeopleWithoutAccessToASpaceGetTheSameAnswersAndNoCode(t *testing.T) {
 		"nobody@example.com": client.NewBrowser(),
 		"sam@example.com":    actingAs(t, client, "sam@example.com"),
 		stranger.Email:       actingAs(t, client, stranger.Email),
+		admin.Email:          client.NewBrowser(),
 	} {
 		if got := answers(visitor, email); got != want {
 			t.Errorf("answers for %s = %s, want %s", email, got, want)
@@ -364,8 +366,8 @@ func TestSigningOutOfAnyPlaceSignsOutOfAll(t *testing.T) {
 	places := []string{"/admin", "/spaces/vinyl", "/spaces/stamps"}
 
 	for _, place := range places {
-		askForCodeAt(client, "/spaces/vinyl", admin.Email)
-		enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).AssertAuthenticatedAs(&admin)
+		askForCode(client, admin.Email)
+		enterCode(client, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
 
 		client.Post(place+"/sign-out", nil).
 			AssertRedirect(place + "/sign-in").

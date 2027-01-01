@@ -9,7 +9,8 @@ developers, how the parts fit together and why. To sign in yourself, see
 
 People sign in to a *place*, a part of the application with its own sign-in page. A `places.Place` holds its name, the
 prefix of its paths, and `RoleOf`, the function that returns the role of an account there. An account without a role has
-no access.
+no access. In a space, only the owner can sign in with a code: the other super admins [open it from the
+admin](#the-link-that-opens-a-space).
 
 | Place | Prefix | Roles |
 | --- | --- | --- |
@@ -66,9 +67,10 @@ Three protections keep the sessions of the hosts apart:
 1. The sign-in page sends the email to `signincodes.Store`, which dispatches the `SendSignInCode` job and shows the page of
    the code. It never looks up the account.
 2. The job finds the place from its ID, and ends there if its space was deleted. It draws a code, stores its fingerprint
-   in `sign_in_codes`, and sends the code if the account has access. It needs a queue worker, which `ddev start` runs.
+   in `sign_in_codes`, and sends the code if `Place.AllowsCode` accepts the account. It needs a queue worker, which
+   `ddev start` runs.
 3. The page of the code sends it to `sessions.Store`. `actions.RedeemSignInCode` checks it, deletes it, and checks the
-   access again. The session then gets a new ID.
+   account again. The session then gets a new ID.
 
 The email that an owner receives [when a space is created](create-space.md) only holds the address of the space: it
 signs nobody in.
@@ -121,7 +123,7 @@ Nobody can learn from the sign-in pages whether an email has an account or acces
 - A wrong, expired, used or blocked code gets a single message.
 
 This doesn't hold when `APP_ENV=local`: the [devtools show a code](devtools.md#the-sign-in-code) only for an email that
-has access.
+can use it.
 
 ## The code
 

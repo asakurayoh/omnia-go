@@ -124,7 +124,7 @@ func TestTheDevtoolsShowTheCodeOfThePlaceOnly(t *testing.T) {
 	client := local(t)
 	box := fakeMailpit(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
-	ownedSpace(t, client, "vinyl", "marie@example.com")
+	ownedSpace(t, client, "vinyl", admin.Email)
 	subdomainSpace(t, client, "acme", admin.Email)
 	domainSpace(t, client, "stamps", "collection-acme.test", admin.Email)
 

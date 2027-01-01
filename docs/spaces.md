@@ -69,9 +69,9 @@ In `routes/web.go`, other middleware of `places/` then guard the routes:
 
 ## Who can enter a space
 
-Its owner and the [super admins](super-admins.md), after [signing in](sign-in.md). The application checks it on every
-request. Everyone else gets the sign-in page of the space, which never says that they lack access. Those who can enter a
-space can also [delete it](delete-space.md).
+Its owner, after [signing in](sign-in.md) with a code, and the [super admins](super-admins.md), who [open it from the
+admin](create-space.md#open-a-space). The application checks it on every request. Everyone else gets the sign-in page of
+the space, which never says that they lack access. Those who can enter a space can also [delete it](delete-space.md).
 
 ## One database for every space
 
