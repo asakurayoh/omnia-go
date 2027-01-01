@@ -7,7 +7,11 @@ after the access check.
 ## Layout
 
 `PlaceLayout`, in `resources/js/layouts/place-layout.tsx`, draws the navigation around the content of a page. Each page
-renders it with its `place` prop.
+renders it with its `place` prop. It puts the links and the account menu in `NavigationLayout`, in
+`navigation-layout.tsx`, which draws the column, the bar and the area of the content.
+
+`/_components`, the [page of the interface components](ui-components.md), uses `NavigationLayout` alone, with the logo
+only. It is long enough to try [the bar of small screens](#the-bar-of-small-screens).
 
 | Screen | Navigation |
 | --- | --- |
@@ -22,7 +26,7 @@ rounded background of the content is a separate element, fixed behind it, so tha
 | Links | File in `resources/js/` | Used by |
 | --- | --- | --- |
 | **Home**, and **Spaces** in the admin | `components/nav-links.tsx` | The column and the **Menu** panel |
-| **Profile**, **Settings** in a space, and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-bar.tsx`) |
+| **Profile**, **Settings** in a space, and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-menus.tsx`) |
 
 **Home** is marked as the current page on the home page of the place only. **Spaces** is marked on the list of spaces and
 on every page under it. **Profile** and **Settings** mark no link.

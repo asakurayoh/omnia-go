@@ -4,7 +4,7 @@ How to use, add and change the interface components. They come from [shadcn/ui](
 which copies their code into `resources/js/components/ui/`: the project owns it, and you can edit it.
 
 To see every component, open `/_components` (<https://omnia-go.ddev.site/_components>). This page only exists when
-`APP_ENV=local`.
+`APP_ENV=local`. It has the [navigation](navigation.md) of the pages behind sign-in, with the logo only.
 
 ## Use a component
 
