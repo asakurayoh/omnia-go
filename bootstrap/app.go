@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	smtp "github.com/larapack/laravel-go-smtp"
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -24,6 +25,7 @@ import (
 func Options() laravel.Options {
 	return laravel.Options{
 		Configure: configure,
+		Register:  register,
 
 		Routes: laravel.Routes{
 			Web:      routes.Web,
@@ -64,6 +66,21 @@ func configure(cfg *config.Config, _ *config.Env) {
 	cfg.App.Name = "Omnia"
 	// Laravel copies the name here before it calls configure.
 	cfg.Mail.FromName = cfg.App.Name
+}
+
+// register adds the mailer for Mailpit, which DDEV runs beside the application.
+func register(app *laravel.Registrar) error {
+	if app.Config().App.Env != config.Local {
+		return nil
+	}
+
+	mailpit, err := smtp.New(smtp.Config{Host: "127.0.0.1", Port: 1025, Security: smtp.Plaintext})
+	if err != nil {
+		return err
+	}
+	app.Mailer("mailpit", mailpit)
+
+	return nil
 }
 
 func share(r *web.Request) (inertia.Props, error) {

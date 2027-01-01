@@ -4,7 +4,10 @@ go 1.27
 
 ignore ./node_modules
 
-require go.laravel.com v0.7.0
+require (
+	github.com/larapack/laravel-go-smtp v0.1.0
+	go.laravel.com v0.7.0
+)
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect

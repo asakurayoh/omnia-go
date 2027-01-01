@@ -60,6 +60,24 @@ ddev check
 
 It ends with `All checks passed.`
 
+## Read local emails
+
+Your copy sends no real email: [Mailpit](https://mailpit.axllent.org), which DDEV runs, catches every message. To read
+them, open Mailpit in your browser:
+
+```sh
+ddev mailpit
+```
+
+`.env` must select this mailer, as `.env.example` does. With `MAIL_MAILER=log`, the emails only appear in `ddev logs`:
+
+```ini
+MAIL_MAILER=mailpit
+```
+
+The `mailpit` mailer exists only when `APP_ENV=local`. With another value, choose another mailer, or the application
+doesn't start.
+
 ## Run a second copy
 
 Two copies can't share a folder or a DDEV project name.
