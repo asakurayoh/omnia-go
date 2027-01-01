@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { type ReactElement, type ReactNode, type RefObject, useRef, useState } from 'react';
 
 import { CopyName } from '@/components/copy-name';
@@ -64,14 +64,7 @@ function Confirmation({
     const matches = typed.trim() === name.trim();
 
     return (
-        <Form
-            action={action}
-            method="delete"
-            onError={() => field.current?.focus()}
-            // The server asks for it in the session of the space, which the admin doesn't read.
-            onSuccess={() => router.clearHistory()}
-            className="flex flex-col gap-4"
-        >
+        <Form action={action} method="delete" onError={() => field.current?.focus()} className="flex flex-col gap-4">
             {({ errors, processing }) => (
                 <>
                     <input type="hidden" name="id" value={id} />

@@ -71,7 +71,8 @@ In `routes/web.go`, other middleware of `places/` then guard the routes:
 
 Its owner, after [signing in](sign-in.md) with a code, and the [super admins](super-admins.md), who [open it from the
 admin](create-space.md#open-a-space). The application checks it on every request. Everyone else gets the sign-in page of
-the space, which never says that they lack access. Those who can enter a space can also [delete it](delete-space.md).
+the space, which never says that they lack access. Its owner can also [delete it](delete-space.md) from inside, and
+super admins from the admin.
 
 ## One database for every space
 

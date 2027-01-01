@@ -14,16 +14,18 @@ by default.
 
 ## Delete it from its settings
 
+Only the owner can, even if a super admin opened the space: for them, the **Delete the space** button only says to use
+[the list of spaces](#delete-it-from-the-list-of-spaces).
+
 1. In the space, open the account menu, then select **Settings**. The menu is the button with your name, at the bottom
    of the left column. On a small screen, it is the **Your account** button, at the top right.
 2. Select **Delete the space**.
 3. [Confirm](#confirm-the-deletion).
 
-An owner then sees the welcome page, and a super admin the list of spaces.
+You then see the welcome page.
 
-If the space was internal, you stay signed in, and your other internal spaces stay open. If it had a subdomain or a
-domain, its address stops working, and your session there ends. A super admin who isn't signed in to the admin is asked
-to sign in first. A message confirms the deletion only when an owner who isn't a super admin deletes an internal space.
+If the space was internal, a message confirms the deletion, you stay signed in, and your other internal spaces stay
+open. If it had a subdomain or a domain, its address stops working, and your session there ends.
 
 ## Delete it from the list of spaces
 

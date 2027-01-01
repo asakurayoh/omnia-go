@@ -27,7 +27,7 @@ func SetupOf(ctx context.Context, place Place, user *models.User) (Setup, error)
 
 	if place.Space != nil {
 		// The language is up to the owner: a super admin can enter before them.
-		setup.Language = !place.Space.LanguageConfirmed && place.RoleOf(user) == models.OwnerRole
+		setup.Language = !place.Space.LanguageConfirmed && place.OwnedBy(user)
 
 		return setup, nil
 	}

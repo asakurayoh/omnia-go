@@ -365,42 +365,30 @@ func TestStrangersStayOutOfTheHostOfASpace(t *testing.T) {
 
 func TestDeletingTheSpaceOfAHostLeadsToTheMainDomain(t *testing.T) {
 	for access, address := range map[string]string{"subdomain": subdomainAddress, "domain": domainAddress} {
-		for email, destination := range map[string]string{
-			"marie@example.com": "http://example.com/",
-			"admin@example.com": "http://example.com/admin/spaces",
-		} {
-			t.Run(access+" "+email, func(t *testing.T) {
-				client := tests.New(t)
-				emails := mailtest.New(client)
-				admin := createSuperAdmin(client, "admin@example.com")
-				details := newSpace("acme", "marie@example.com")
-				details.Access, details.Domain = models.SpaceAccess(access), "collection-acme.test"
-				space := spaceWith(t, client, details)
-				if email == admin.Email {
-					client.Get(signInLink(t, client.NewBrowser().ActingAs(&admin), space)).AssertRedirect("/")
-				} else {
-					askForCodeAt(client, address, email)
-					enterCodeAt(client, address, lastCode(t, emails)).AssertRedirect("/")
-				}
+		t.Run(access, func(t *testing.T) {
+			client := tests.New(t)
+			emails := mailtest.New(client)
+			admin := client.Create(factories.User.State(factories.SuperAdmin))
+			details := newSpace("acme", "marie@example.com")
+			details.Access, details.Domain = models.SpaceAccess(access), "collection-acme.test"
+			space := spaceWith(t, client, details)
+			askForCodeAt(client, address, "marie@example.com")
+			enterCodeAt(client, address, lastCode(t, emails)).AssertRedirect("/")
 
-				deleteFromSettings(client, space, "Acme").
-					AssertRedirect("/settings").
-					AssertInvalidMessage("name", wrongName)
-				assertKept(client, space)
-				res := deleteFromSettings(client.WithHeader("X-Inertia", "true"), space, "acme")
+			deleteFromSettings(client, space, "Acme").
+				AssertRedirect("/settings").
+				AssertInvalidMessage("name", wrongName)
+			assertKept(client, space)
+			res := deleteFromSettings(client.WithHeader("X-Inertia", "true"), space, "acme")
 
-				res.AssertStatus(http.StatusConflict).AssertGuest()
-				if got := res.Header.Get("X-Inertia-Location"); got != destination {
-					t.Errorf("the deletion leads to %q, want %q", got, destination)
-				}
-				assertDeleted(client, space)
-				client.Get(address + "/").AssertNotFound()
+			res.AssertStatus(http.StatusConflict).AssertHeader("X-Inertia-Location", "http://example.com/").AssertGuest()
+			assertDeleted(client, space)
+			client.Get(address + "/").AssertNotFound()
 
-				createSpaceWith(actingAs(t, client, "admin@example.com"), "New", "acme", "sam@example.com", access, "collection-acme.test").
-					AssertValid()
-				client.NewBrowser().Get(address+"/sign-in").AssertOK().AssertProp("place.name", "New")
-			})
-		}
+			createSpaceWith(client.NewBrowser().ActingAs(&admin), "New", "acme", "sam@example.com", access, "collection-acme.test").
+				AssertValid()
+			client.NewBrowser().Get(address+"/sign-in").AssertOK().AssertProp("place.name", "New")
+		})
 	}
 }
 

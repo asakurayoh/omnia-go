@@ -157,11 +157,16 @@ func Store(r *web.Request) *web.Response {
 	return web.Redirect(places.AdminSpacesPath)
 }
 
-// Destroy deletes the current space or, in the admin, the one of the route.
+// Destroy deletes the current space, for its owner only, or the one of the route in
+// the admin.
 func Destroy(r *web.Request) *web.Response {
-	place, user := places.Current(r), models.CurrentUser(r)
+	place, next := places.Current(r), "/"
 	space := place.Space
+	if space != nil && !place.OwnedBy(models.CurrentUser(r)) {
+		return web.Abort(http.StatusForbidden)
+	}
 	if space == nil {
+		next = places.AdminSpacesPath
 		found, err := model.FromRoute[models.Space](r)
 		if err != nil {
 			return web.Fail(err)
@@ -184,11 +189,6 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	toAdmin, next := place.Space == nil || user.SuperAdmin, "/"
-	if toAdmin {
-		next = places.AdminSpacesPath
-	}
-
 	// The host of the space went with it, and its session can't reach the main domain.
 	if places.SpaceOfHost(r) != nil {
 		if err := auth.Logout(r); err != nil {
@@ -200,12 +200,9 @@ func Destroy(r *web.Request) *web.Response {
 
 	// The back button must not show the pages of the space again.
 	inertia.ClearHistory(r)
-	// From a space, the admin has another session, which wouldn't get the message.
-	if !toAdmin || place.Space == nil {
-		// Untranslated: the page that shows it can be in another language than this
-		// request, so it translates it.
-		inertia.Flash(r, "toast", "The space was deleted.")
-	}
+	// Untranslated: the page that shows it can be in another language than this
+	// request, so it translates it.
+	inertia.Flash(r, "toast", "The space was deleted.")
 
 	return web.Redirect(next)
 }

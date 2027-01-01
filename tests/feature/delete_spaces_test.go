@@ -113,10 +113,9 @@ func TestOwnersKeepTheirAccountWithoutASpace(t *testing.T) {
 	client.AssertDatabaseHas("users", db.Values{"email": "marie@example.com"})
 }
 
-func TestSuperAdminsDeleteSpacesFromTheListAndTheSettings(t *testing.T) {
+func TestSuperAdminsDeleteSpacesFromTheList(t *testing.T) {
 	client := superAdmin(t)
 	vinyl := ownedSpace(t, client, "vinyl", "marie@example.com")
-	stamps := ownedSpace(t, client, "stamps", "marie@example.com")
 	cameras := ownedSpace(t, client, "cameras", "sam@example.com")
 
 	deleteFromAdmin(client, vinyl, "vinyl").
@@ -124,37 +123,54 @@ func TestSuperAdminsDeleteSpacesFromTheListAndTheSettings(t *testing.T) {
 		AssertInertia("Spaces/Index").
 		AssertFlash("toast", "The space was deleted.").
 		AssertSee(`"clearHistory":true`)
-	enter(t, client, stamps)
-	// The message would wait for a page of another space: the admin has another session.
-	deleteFromSettings(client, stamps, "stamps").
-		AssertRedirect("/admin/spaces").
-		AssertInertia("Spaces/Index")
-	client.Get("/").AssertInertia("Welcome").AssertDontSee("The space was deleted.")
 
 	assertDeleted(client, vinyl)
-	assertDeleted(client, stamps)
 	assertKept(client, cameras)
 	client.AssertDatabaseCount("users", 3)
 }
 
-func TestASuperAdminWhoOwnsASpaceReturnsToTheAdmin(t *testing.T) {
+func TestSuperAdminsCannotDeleteTheSpaceOfAnotherFromInside(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+
+	for _, space := range []models.Space{
+		ownedSpace(t, client, "vinyl", "marie@example.com"), subdomainSpace(t, client, "acme", "marie@example.com"),
+	} {
+		browser := client.NewBrowser().ActingAs(&admin)
+		enter(t, browser, space)
+		browser.Get(space.Address(client.Context())+"/settings").AssertProp("id", space.ID).AssertProp("canDelete", false)
+
+		deleteFromSettings(browser, space, space.Name).AssertStatus(403)
+
+		assertKept(client, space)
+	}
+}
+
+func TestASuperAdminDeletesTheirOwnSpaceLikeAnyOwner(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
 	space := ownedSpace(t, client, "vinyl", admin.Email)
+	owner := client.ActingAs(&admin)
+	owner.Get("/spaces/vinyl/settings").AssertProp("canDelete", true)
 
-	deleteFromSettings(client.ActingAs(&admin), space, "vinyl").AssertRedirect("/admin/spaces")
+	deleteFromSettings(owner, space, "vinyl").
+		AssertRedirect("/").
+		AssertInertia("Welcome").
+		AssertFlash("toast", "The space was deleted.")
+
+	assertDeleted(client, space)
 }
 
 func TestASpaceIsDeletedOnlyWithItsExactName(t *testing.T) {
 	client := superAdmin(t)
 	space := ownedSpace(t, client, "vinyl", "marie@example.com")
-	enter(t, client, space)
+	owner := actingAs(t, client, "marie@example.com")
 
 	for _, name := range []string{"", "Vinyl", "viny", "vinyl club"} {
 		deleteFromAdmin(client, space, name).
 			AssertRedirect("/admin/spaces").
 			AssertInvalidMessage("name", wrongName)
-		deleteFromSettings(client, space, name).
+		deleteFromSettings(owner, space, name).
 			AssertRedirect("/spaces/vinyl/settings").
 			AssertInvalidMessage("name", wrongName)
 	}
@@ -162,7 +178,7 @@ func TestASpaceIsDeletedOnlyWithItsExactName(t *testing.T) {
 	assertKept(client, space)
 }
 
-func TestOnlyTheOwnerAndSuperAdminsDeleteASpace(t *testing.T) {
+func TestStrangersDeleteNoSpace(t *testing.T) {
 	client := tests.New(t)
 	space := ownedSpace(t, client, "vinyl", "marie@example.com")
 	ownedSpace(t, client, "cameras", "sam@example.com")
@@ -189,12 +205,11 @@ func TestTheDeletedShortNameIsFreeForAnotherSpace(t *testing.T) {
 	deleteFromAdmin(client, old, "vinyl").AssertValid()
 
 	recreated := ownedSpace(t, client, "vinyl", "sam@example.com")
-	enter(t, client, recreated)
 
 	// A page opened before the deletion still names the old space.
 	deleteFromAdmin(client, old, "vinyl").AssertNotFound()
 	submitDeletion(client, "/admin/spaces", "/admin/spaces/vinyl", old.ID, "vinyl").AssertNotFound()
-	deleteFromSettings(client, old, "vinyl").AssertNotFound()
+	deleteFromSettings(actingAs(t, client, "sam@example.com"), old, "vinyl").AssertNotFound()
 	assertKept(client, recreated)
 	actingAs(t, client, "marie@example.com").Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")
 }

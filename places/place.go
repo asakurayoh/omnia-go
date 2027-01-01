@@ -86,11 +86,16 @@ func (p Place) Allows(user *models.User) bool {
 	return p.RoleOf(user) != models.NoRole
 }
 
+// OwnedBy reports whether the place is a space of the user.
+func (p Place) OwnedBy(user *models.User) bool {
+	return p.RoleOf(user) == models.OwnerRole
+}
+
 // AllowsCode reports whether the user can sign in to the place with an emailed
 // code. In a space, only its owner can: the other super admins open it from the admin.
 func (p Place) AllowsCode(user *models.User) bool {
 	if p.Space != nil {
-		return p.RoleOf(user) == models.OwnerRole
+		return p.OwnedBy(user)
 	}
 
 	return p.Allows(user)
