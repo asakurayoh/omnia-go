@@ -1,6 +1,4 @@
-import { router } from '@inertiajs/react';
 import { Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
 
 import { DeleteSpaceDialog, deletionWarning } from '@/components/delete-space-dialog';
 import { LanguageControl } from '@/components/language-control';
@@ -8,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { cardList } from '@/lib/styles';
-import { type Language, useLanguage, useTranslate } from '@/lib/translate';
+import { useLanguage, useTranslate } from '@/lib/translate';
+import { useLanguageChoice } from '@/lib/use-language-choice';
 import { cn } from '@/lib/utils';
 import { homePath, type Place } from '@/types/place';
 
@@ -90,27 +89,7 @@ function RefusedDeletion() {
 /** The language of the place, saved as soon as it is chosen. */
 function LanguageSetting({ place }: { place: Place }) {
     const t = useTranslate();
-    const language = useLanguage();
-    // What was just chosen, shown while the request runs.
-    const [chosen, setChosen] = useState<Language>();
-    const shown = chosen ?? language;
-
-    function choose(next: Language) {
-        if (next === shown) {
-            return;
-        }
-
-        setChosen(next);
-        router.put(
-            `${place.path}/settings`,
-            { language: next },
-            {
-                preserveScroll: true,
-                // A later choice stays shown.
-                onFinish: () => setChosen((current) => (current === next ? undefined : current)),
-            },
-        );
-    }
+    const [language, choose] = useLanguageChoice(useLanguage(), `${place.path}/settings`);
 
     return (
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -118,7 +97,7 @@ function LanguageSetting({ place }: { place: Place }) {
                 {t(place.isSpace ? 'Language of the space' : 'Language of the admin')}
             </h2>
             <LanguageControl
-                value={shown}
+                value={language}
                 onChange={choose}
                 labelledBy="language-label"
                 className="sm:w-56 sm:shrink-0"

@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import {
     ComponentIcon,
     ExternalLinkIcon,
@@ -11,12 +11,14 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-import type { DevtoolsLinks } from '@/components/devtools';
+import type { DevtoolsAddresses } from '@/components/devtools';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { type ColorMode, setColorMode, useColorMode } from '@/lib/color-mode';
 import { segment } from '@/lib/styles';
+import { type Language, languages } from '@/lib/translate';
+import { useLanguageChoice } from '@/lib/use-language-choice';
 
 const colorModes = [
     { value: 'system', label: 'System', Icon: MonitorIcon },
@@ -26,9 +28,14 @@ const colorModes = [
 
 const row = buttonVariants({ variant: 'ghost', className: 'justify-start' });
 
-export default function DevtoolsMenu({ links }: { links: DevtoolsLinks }) {
+export default function DevtoolsMenu({ addresses, language }: { addresses: DevtoolsAddresses; language: Language }) {
     const [open, setOpen] = useState(false);
     const colorMode = useColorMode();
+    const [shownLanguage, chooseLanguage] = useLanguageChoice(language, addresses.language, () =>
+        // The back button must not show the pages in the previous language. Not from the server: the
+        // welcome page and the admin, which share a language, have separate sessions.
+        router.clearHistory(),
+    );
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -59,20 +66,34 @@ export default function DevtoolsMenu({ links }: { links: DevtoolsLinks }) {
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
+                <ToggleGroup
+                    aria-label="Language"
+                    size="sm"
+                    spacing={0.5}
+                    className="w-full bg-muted p-0.5"
+                    value={[shownLanguage]}
+                    onValueChange={([next]) => next && chooseLanguage(next as Language)}
+                >
+                    {languages.map(({ value, label }) => (
+                        <ToggleGroupItem key={value} value={value} aria-label={label} title={label} className={segment}>
+                            {value.toUpperCase()}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
                 {/* On the host of a space, it leads to another one, where Inertia can't go. */}
-                <a href={links.admin} className={row}>
+                <a href={addresses.admin} className={row}>
                     <ShieldIcon data-icon="inline-start" />
                     Admin
                 </a>
-                {links.mailpit && (
-                    <a href={links.mailpit} target="_blank" className={row} onClick={() => setOpen(false)}>
+                {addresses.mailpit && (
+                    <a href={addresses.mailpit} target="_blank" className={row} onClick={() => setOpen(false)}>
                         <MailIcon data-icon="inline-start" />
                         Mailpit
                         <ExternalLinkIcon className="ml-auto text-muted-foreground" />
                     </a>
                 )}
-                {links.components && (
-                    <Link href={links.components} className={row} onClick={() => setOpen(false)}>
+                {addresses.components && (
+                    <Link href={addresses.components} className={row} onClick={() => setOpen(false)}>
                         <ComponentIcon data-icon="inline-start" />
                         Components
                     </Link>

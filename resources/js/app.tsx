@@ -1,7 +1,7 @@
 import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 
-import { Devtools, type DevtoolsLinks } from '@/components/devtools';
+import { Devtools } from '@/components/devtools';
 import { AppLayout } from '@/layouts/app-layout';
 import { followDocumentLanguage } from '@/lib/document-language';
 
@@ -19,9 +19,7 @@ void createInertiaApp({
     withApp: (app, { page }) => (
         <>
             {app}
-            {page.props.devtools != null && (
-                <Devtools links={page.props.devtools as DevtoolsLinks} initialPage={page} />
-            )}
+            {page.props.devtools != null && <Devtools initialPage={page} />}
         </>
     ),
 });

@@ -14,11 +14,12 @@ import (
 	"app/places"
 )
 
-type settings struct {
+// Form is what people change in the settings. The devtools receive it too.
+type Form struct {
 	Language models.Language `json:"language"`
 }
 
-func (f *settings) Rules() validation.Rules {
+func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Language, models.LanguageRules()...),
 	)
@@ -39,7 +40,7 @@ func Edit(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	form, err := r.Validate[settings]()
+	form, err := r.Validate[Form]()
 	if err != nil {
 		return web.Fail(err)
 	}

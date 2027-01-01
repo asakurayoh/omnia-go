@@ -24,12 +24,12 @@ import (
 type Localize struct{}
 
 func (Localize) Handle(r *web.Request, next web.Next) *web.Response {
-	language, err := languageOf(r)
+	place, language, err := localizedPlace(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	ctx := lang.WithLocale(r, string(language))
+	ctx := context.WithValue(lang.WithLocale(r, string(language)), localizedKey{}, place)
 	// The head package takes the title of an error page from the status, in
 	// English, and only its configuration can replace it. This one replaces the Head
 	// option of the application, which has none: add here what it would hold.
@@ -41,11 +41,20 @@ func (Localize) Handle(r *web.Request, next web.Next) *web.Response {
 	return next(r.WithContext(ctx))
 }
 
+type localizedKey struct{}
+
+// Localized returns the place whose language the request is in. Unlike Current, it
+// also answers on the pages outside of any place, such as the error pages.
+func Localized(ctx context.Context) Place {
+	return ctx.Value(localizedKey{}).(Place)
+}
+
 var validShortName = regexp.MustCompile("^" + models.ShortNamePattern + "$")
 
-func languageOf(r *web.Request) (models.Language, error) {
+// localizedPlace returns the place that gives its language to the request, and this language.
+func localizedPlace(r *web.Request) (Place, models.Language, error) {
 	if space := SpaceOfHost(r); space != nil {
-		return space.Language, nil
+		return OfSpace(space), space.Language, nil
 	}
 
 	// Read from the path rather than from the route, which a page that doesn't
@@ -55,17 +64,17 @@ func languageOf(r *web.Request) (models.Language, error) {
 		if shortName, _, _ := strings.Cut(rest, "/"); validShortName.MatchString(shortName) {
 			space, err := internalSpace(r, shortName)
 			if err == nil {
-				return space.Language, nil
+				return OfSpace(&space), space.Language, nil
 			}
 			if !db.IsNotFound(err) {
-				return "", err
+				return Place{}, "", err
 			}
 		}
 	}
 
 	settings, err := model.Find[models.AdminSettings](r, models.AdminSettingsID)
 
-	return settings.Language, err
+	return Admin, settings.Language, err
 }
 
 // errorHead gives error pages the phrase of their status as a title, in the language of ctx.

@@ -13,6 +13,8 @@ A person has no language. Each [space](spaces.md) has its own, and so does the a
 | A space | `spaces.language` | A super admin, when [creating it](create-space.md), then its owner, at their [first sign-in](first-sign-in.md). After that, those who can enter it, on its **Settings** page |
 | The admin, and the welcome page | `admin_settings.language` | The first super admin, at their [first sign-in](first-sign-in.md), then super admins, on the **Settings** page of the admin |
 
+Locally, the [devtools](devtools.md#the-menu) change it too, without signing in.
+
 `admin_settings` holds exactly one row, which its migration inserts and a check constraint keeps unique.
 
 A new installation is in French. The other pages of this documentation quote labels in English: to see them, choose
@@ -21,7 +23,8 @@ then **English**).
 
 ## The language of a request
 
-`places.Localize`, in `places/language.go`, sets it on every web request, with `lang.WithLocale`:
+`places.Localize`, in `places/language.go`, sets it on every web request, with `lang.WithLocale`, and
+`places.Localized` returns the place that it comes from:
 
 1. The language of the space that has the host of the request.
 2. Otherwise, that of the internal space whose address starts the path, such as `/spaces/vinyl`, including a page that

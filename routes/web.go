@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/components"
+	"app/handlers/devtoolslanguages"
 	"app/handlers/homes"
 	"app/handlers/mailpitcodes"
 	"app/handlers/profiles"
@@ -87,7 +88,8 @@ func signedIn(route *routing.Router, own func(route *routing.Router)) {
 	})
 }
 
-// signIn adds the pages that every place needs to sign people in and out.
+// signIn adds the pages that every place needs to sign people in and out, and what
+// the devtools need there.
 func signIn(route *routing.Router, cfg *config.Config) {
 	route.Middleware(places.RedirectIfAccess{}).Group(func(route *routing.Router) {
 		route.Get("/sign-in", signincodes.Create)
@@ -101,4 +103,7 @@ func signIn(route *routing.Router, cfg *config.Config) {
 		}
 	})
 	route.Post("/sign-out", sessions.Destroy)
+	if cfg.App.Env == config.Local {
+		route.Put("/devtools/language", devtoolslanguages.Update)
+	}
 }

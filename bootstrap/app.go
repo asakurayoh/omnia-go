@@ -142,28 +142,34 @@ func share(r *web.Request) (inertia.Props, error) {
 	}, nil
 }
 
-// devtoolsLinks are the links of the devtools. An empty one is hidden.
-type devtoolsLinks struct {
+// devtoolsAddresses are the links of the devtools, where an empty one is hidden, and
+// the address that saves the language of the page.
+type devtoolsAddresses struct {
 	Admin      string `json:"admin"`
 	Mailpit    string `json:"mailpit"`
 	Components string `json:"components"`
+	Language   string `json:"language"`
 }
 
 // devtools returns nil outside local, where the devtools don't exist.
-func devtools(r *web.Request) *devtoolsLinks {
+func devtools(r *web.Request) *devtoolsAddresses {
 	app, hosts := config.From(r).App, services.From(r).Hosts
 	if app.Env != config.Local {
 		return nil
 	}
 
-	links := &devtoolsLinks{Admin: places.Admin.Path, Components: "/_components"}
+	addresses := &devtoolsAddresses{
+		Admin:      places.Admin.Path,
+		Components: "/_components",
+		Language:   places.Localized(r).Path + "/devtools/language",
+	}
 	if places.SpaceOfHost(r) != nil {
-		links.Admin, links.Components = places.Admin.Address(r), ""
+		addresses.Admin, addresses.Components = places.Admin.Address(r), ""
 	}
 	// Another device can't reach Mailpit, which DDEV serves on its default port.
 	if services.NormalizeHost(r.Hostname()) != hosts.Remote {
-		links.Mailpit = "https://" + hosts.Main + ":8026"
+		addresses.Mailpit = "https://" + hosts.Main + ":8026"
 	}
 
-	return links
+	return addresses
 }

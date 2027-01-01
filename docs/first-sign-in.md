@@ -33,8 +33,8 @@ holds.
 
 A language is *preselected* before it is *confirmed*. A new space has the language that the super admin chose when
 [creating it](create-space.md), and a new installation is in French: the dialog preselects it, and the person keeps it or
-changes it. A super admin can change the language of a space in its **Settings** before the owner's first sign-in. This
-changes what the dialog preselects, and confirms nothing.
+changes it. A super admin can change the language of a space in its **Settings** before the owner's first sign-in, and
+so can the [devtools](devtools.md#the-menu) locally. This changes what the dialog preselects, and confirms nothing.
 
 As soon as the other language is chosen, the dialog switches to it. The page behind keeps its language until the answers
 are saved.

@@ -23,7 +23,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `resources/js/types/` — Types shared by pages, such as the props that several handlers send.
 - `resources/js/components/ui/` — Interface components from shadcn/ui, copied into the project (see `docs/ui-components.md`).
 - `lang/` — `fr.json`, the French translations of the texts that Go and React write in English (see `docs/languages.md`).
-- `resources/js/lib/` — Shared frontend helpers (translations, `cn` for class names, the color mode, the suggested short name of a space, the items of the account menu, the hiding of the bar of small screens, class names shared by components, the path of the current page, the width of the screen, `toast` for notifications).
+- `resources/js/lib/` — Shared frontend helpers (translations, the saving of a chosen language, `cn` for class names, the color mode, the suggested short name of a space, the items of the account menu, the hiding of the bar of small screens, class names shared by components, the path of the current page, the width of the screen, `toast` for notifications).
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 - `docs/` — Project documentation for developers; update it with every feature.
 - `.claude/agents/` — Project subagents (`implementer`, `pre-commit-reviewer`, `docs-reviewer`).

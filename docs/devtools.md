@@ -9,6 +9,7 @@ The wrench button of every page, error pages included, opens it.
 | Item | Effect |
 | --- | --- |
 | Monitor, sun and moon buttons | Show the application in the system's color mode, in light mode or in dark mode. The browser remembers the choice |
+| EN and FR | Change the [language](languages.md#the-language-belongs-to-the-place) of the space of the page, or that of the admin on every other page. It is the saved one: everyone reads the place in it, and its next emails are in it. Works without signing in |
 | Admin | Opens [the admin](super-admins.md#sign-in-to-the-admin), on the main domain |
 | Mailpit | Opens [Mailpit](installation.md#read-local-emails) in a new tab. Missing at the [address of another device](remote-access.md), which can't reach it |
 | Components | Opens the page that shows every [interface component](ui-components.md). Missing on the subdomains and domains of spaces, where this page doesn't exist |
@@ -32,9 +33,11 @@ The button only shows a code that still works, whatever the [language](languages
 | --- | --- |
 | Which pages show what | `resources/js/components/devtools.tsx` |
 | The menu | `resources/js/components/devtools-menu.tsx` |
+| The address that saves the language, `/devtools/language` after the path of the place | `handlers/devtoolslanguages/`, with its route in `routes/web.go` |
 | The button of the code | `resources/js/components/devtools-sign-in-code.tsx` |
 | The address that the button asks every 1.5 seconds, `/sign-in/code/mailpit` after the path of the place | `handlers/mailpitcodes/`, with its route in `routes/web.go` |
 | The search of the code in Mailpit | `actions/mailpit.go` |
 
-The `devtools` shared prop, set in `bootstrap/app.go`, holds the links of the menu. It is `null` outside local, which
-hides the devtools. The link to Mailpit uses port 8026, the default of DDEV: another `mailpit_https_port` breaks it.
+The `devtools` shared prop, set in `bootstrap/app.go`, holds the links of the menu and the address that saves
+the language of the page. It is `null` outside local, which hides the devtools. The link to Mailpit uses port 8026, the
+default of DDEV: another `mailpit_https_port` breaks it.
