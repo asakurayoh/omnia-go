@@ -24,7 +24,7 @@ import (
 const (
 	shortNameTaken = "This short name is already taken. Choose another one."
 	domainTaken    = "Another space already has this domain."
-	wrongName      = "Type the exact name of the space."
+	wrongShortName = "Type the text exactly as shown."
 )
 
 type newSpace struct {
@@ -73,22 +73,23 @@ func outsideTheMainDomain(ctx context.Context, field validation.Field) error {
 type spaceDeletion struct {
 	// ID is the space that the page showed: a newer one can have its short name.
 	ID int64 `json:"id"`
-	// Name confirms the deletion.
-	Name string `json:"name"`
+	// ShortName confirms the deletion.
+	ShortName string `json:"short_name"`
 }
 
 func (f *spaceDeletion) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Name, rule.Required.Message(wrongName)),
+		rule.Field(&f.ShortName, rule.Required.Message(wrongShortName)),
 	)
 }
 
 type listedSpace struct {
-	ID      int64              `json:"id"`
-	Name    string             `json:"name"`
-	Access  models.SpaceAccess `json:"access"`
-	Address string             `json:"address"`
-	Owner   string             `json:"owner"`
+	ID        int64              `json:"id"`
+	Name      string             `json:"name"`
+	ShortName string             `json:"shortName"`
+	Access    models.SpaceAccess `json:"access"`
+	Address   string             `json:"address"`
+	Owner     string             `json:"owner"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -102,11 +103,12 @@ func Index(r *web.Request) *web.Response {
 	listed := make([]listedSpace, len(spaces))
 	for i, space := range spaces {
 		listed[i] = listedSpace{
-			ID:      space.ID,
-			Name:    space.Name,
-			Access:  space.Access,
-			Address: space.Address(r),
-			Owner:   space.Owner.Email,
+			ID:        space.ID,
+			Name:      space.Name,
+			ShortName: space.TenantID,
+			Access:    space.Access,
+			Address:   space.Address(r),
+			Owner:     space.Owner.Email,
 		}
 	}
 
@@ -181,8 +183,8 @@ func Destroy(r *web.Request) *web.Response {
 	if form.ID != space.ID {
 		return web.Abort(http.StatusNotFound)
 	}
-	if form.Name != space.Name {
-		return web.Invalid("name", lang.Get(r, wrongName))
+	if form.ShortName != space.TenantID {
+		return web.Invalid("short_name", lang.Get(r, wrongShortName))
 	}
 
 	if err := actions.DeleteSpace(r, *space); err != nil {

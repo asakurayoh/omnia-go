@@ -2,9 +2,10 @@
 
 {{define "content"}}
 <h1>{{__ "Your space is ready"}}</h1>
-<p style="overflow-wrap: anywhere;">{{__ "You are the owner of :space, a new space in :app." "space" .Space "app" config.App.Name}}</p>
+<p>{{__ "You are the owner of a new space in :app. Here is its address:" "app" config.App.Name}}</p>
+<p style="overflow-wrap: anywhere;"><a href="{{.Address}}">{{.Address}}</a></p>
 
 {{template "mail::button" (dict "Label" (__ "Open your space") "URL" .Address)}}
 
-<p>{{__ "To sign in, enter this same email, :email: we'll send you a code. No password needed." "email" .Owner}}</p>
+<p>{{__ "To sign in, enter this email address: :email. We'll send you a code. No password needed." "email" .Owner}}</p>
 {{end}}

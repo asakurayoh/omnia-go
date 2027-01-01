@@ -43,6 +43,8 @@ style.
 The address of the list is `places.AdminSpacesPath` in Go, and `spacesPath` in `resources/js/types/place.ts`.
 
 The home pages of the admin and of the spaces are a single page: `handlers/homes` renders `Homes/Show` for any place.
+Its title is **Admin** in the admin and **Home** in a space, whose name is [internal](spaces.md#what-a-space-holds): the
+browser tab then shows **Omnia** alone.
 
 ## The bar of small screens
 

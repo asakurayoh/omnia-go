@@ -68,6 +68,14 @@ func RedirectIntended(r *web.Request) *web.Response {
 	return web.Redirect(place.HomePath())
 }
 
+// RedirectFromLink answers a request whose address, or the next one, must stay
+// private: it keeps both out of the caches and of the Referer header.
+func RedirectFromLink(address string) *web.Response {
+	return web.Redirect(address).
+		WithHeader("Cache-Control", "no-store").
+		WithHeader("Referrer-Policy", "no-referrer")
+}
+
 func hasAccess(r *web.Request) bool {
 	user, place := models.CurrentUser(r), Current(r)
 	if user == nil || !place.Allows(user) {

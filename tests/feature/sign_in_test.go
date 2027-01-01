@@ -89,7 +89,7 @@ func TestSuperAdminsSignInWithTheEmailedCode(t *testing.T) {
 		return email.HasTo(admin.Email) &&
 			!strings.Contains(email.Subject, code) &&
 			strings.Contains(email.Text, code) &&
-			strings.Contains(email.Text, "la page de connexion « Admin »") &&
+			strings.Contains(email.Text, "Entrez ce code sur la page de connexion.") &&
 			strings.Contains(email.Text, "10 minutes") &&
 			strings.Contains(email.Text, "ignorez ce courriel")
 	})

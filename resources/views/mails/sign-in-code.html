@@ -2,9 +2,11 @@
 
 {{define "content"}}
 <h1>{{__ "Your sign-in code"}}</h1>
-<p>{{__ "Enter this code on the :place sign-in page. It works for :minutes minutes." "place" .Place "minutes" .Minutes}}</p>
+<p>{{__ "Enter this code on the sign-in page. It works for :minutes minutes." "minutes" .Minutes}}</p>
 
 {{template "mail::panel" (render "code" .)}}
+
+{{template "mail::button" (dict "Label" (__ "Enter the code") "URL" .Link)}}
 
 <p>{{__ "If you didn't ask for it, ignore this email."}}</p>
 {{end}}

@@ -36,6 +36,6 @@ Only super admins can.
 
 ## Confirm the deletion
 
-1. Type the name of the space, with the same capital letters. To copy it instead, select the name in the dialog, then
-   paste it.
-2. Select **Delete**. The button stays disabled until the name matches.
+1. Type the short name of the space, such as `vinyl-club`, which the dialog shows. To copy it instead, select it in the
+   dialog, then paste it.
+2. Select **Delete**. The button stays disabled until the text matches.

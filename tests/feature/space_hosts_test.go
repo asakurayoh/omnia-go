@@ -69,7 +69,7 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 			client.Get(address+"/profile?from=email").
 				AssertRedirect("/sign-in").
 				AssertInertia("SignInCodes/Create").
-				AssertProp("place", map[string]any{"name": "Acme Club", "path": "", "isSpace": true})
+				AssertProp("place", map[string]any{"path": "", "isSpace": true})
 			askForCodeAt(client, address, owner.Email).AssertRedirect("/sign-in/code").AssertInertia("Sessions/Create")
 			enterCodeAt(client, address, lastCode(t, emails)).
 				AssertRedirect("/profile?from=email").
@@ -78,7 +78,8 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 				AssertProp("role", "owner")
 			client.Get(address+"/").
 				AssertInertia("Homes/Show").
-				AssertTitle("Acme Club · Omnia").
+				AssertTitle("Omnia").
+				AssertDontSee("Acme Club").
 				AssertProp("address", address).
 				AssertProp("email", owner.Email)
 			client.Get(address + "/sign-in").AssertRedirect("/")
@@ -377,7 +378,7 @@ func TestDeletingTheSpaceOfAHostLeadsToTheMainDomain(t *testing.T) {
 
 			deleteFromSettings(client, space, "Acme").
 				AssertRedirect("/settings").
-				AssertInvalidMessage("name", wrongName)
+				AssertInvalidMessage("short_name", wrongShortName)
 			assertKept(client, space)
 			res := deleteFromSettings(client.WithHeader("X-Inertia", "true"), space, "acme")
 
@@ -387,7 +388,7 @@ func TestDeletingTheSpaceOfAHostLeadsToTheMainDomain(t *testing.T) {
 
 			createSpaceWith(client.NewBrowser().ActingAs(&admin), "New", "acme", "sam@example.com", access, "collection-acme.test").
 				AssertValid()
-			client.NewBrowser().Get(address+"/sign-in").AssertOK().AssertProp("place.name", "New")
+			client.NewBrowser().Get(address + "/sign-in").AssertOK()
 		})
 	}
 }

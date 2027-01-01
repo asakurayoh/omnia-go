@@ -53,7 +53,7 @@ func Store(r *web.Request) *web.Response {
 	if _, err := queue.Dispatch(r, jobs.SendSignInCode{PlaceID: place.ID, Email: email}); err != nil {
 		return web.Fail(err)
 	}
-	r.Session().Put(emailKey(place), email)
+	Remember(r, email)
 
 	return web.Redirect(place.SignInCodePath())
 }
@@ -70,11 +70,16 @@ func (Require) Handle(r *web.Request, next web.Next) *web.Response {
 }
 
 // SentTo returns the email of the last code requested in this session for the
-// current place. Behind Require, there is always one.
+// current place, or of the last link opened from the email of a code. Behind Require, there is always one.
 func SentTo(r *web.Request) string {
 	email, _ := r.Session().Value[string](emailKey(places.Current(r)))
 
 	return email
+}
+
+// Remember makes SentTo return this normalized email for the current place.
+func Remember(r *web.Request, email string) {
+	r.Session().Put(emailKey(places.Current(r)), email)
 }
 
 // Forget makes SentTo return nothing until the next request for a code.

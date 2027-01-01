@@ -8,8 +8,8 @@ their data apart. See also [Create a space](create-space.md) and [Delete a space
 
 | Value | Meaning |
 | --- | --- |
-| Name | What people call it |
-| Short name | The ID of its tenant, which appears in its address unless it has a domain |
+| Name | What super admins call it. It is internal: only the admin shows it. The space and its emails never do |
+| Short name | The ID of its tenant, which appears in its address unless it has a domain. It is also what people type to [delete the space](delete-space.md#confirm-the-deletion) |
 | Access | [Where it answers](#where-a-space-answers): `internal`, `subdomain` or `domain` |
 | Domain | Its host, for the `domain` access only. Each domain belongs to one space |
 | Owner | An account of the `users` table. One account can own several spaces |

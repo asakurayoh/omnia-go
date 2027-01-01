@@ -10,8 +10,9 @@ import (
 )
 
 type SignInCode struct {
-	Code  string
-	Place string
+	Code string
+	// Link leads to the page where the code is typed.
+	Link string
 }
 
 func (m SignInCode) Build(ctx context.Context) mail.Message {

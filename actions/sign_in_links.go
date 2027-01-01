@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"go.laravel.com/config"
@@ -102,7 +101,7 @@ func signInLinkSigner(ctx context.Context, space *models.Space) *urls.Generator 
 	app := config.From(ctx).App
 
 	return &urls.Generator{
-		Root:         strings.TrimSuffix(space.Address(ctx), space.Path()),
+		Root:         places.OfSpace(space).Root(ctx),
 		Key:          app.Key,
 		PreviousKeys: app.PreviousKeys,
 		Now:          func() time.Time { return date.Now(ctx) },

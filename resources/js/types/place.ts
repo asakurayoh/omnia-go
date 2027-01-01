@@ -2,7 +2,8 @@ import type { Text } from '@/lib/translate';
 
 /** A part of the application with its own sign-in page: see `places/place.go`. */
 export interface Place {
-    name: string;
+    /** Missing for a space, whose name only the admin shows. */
+    name?: string;
     /** The prefix of the addresses of its pages. It is empty for a space that has a host to itself. */
     path: string;
     isSpace?: boolean;

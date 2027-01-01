@@ -22,7 +22,7 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
 ## Steps
 
 1. In the admin, select **Spaces**, then **New space**.
-2. Enter the **Name** of the space.
+2. Enter the **Name** of the space. Only the admin shows it: the space and its emails never do.
 3. Check its **Short name**, such as `vinyl`, which fills in from the name until you type another one. With the
    **Internal** and **Subdomain** accesses, it appears in the address of the space, shown below the form's fields. It
    can't be changed later. Capital letters become lowercase.

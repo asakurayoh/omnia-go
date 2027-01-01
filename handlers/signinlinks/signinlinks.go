@@ -37,7 +37,7 @@ func Store(r *web.Request) *web.Response {
 		link = address.RequestURI()
 	}
 
-	return redirect(link)
+	return places.RedirectFromLink(link)
 }
 
 // Show signs in with the link, in the space. A refused link changes
@@ -46,7 +46,7 @@ func Show(r *web.Request) *web.Response {
 	place := places.Current(r)
 	user, err := actions.RedeemSignInLink(r, place.Space, r.URL)
 	if errors.Is(err, actions.ErrSignInLinkRefused) {
-		return redirect(place.SignInPath())
+		return places.RedirectFromLink(place.SignInPath())
 	}
 	if err != nil {
 		return web.Fail(err)
@@ -57,12 +57,5 @@ func Show(r *web.Request) *web.Response {
 	}
 	places.Open(r, user)
 
-	return redirect(place.HomePath())
-}
-
-// redirect keeps the link out of the caches and of the Referer header.
-func redirect(address string) *web.Response {
-	return web.Redirect(address).
-		WithHeader("Cache-Control", "no-store").
-		WithHeader("Referrer-Policy", "no-referrer")
+	return places.RedirectFromLink(place.HomePath())
 }

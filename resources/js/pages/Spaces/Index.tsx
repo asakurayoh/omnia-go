@@ -13,6 +13,7 @@ const accessLabels = { internal: 'Internal', subdomain: 'Subdomain', domain: 'Do
 interface Space {
     id: number;
     name: string;
+    shortName: string;
     access: keyof typeof accessLabels;
     address: string;
     owner: string;
@@ -75,6 +76,7 @@ export default function Index({ place, spaces, csrfToken }: Props) {
                                 <DeleteSpaceDialog
                                     id={space.id}
                                     name={space.name}
+                                    shortName={space.shortName}
                                     action={`${spacesPath(place)}/${space.id}`}
                                     trigger={
                                         <Button
