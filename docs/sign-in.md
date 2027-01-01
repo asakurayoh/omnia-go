@@ -92,7 +92,7 @@ Signing out ends the session. After it, after signing in as another account, or 
 
 ## The link of the code
 
-The **Enter the code** button of the email opens the page of the code in any browser, such as that of a phone.
+The **Continue signing in** button of the email opens the page of the code in any browser, such as that of a phone.
 `signincodelinks.Show` puts the email in the session, as the sign-in page does, then redirects to that page.
 
 - **It signs nobody in.** It doesn't hold the code, which is still needed.
