@@ -5,6 +5,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/console"
+	"go.laravel.com/lang"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
@@ -39,7 +40,8 @@ func (*CreateAdmin) Arguments() []laravel.Argument {
 func (*CreateAdmin) Run(ctx context.Context, c *console.Console) error {
 	admin := newAdmin{Email: models.NormalizeEmail(c.Args[0])}
 
-	failed, err := validation.Validate(ctx, &admin)
+	// Commands speak English, unlike the default language of the application.
+	failed, err := validation.Validate(lang.WithLocale(ctx, string(models.English)), &admin)
 	if err != nil {
 		return err
 	}

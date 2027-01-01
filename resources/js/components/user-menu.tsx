@@ -10,10 +10,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useTranslate } from '@/lib/translate';
 import type { Account, Place } from '@/types/place';
 
 /** The account menu of the desktop column, which opens above its button. */
 export function UserMenu({ place }: { place: Place }) {
+    const t = useTranslate();
     const { email } = usePage<{ account: Account }>().props.account;
 
     return (
@@ -38,13 +40,13 @@ export function UserMenu({ place }: { place: Place }) {
                 {accountLinks(place).map(({ href, label, Icon }) => (
                     <DropdownMenuItem key={href} render={<Link href={href} />}>
                         <Icon />
-                        {label}
+                        {t(label)}
                     </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => signOut(place)}>
                     <LogOutIcon />
-                    Sign out
+                    {t('Sign out')}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

@@ -1,6 +1,6 @@
 # Devtools
 
-The devtools are tools for developers at the bottom right of the pages. They only exist when `APP_ENV=local`.
+The devtools are tools for developers at the bottom right of the pages, in English. They only exist when `APP_ENV=local`.
 
 ## The menu
 
@@ -19,7 +19,7 @@ On the page where you type a sign-in code, the code appears beside the wrench bu
 Select it to fill the field, then select **Sign in**. It works in the admin and in every space, so you don't have to
 [read the email in Mailpit](installation.md#read-local-emails).
 
-The button only shows a code that still works. It shows nothing when:
+The button only shows a code that still works, whatever the [language](languages.md) of its email. It shows nothing when:
 
 - the email has no access, so no code is sent;
 - the code has expired, or too many wrong tries blocked it;

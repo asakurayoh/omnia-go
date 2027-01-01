@@ -2,6 +2,12 @@ import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 
 import { Devtools, type DevtoolsLinks } from '@/components/devtools';
+import { followDocumentLanguage } from '@/lib/document-language';
+
+// The server-side rendering has no document to follow.
+if (typeof document !== 'undefined') {
+    followDocumentLanguage();
+}
 
 void createInertiaApp({
     serverHead: true,

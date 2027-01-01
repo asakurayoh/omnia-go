@@ -19,7 +19,8 @@ import (
 const (
 	// DDEV fixes this address, like the one of Mailpit's SMTP server.
 	mailpitURL = "http://127.0.0.1:8025/api/v1"
-	// More than the codes that an email can ask for while one of them works.
+	// More than the codes that an email can ask for while one of them works, with
+	// room for the other emails that reach it meanwhile.
 	mailpitMessages = 10
 	mailpitTimeout  = 2 * time.Second
 )
@@ -57,7 +58,9 @@ func SignInCodeFromMailpit(ctx context.Context, place places.Place, email string
 	defer cancel()
 
 	found, err := httpclient.EnsureSuccessful().
-		QueryParam("query", `to:"`+email+`" subject:"`+mails.SignInCodeSubject+`"`).
+		// Not by subject, which depends on the language when the email was sent.
+		// SignInCodeWorks rejects whatever else the address received.
+		QueryParam("query", `to:"`+email+`"`).
 		QueryParam("limit", strconv.Itoa(mailpitMessages)).
 		GetJSON[mailpitSearch](request, mailpitURL+"/search")
 	if err != nil {

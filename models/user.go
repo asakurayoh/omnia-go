@@ -22,13 +22,13 @@ type User struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
-// Role is what gives a user access to a part of the application, as people read it.
+// Role is what gives a user access to a part of the application. Pages translate it.
 type Role string
 
 const (
 	NoRole         Role = ""
-	OwnerRole      Role = "Owner"
-	SuperAdminRole Role = "Super admin"
+	OwnerRole      Role = "owner"
+	SuperAdminRole Role = "super_admin"
 )
 
 // AdminRole returns the role of the user in the admin.

@@ -135,7 +135,9 @@ out: `models/sign_in_code.go` lists those that a code can contain. People can ty
 Each job deletes the expired codes, so no scheduled task is needed.
 
 The [devtools show the code](devtools.md#the-sign-in-code) without weakening production: their route exists only when
-`APP_ENV=local`, and the application reads the code from Mailpit without storing it.
+`APP_ENV=local`, and the application reads the code from Mailpit without storing it. It searches the emails of the
+address, not a subject, which depends on the [language](languages.md) when the email was sent, and keeps the newest code
+that still works.
 
 ## Limits
 

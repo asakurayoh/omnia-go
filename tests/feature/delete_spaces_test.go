@@ -23,7 +23,7 @@ import (
 	"app/tests"
 )
 
-const wrongName = "Type the exact name of the space."
+const wrongName = "Saisissez le nom exact de l’espace."
 
 func adminPath(space models.Space) string {
 	return fmt.Sprintf("/admin/spaces/%d", space.ID)
@@ -72,8 +72,8 @@ func TestTheSettingsPageOfASpace(t *testing.T) {
 
 	actingAs(t, client, "marie@example.com").Get("/spaces/vinyl/settings").
 		AssertOK().
-		AssertInertia("Spaces/Edit").
-		AssertTitle("Settings · Omnia")
+		AssertInertia("Settings/Edit").
+		AssertTitle("Paramètres · Omnia")
 }
 
 func TestOwnersDeleteTheirSpaceAndStaySignedIn(t *testing.T) {

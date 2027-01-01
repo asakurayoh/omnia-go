@@ -16,6 +16,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { type ColorMode, setColorMode, useColorMode } from '@/lib/color-mode';
+import { segment } from '@/lib/styles';
 
 const colorModes = [
     { value: 'system', label: 'System', Icon: MonitorIcon },
@@ -53,13 +54,7 @@ export default function DevtoolsMenu({ links }: { links: DevtoolsLinks }) {
                     onValueChange={([mode]) => mode && setColorMode(mode as ColorMode)}
                 >
                     {colorModes.map(({ value, label, Icon }) => (
-                        <ToggleGroupItem
-                            key={value}
-                            value={value}
-                            aria-label={label}
-                            title={label}
-                            className="flex-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-input"
-                        >
+                        <ToggleGroupItem key={value} value={value} aria-label={label} title={label} className={segment}>
                             <Icon />
                         </ToggleGroupItem>
                     ))}

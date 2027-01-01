@@ -74,14 +74,14 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 				AssertRedirect("/profile?from=email").
 				AssertAuthenticatedAs(&owner).
 				AssertInertia("Profiles/Show").
-				AssertProp("role", "Owner")
+				AssertProp("role", "owner")
 			client.Get(address+"/").
 				AssertInertia("Homes/Show").
 				AssertTitle("Acme Club · Omnia").
 				AssertProp("address", address).
 				AssertProp("email", owner.Email)
 			client.Get(address + "/sign-in").AssertRedirect("/")
-			client.Get(address + "/settings").AssertOK().AssertInertia("Spaces/Edit")
+			client.Get(address + "/settings").AssertOK().AssertInertia("Settings/Edit")
 
 			client.Post(address+"/sign-out", nil).
 				AssertRedirect("/sign-in").
@@ -321,7 +321,7 @@ func TestSuperAdminsCanAlsoSignInToTheHostOfASpaceWithACode(t *testing.T) {
 	enterCodeAt(client, subdomainAddress, lastCode(t, emails)).
 		AssertRedirect("/").
 		AssertInertia("Homes/Show").
-		AssertProp("role", "Super admin")
+		AssertProp("role", "super_admin")
 }
 
 func TestStrangersStayOutOfTheHostOfASpace(t *testing.T) {
@@ -393,8 +393,8 @@ func TestDomainsAreStoredForTheirAccessOnly(t *testing.T) {
 
 func TestTheAccessAndTheDomainAreValidated(t *testing.T) {
 	const (
-		malformed = "Enter only a domain, such as collection.example.com, without https://, a port or a path."
-		ours      = "This domain belongs to this site. Choose another one, or the Subdomain access."
+		malformed = "Entrez seulement un domaine, comme collection.example.com, sans https://, port ni chemin."
+		ours      = "Ce domaine appartient à ce site. Choisissez-en un autre, ou l’accès Sous-domaine."
 	)
 	client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "local", "REMOTE_URL": "https://my-computer.example.ts.net"}))
 	admin := client.Create(factories.User.State(factories.SuperAdmin))
@@ -402,9 +402,9 @@ func TestTheAccessAndTheDomainAreValidated(t *testing.T) {
 	label := strings.Repeat("a", 63)
 
 	messages := map[string]string{
-		"":                                "Enter a domain.",
-		strings.Repeat(label+".", 4):      "Use 253 characters or fewer.",
-		"pièces.example.org":              "Enter the form of this domain that starts with xn--, without accents or other special letters.",
+		"":                                "Entrez un domaine.",
+		strings.Repeat(label+".", 4):      "Utilisez au plus 253 caractères.",
+		"pièces.example.org":              "Entrez la forme de ce domaine qui commence par xn--, sans accents ni autres lettres spéciales.",
 		"example.com":                     ours,
 		"EXAMPLE.com":                     ours,
 		"acme.example.com":                ours,
@@ -435,10 +435,10 @@ func TestTheAccessAndTheDomainAreValidated(t *testing.T) {
 			AssertRedirect("/admin/spaces/create").
 			AssertInvalidMessage("domain", message)
 	}
-	createSpaceWith(client, "Stamps", "stamps", "marie@example.com", "", "").AssertInvalidMessage("access", "Choose an access.")
+	createSpaceWith(client, "Stamps", "stamps", "marie@example.com", "", "").AssertInvalidMessage("access", "Choisissez un accès.")
 	for _, access := range []string{"public", "Internal", "internal,domain"} {
 		createSpaceWith(client, "Stamps", "stamps", "marie@example.com", access, "").
-			AssertInvalidMessage("access", "Choose one of these accesses.")
+			AssertInvalidMessage("access", "Choisissez l’un de ces accès.")
 	}
 	for _, reserved := range models.ReservedNames {
 		createSpaceWith(client, "Stamps", reserved, "marie@example.com", "subdomain", "").AssertInvalid("short_name")
@@ -452,10 +452,10 @@ func TestDomainsAreUnique(t *testing.T) {
 	createSpaceWith(client, "Stamps", "stamps", "marie@example.com", "domain", "stamps.test").AssertValid()
 
 	createSpaceWith(client, "Other", "other", "sam@example.com", "domain", "STAMPS.test").
-		AssertInvalidMessage("domain", "Another space already has this domain.")
+		AssertInvalidMessage("domain", "Un autre espace utilise déjà ce domaine.")
 
 	err := actions.CreateSpace(client.Context(), actions.NewSpace{
-		Name: "Other", ShortName: "other", Access: models.DomainSpace, Domain: "stamps.test", OwnerEmail: "sam@example.com",
+		Name: "Other", ShortName: "other", Access: models.DomainSpace, Domain: "stamps.test", OwnerEmail: "sam@example.com", Language: models.French,
 	})
 	if !errors.Is(err, actions.ErrDomainTaken) {
 		t.Errorf("the second creation returned %v, want %v", err, actions.ErrDomainTaken)
@@ -475,7 +475,7 @@ func TestADomainTakenMeanwhileIsAFieldError(t *testing.T) {
 			}
 
 			return actions.CreateSpace(ctx, actions.NewSpace{
-				Name: "First", ShortName: "first", Access: models.DomainSpace, Domain: "stamps.test", OwnerEmail: "sam@example.com",
+				Name: "First", ShortName: "first", Access: models.DomainSpace, Domain: "stamps.test", OwnerEmail: "sam@example.com", Language: models.French,
 			})
 		},
 	))
@@ -484,7 +484,7 @@ func TestADomainTakenMeanwhileIsAFieldError(t *testing.T) {
 
 	createSpaceWith(client.ActingAs(&admin), "Second", "second", "marie@example.com", "domain", "stamps.test").
 		AssertRedirect("/admin/spaces/create").
-		AssertInvalidMessage("domain", "Another space already has this domain.")
+		AssertInvalidMessage("domain", "Un autre espace utilise déjà ce domaine.")
 
 	assertNothingCreated(client)
 }

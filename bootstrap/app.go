@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	translation "go.laravel.com/lang"
 	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
@@ -20,6 +21,7 @@ import (
 	"app/database/seeders"
 	"app/handlers/signinlinks"
 	"app/jobs"
+	"app/lang"
 	"app/listeners"
 	"app/mails"
 	"app/models"
@@ -53,6 +55,8 @@ func Options() laravel.Options {
 			m.Global.Prepend(middleware.SecurityHeaders{}, places.KnownHost{})
 			m.API.Prepend(places.MainDomain{})
 
+			// First, so that even a refused CSRF token is answered in the language of the place.
+			m.Web.Prepend(places.Localize{})
 			m.Web.Append(places.SeparateSessions{}, auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{
@@ -67,7 +71,8 @@ func Options() laravel.Options {
 			// A refused sign-in code can still be valid: keep it out of the session.
 			DontFlash: []string{"code"},
 		},
-		Views: resources.Views,
+		Views:        resources.Views,
+		Translations: lang.Files,
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,
@@ -87,6 +92,10 @@ func configure(cfg *config.Config, _ *config.Env) {
 	cfg.App.Name = "Omnia"
 	// Laravel copies the name here before it calls configure.
 	cfg.Mail.FromName = cfg.App.Name
+	// Requests outside places.Localize answer in it.
+	cfg.App.Locale = string(models.DefaultLanguage)
+	// The texts of the code are in English, which therefore has no file.
+	cfg.App.FallbackLocale = string(models.English)
 	// Without a domain, a browser sends its cookies back to the exact host that set them.
 	cfg.Session.Domain = ""
 }
@@ -126,6 +135,7 @@ func renderError(r *web.Request, err error) *web.Response {
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
 		"name":     config.From(r).App.Name,
+		"locale":   translation.Locale(r),
 		"devtools": devtools(r),
 		"status":   r.Session().Get("status"),
 	}, nil

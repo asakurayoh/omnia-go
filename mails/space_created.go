@@ -3,6 +3,7 @@ package mails
 import (
 	"context"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 )
 
@@ -15,6 +16,6 @@ type SpaceCreated struct {
 
 // Build leaves the name of the space out of the subject: a person types it, and
 // it can be too long or hold characters that a header refuses.
-func (m SpaceCreated) Build(context.Context) mail.Message {
-	return newMessage("Your space is ready", "mails.space-created", m)
+func (m SpaceCreated) Build(ctx context.Context) mail.Message {
+	return newMessage(lang.Get(ctx, "Your space is ready"), "mails.space-created", m)
 }

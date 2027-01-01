@@ -134,15 +134,20 @@ func (p Place) Enter() web.Middleware {
 type EnterInternalSpace struct{}
 
 func (EnterInternalSpace) Handle(r *web.Request, next web.Next) *web.Response {
-	space, err := model.Query[models.Space]().
-		WhereEq("tenant_id", tenancy.Current(r).ID).
-		WhereEq("access", models.InternalSpace).
-		First(r)
+	space, err := internalSpace(r, tenancy.Current(r).ID)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return OfSpace(&space).Enter().Handle(r, next)
+}
+
+// internalSpace returns the internal space with this short name, or a db.NotFoundError.
+func internalSpace(ctx context.Context, shortName string) (models.Space, error) {
+	return model.Query[models.Space]().
+		WhereEq("tenant_id", shortName).
+		WhereEq("access", models.InternalSpace).
+		First(ctx)
 }
 
 // Current returns the place of the request. It panics on a route outside of any place.

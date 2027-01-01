@@ -6,6 +6,7 @@ import { NavLinks } from '@/components/nav-links';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { accountLinks, signOut } from '@/lib/account-items';
+import { useTranslate } from '@/lib/translate';
 import { useCurrentPath } from '@/lib/use-current-path';
 import type { Place } from '@/types/place';
 
@@ -16,27 +17,29 @@ const item = 'h-11 gap-2 text-base [&_svg]:size-4.5';
 
 /** The buttons of the bar of small screens, which open the links and the account menu in side panels. */
 export function MobileMenus({ place }: { place: Place }) {
+    const t = useTranslate();
     const path = useCurrentPath();
 
     return (
         <>
-            <Panel title="Menu" icon={<MenuIcon />}>
+            <Panel title={t('Menu')} icon={<MenuIcon />}>
                 {(close) => <NavLinks place={place} onNavigate={close} linkClassName={item} />}
             </Panel>
-            <Panel title="Your account" icon={<UserIcon />}>
+            <Panel title={t('Your account')} icon={<UserIcon />}>
                 {(close) => (
                     <div className="flex flex-col gap-1">
                         {accountLinks(place).map((link) => (
                             <NavItem
                                 key={link.href}
                                 {...link}
+                                label={t(link.label)}
                                 active={path === link.href}
                                 onClick={close}
                                 className={item}
                             />
                         ))}
                         <NavItem
-                            label="Sign out"
+                            label={t('Sign out')}
                             Icon={LogOutIcon}
                             onClick={() => {
                                 close();
@@ -62,6 +65,7 @@ function Panel({
     children: (close: () => void) => ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const t = useTranslate();
 
     return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -80,7 +84,7 @@ function Panel({
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label="Close"
+                                aria-label={t('Close')}
                                 className={`mt-[13px] ${iconButton}`}
                             />
                         }

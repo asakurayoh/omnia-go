@@ -5,6 +5,9 @@ How the owner of a space or a super admin deletes it. Deletion is final: to lear
 
 ## Before you start
 
+This page quotes the labels in English. The space and the admin are each in [their own language](languages.md), French
+by default.
+
 - As the owner, sign in on the sign-in page of your space, whose address is in the email that you received when it was
   created.
 - As a super admin, [sign in to the admin](super-admins.md#sign-in-to-the-admin).
@@ -13,7 +16,7 @@ How the owner of a space or a super admin deletes it. Deletion is final: to lear
 
 1. In the space, open the account menu, then select **Settings**. The menu is the button with your email, at the bottom
    of the left column. On a small screen, it is the **Your account** button, at the top right.
-2. Select **Delete this space**.
+2. Select **Delete the space**.
 3. [Confirm](#confirm-the-deletion).
 
 An owner then sees the welcome page, and a super admin the list of spaces.

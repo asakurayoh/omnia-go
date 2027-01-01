@@ -28,6 +28,7 @@ type NewSpace struct {
 	Domain string
 	// OwnerEmail is normalized.
 	OwnerEmail string
+	Language   models.Language
 }
 
 // CreateSpace creates a space, its tenant, and the account of its owner when the
@@ -53,6 +54,7 @@ func CreateSpace(ctx context.Context, details NewSpace) error {
 			Name:     details.Name,
 			Access:   details.Access,
 			OwnerID:  owner.ID,
+			Language: details.Language,
 		}
 		if space.Access == models.DomainSpace {
 			space.Domain = &details.Domain
@@ -69,7 +71,8 @@ func CreateSpace(ctx context.Context, details NewSpace) error {
 		// Queue alone waits for the commit too, but it renders the email at once: an
 		// address that the mailer refuses would undo the space.
 		return db.AfterCommit(ctx, func(ctx context.Context) error {
-			return mail.To(mail.Addr(owner.Email)).Queue(ctx, mails.SpaceCreated{
+			// The request is in the language of the admin, and the email in the space's.
+			return mail.To(mail.Addr(owner.Email)).Locale(string(space.Language)).Queue(ctx, mails.SpaceCreated{
 				Space:   space.Name,
 				Address: space.Address(ctx),
 				Owner:   owner.Email,

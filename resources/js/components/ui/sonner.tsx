@@ -1,13 +1,16 @@
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useColorMode } from '@/lib/color-mode';
+import { useTranslate } from '@/lib/translate';
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from 'lucide-react';
 
 const Toaster = ({ ...props }: ToasterProps) => {
     const colorMode = useColorMode();
+    const t = useTranslate();
 
     return (
         <Sonner
             theme={colorMode}
+            containerAriaLabel={t('Notifications')}
             position="top-right"
             richColors
             expand
@@ -31,6 +34,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
                 } as React.CSSProperties
             }
             toastOptions={{
+                closeButtonAriaLabel: t('Close'),
                 classNames: {
                     toast: 'cn-toast',
                 },

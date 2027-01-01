@@ -48,7 +48,7 @@ provider that DDEV recommends for your system. Don't install Go, Node.js or Post
 
     It lists each migration, then prints how many ran.
 
-5. Open <https://omnia-go.ddev.site>. The welcome page appears.
+5. Open <https://omnia-go.ddev.site>. The welcome page appears, in French: see [How languages work](languages.md).
 
 ## Update your copy
 

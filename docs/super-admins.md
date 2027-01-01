@@ -33,6 +33,10 @@ spaces that they don't own, at their next request.
 
 ## Sign in to the admin
 
+The admin of a new installation is in French, and this documentation quotes its labels in English. To switch it, sign in,
+then open `/admin/settings` and select **English**. This also changes the welcome page and the emails of the admin, for
+everyone: see [How languages work](languages.md).
+
 1. Open `/admin` (<https://omnia-go.ddev.site/admin>) and enter the email of the super admin.
 2. Enter the code that arrives by email. Locally, the [devtools show it](devtools.md#the-sign-in-code) at the bottom
    right of the page.

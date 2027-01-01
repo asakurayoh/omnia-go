@@ -1,21 +1,25 @@
 import { Details } from '@/components/details';
 import { PlaceLayout } from '@/layouts/place-layout';
-import type { Place } from '@/types/place';
+import { useTranslate } from '@/lib/translate';
+import { roleLabels } from '@/types/place';
+import type { Place, Role } from '@/types/place';
 
 interface Props {
     place: Place;
     email: string;
-    role: string;
+    role: Role;
 }
 
 export default function Show({ place, email, role }: Props) {
+    const t = useTranslate();
+
     return (
         <PlaceLayout place={place}>
-            <h1 className="text-2xl font-semibold">Profile</h1>
+            <h1 className="text-2xl font-semibold">{t('Profile')}</h1>
             <Details
                 items={[
-                    { label: 'Email', value: email },
-                    { label: 'Role', value: role },
+                    { label: t('Email'), value: email },
+                    { label: t('Role'), value: t(roleLabels[role]) },
                 ]}
             />
         </PlaceLayout>

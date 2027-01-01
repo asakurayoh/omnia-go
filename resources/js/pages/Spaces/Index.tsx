@@ -6,10 +6,11 @@ import { FlashToaster } from '@/components/flash-toaster';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { cardList } from '@/lib/styles';
+import { type Text, useTranslate } from '@/lib/translate';
 import { cn } from '@/lib/utils';
 import { type Place, spacesPath } from '@/types/place';
 
-const accessLabels = { internal: 'Internal', subdomain: 'Subdomain', domain: 'Domain' };
+const accessLabels = { internal: 'Internal', subdomain: 'Subdomain', domain: 'Domain' } satisfies Record<string, Text>;
 
 interface Space {
     id: number;
@@ -28,10 +29,11 @@ interface Props {
 }
 
 export default function Index({ place, spaces, csrfToken }: Props) {
+    const t = useTranslate();
     const newSpace = (
         <Link href={`${spacesPath(place)}/create`} className={buttonVariants()}>
             <PlusIcon data-icon="inline-start" />
-            New space
+            {t('New space')}
         </Link>
     );
 
@@ -39,7 +41,7 @@ export default function Index({ place, spaces, csrfToken }: Props) {
         <>
             <PlaceLayout place={place}>
                 <div className="flex items-center justify-between gap-4">
-                    <h1 className="text-2xl font-semibold">Spaces</h1>
+                    <h1 className="text-2xl font-semibold">{t('Spaces')}</h1>
                     {spaces.length > 0 && newSpace}
                 </div>
                 {spaces.length === 0 ? (
@@ -48,8 +50,8 @@ export default function Index({ place, spaces, csrfToken }: Props) {
                             <LayoutGridIcon className="size-5 text-muted-foreground" />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <h2 className="font-medium">No spaces yet</h2>
-                            <p className="text-sm text-muted-foreground">Create the first one to get started.</p>
+                            <h2 className="font-medium">{t('No spaces yet')}</h2>
+                            <p className="text-sm text-muted-foreground">{t('Create the first one to get started.')}</p>
                         </div>
                         {newSpace}
                     </div>
@@ -61,13 +63,15 @@ export default function Index({ place, spaces, csrfToken }: Props) {
                                     <div className="flex items-center gap-2">
                                         <span className="min-w-0 font-medium wrap-anywhere">{space.name}</span>
                                         <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                                            {accessLabels[space.access]}
+                                            {t(accessLabels[space.access])}
                                         </span>
                                     </div>
                                     <span className="truncate text-sm">
                                         {space.address.replace(/^https?:\/\//, '')}
                                     </span>
-                                    <span className="truncate text-sm text-muted-foreground">Owner: {space.owner}</span>
+                                    <span className="truncate text-sm text-muted-foreground">
+                                        {t('Owner: :owner', { owner: space.owner })}
+                                    </span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <OpenSpace
@@ -80,7 +84,11 @@ export default function Index({ place, spaces, csrfToken }: Props) {
                                         name={space.name}
                                         action={`${spacesPath(place)}/${space.id}`}
                                         trigger={
-                                            <Button variant="ghost" size="icon" aria-label={`Delete ${space.name}`} />
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={t('Delete :name', { name: space.name })}
+                                            />
                                         }
                                     >
                                         <Trash2Icon />
@@ -97,10 +105,11 @@ export default function Index({ place, spaces, csrfToken }: Props) {
 }
 
 function OpenSpace({ space, action, csrfToken }: { space: Space; action: string; csrfToken: string }) {
-    const label = `Open ${space.name}`;
+    const t = useTranslate();
+    const label = t('Open :name', { name: space.name });
     const content = (
         <>
-            Open
+            {t('Open')}
             <ExternalLinkIcon data-icon="inline-end" />
         </>
     );

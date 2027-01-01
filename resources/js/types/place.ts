@@ -1,3 +1,5 @@
+import type { Text } from '@/lib/translate';
+
 /** A part of the application with its own sign-in page: see `places/place.go`. */
 export interface Place {
     name: string;
@@ -10,6 +12,11 @@ export interface Place {
 export interface Account {
     email: string;
 }
+
+/** What gives access to a place: `Role` of `models/user.go`. */
+export type Role = 'owner' | 'super_admin';
+
+export const roleLabels = { owner: 'Owner', super_admin: 'Super admin' } satisfies Record<Role, Text>;
 
 /** The address of the home page of the place. */
 export function homePath(place: Place) {

@@ -13,6 +13,7 @@ import (
 	"app/handlers/mailpitcodes"
 	"app/handlers/profiles"
 	"app/handlers/sessions"
+	"app/handlers/settings"
 	"app/handlers/signincodes"
 	"app/handlers/signinlinks"
 	"app/handlers/spaces"
@@ -31,7 +32,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		}
 
 		route.Prefix(places.Admin.Path).Middleware(places.Admin.Enter()).Group(func(route *routing.Router) { admin(route, cfg) })
-		route.Prefix("/spaces/{tenant}").
+		route.Prefix(models.InternalSpacesPath+"{tenant}").
 			Where("tenant", routing.Matches(models.ShortNamePattern)).
 			Middleware(tenancy.ByPath(), places.EnterInternalSpace{}).
 			Group(func(route *routing.Router) {
@@ -61,6 +62,7 @@ func admin(route *routing.Router, cfg *config.Config) {
 		route.Delete("/spaces/{space}", spaces.Destroy)
 		route.Post("/spaces/{space}/sign-in-links", signinlinks.Store).Name(signinlinks.StoreRoute)
 		route.Get("/profile", profiles.Show)
+		placeSettings(route)
 	})
 }
 
@@ -72,8 +74,14 @@ func space(route *routing.Router, cfg *config.Config) {
 	route.Middleware(places.RequireAccess{}).Group(func(route *routing.Router) {
 		route.Delete("/", spaces.Destroy)
 		route.Get("/profile", profiles.Show)
-		route.Get("/settings", spaces.Edit)
+		placeSettings(route)
 	})
+}
+
+// placeSettings adds the settings page of a place.
+func placeSettings(route *routing.Router) {
+	route.Get("/settings", settings.Edit)
+	route.Put("/settings", settings.Update)
 }
 
 // signIn adds the pages that every place needs to sign people in and out.

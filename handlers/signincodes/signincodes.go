@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
 	"go.laravel.com/queue"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
@@ -33,7 +34,7 @@ func (f *newSignInCode) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
-	head.Merge(r, head.Head{Title: "Sign in"})
+	head.Merge(r, head.Head{Title: lang.Get(r, "Sign in")})
 
 	return inertia.Render("SignInCodes/Create", inertia.Props{"place": places.Current(r)})
 }
@@ -95,11 +96,11 @@ func limit(r *web.Request, email string) error {
 	return Attempt(r, "sign-in-codes:email:"+email, limitPerEmail, "email", refusal)
 }
 
-// Attempt counts an attempt for the key, and returns a refusal as an error on the field.
+// Attempt counts an attempt for the key, and returns a refusal, translated, as an error on the field.
 func Attempt(r *web.Request, key string, limit rate.Limit, field, refusal string) error {
 	_, err := rate.Attempt(r, key, limit)
 	if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-		return tooMany.On(field, refusal)
+		return tooMany.On(field, lang.Get(r, refusal))
 	}
 
 	return err

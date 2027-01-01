@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -31,7 +32,7 @@ func (f *newSession) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
-	head.Merge(r, head.Head{Title: "Check your email"})
+	head.Merge(r, head.Head{Title: lang.Get(r, "Check your email")})
 
 	return inertia.Render("Sessions/Create", inertia.Props{
 		"place": places.Current(r),
@@ -57,7 +58,7 @@ func Store(r *web.Request) *web.Response {
 
 	user, err := actions.RedeemSignInCode(r, places.Current(r), signincodes.SentTo(r), form.Code)
 	if errors.Is(err, actions.ErrSignInCodeRefused) {
-		return web.Invalid("code", "This code is wrong or expired. Try again, or get a new one.")
+		return web.Invalid("code", lang.Get(r, "This code is wrong or expired. Try again, or get a new one."))
 	}
 	if err != nil {
 		return web.Fail(err)

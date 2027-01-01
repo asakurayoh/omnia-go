@@ -28,19 +28,26 @@ read the Base UI version of the examples.
 
     ```tsx
     import { toast } from '@/lib/toast';
+    import { useTranslate } from '@/lib/translate';
 
-    toast.success('Item saved.');
-    toast.error('The item could not be saved.', { description: 'Check your connection, then try again.' });
+    const t = useTranslate();
+
+    toast.success(t('Item saved.'));
+    toast.error(t('The item could not be saved.'), { description: t('Check your connection, then try again.') });
     ```
+
+3. [Add the texts](translate.md#add-a-text) to `lang/fr.json`.
 
 Notifications appear at the top right of the screen, four at most, in a color that depends on their type. Errors
 stay until the user closes them, and loading notifications until the work ends. The others disappear after four seconds.
 
 To announce the result of a request that redirects:
 
-1. In the handler, call `inertia.Flash(r, "toast", "Item saved.")` before you return the redirect.
+1. In the handler, call `inertia.Flash(r, "toast", "Item saved.")` before you return the redirect. Write the message in
+   English, without `lang.Get`: the page [translates it](languages.md#where-the-texts-are).
 2. In the page that the redirect leads to, render `<FlashToaster />`, from `@/components/flash-toaster`, instead of
    `<Toaster />`. It shows the message as a success.
+3. Add the message to `lang/fr.json`. Nothing checks that it is there: without it, the message appears in English.
 
 ## Add a component
 
@@ -58,16 +65,18 @@ To announce the result of a request that redirects:
     ddev npm uninstall next-themes
     ```
 
-4. Add an example of the component to `resources/js/pages/Components.tsx`.
+4. [Translate the texts](translate.md#add-a-text) that the component holds, such as the **Close** of `dialog.tsx`.
 
-5. Format the new files, then run the checks:
+5. Add an example of the component to `resources/js/pages/Components.tsx`.
+
+6. Format the new files, then run the checks:
 
     ```sh
     ddev npm run check:fix
     ddev check
     ```
 
-6. Review the changes with `git diff`.
+7. Review the changes with `git diff`.
 
 ## Change a component
 

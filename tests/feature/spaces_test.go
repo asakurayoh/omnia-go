@@ -41,6 +41,7 @@ func createSpaceWith(client *laraveltest.Client, name, shortName, owner, access,
 		"access":      {access},
 		"domain":      {domain},
 		"owner_email": {owner},
+		"language":    {"fr"},
 	})
 }
 
@@ -80,7 +81,7 @@ func TestTheAdminStartsWithNoSpaces(t *testing.T) {
 	client.Get("/admin/spaces/create").
 		AssertOK().
 		AssertInertia("Spaces/Create").
-		AssertTitle("New space · Omnia").
+		AssertTitle("Nouvel espace · Omnia").
 		AssertProp("addresses", map[string]string{
 			"internal":  "http://example.com/spaces/{name}",
 			"subdomain": "http://{name}.example.com",
@@ -135,12 +136,13 @@ func TestOwnersGetTheAddressOfTheirNewSpace(t *testing.T) {
 
 	emails.AssertQueuedTimes[mails.SpaceCreated](2)
 	emails.AssertQueued(func(_ mails.SpaceCreated, email mail.QueuedEmail) bool {
+		// The plain text has ordinary spaces where the French has no-break ones.
 		return email.HasTo("marie@example.com") &&
 			len(email.To)+len(email.CC)+len(email.BCC) == 1 &&
-			email.Subject == "Your space is ready" &&
+			email.Subject == "Votre espace est prêt" &&
 			strings.Contains(email.HTML, `href="http://example.com/spaces/vinyl"`) &&
-			strings.Contains(email.Text, "Open your space: http://example.com/spaces/vinyl") &&
-			strings.Contains(email.Text, "marie@example.com: we'll send you a code") &&
+			strings.Contains(email.Text, "Ouvrir votre espace: http://example.com/spaces/vinyl") &&
+			strings.Contains(email.Text, "marie@example.com : nous vous enverrons un code") &&
 			strings.Contains(email.HTML, "&lt;b&gt;Vinyl&lt;/b&gt;") &&
 			!strings.Contains(email.HTML, "<b>Vinyl")
 	})
@@ -202,19 +204,19 @@ func TestExistingAccountsOwnSpacesAsTheyAre(t *testing.T) {
 
 func TestSpaceFieldsAreValidated(t *testing.T) {
 	const (
-		malformed = "Use lowercase letters, numbers and single hyphens, not at the start or the end."
-		reserved  = "This short name is reserved. Choose another one."
+		malformed = "Utilisez des minuscules, des chiffres et des traits d’union simples, ailleurs qu’au début et à la fin."
+		reserved  = "Ce nom court est réservé. Choisissez-en un autre."
 	)
 	client := superAdmin(t)
 
 	createSpace(client, "", "", "").
 		AssertRedirect("/admin/spaces/create").
-		AssertInvalidMessage("name", "Enter a name.").
-		AssertInvalidMessage("short_name", "Enter a short name.").
+		AssertInvalidMessage("name", "Entrez un nom.").
+		AssertInvalidMessage("short_name", "Entrez un nom court.").
 		AssertInvalid("owner_email")
 	createSpace(client, strings.Repeat("é", 256), strings.Repeat("a", 64), "marie").
-		AssertInvalidMessage("name", "Use 255 characters or fewer.").
-		AssertInvalidMessage("short_name", "Use 63 characters or fewer.").
+		AssertInvalidMessage("name", "Utilisez au plus 255 caractères.").
+		AssertInvalidMessage("short_name", "Utilisez au plus 63 caractères.").
 		AssertInvalid("owner_email")
 
 	for _, shortName := range []string{"-vinyl", "vinyl-", "vi--nyl", "vinyl club", "vinyl_club", "vinyl.club", "é", "a/b"} {
@@ -240,7 +242,7 @@ func TestShortNamesAreUnique(t *testing.T) {
 	createSpace(client, "Vinyl Club", "vinyl", "marie@example.com").AssertValid()
 
 	createSpace(client, "Other Club", "VINYL", "sam@example.com").
-		AssertInvalidMessage("short_name", "This short name is already taken. Choose another one.").
+		AssertInvalidMessage("short_name", "Ce nom court est déjà utilisé. Choisissez-en un autre.").
 		AssertSessionHas("_old_input.name", "Other Club")
 
 	client.AssertDatabaseCount("spaces", 1)

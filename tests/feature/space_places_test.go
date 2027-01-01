@@ -29,7 +29,7 @@ func ownedSpace(t *testing.T, client *laraveltest.Client, shortName, owner strin
 }
 
 func newSpace(shortName, owner string) actions.NewSpace {
-	return actions.NewSpace{Name: shortName, ShortName: shortName, Access: models.InternalSpace, OwnerEmail: owner}
+	return actions.NewSpace{Name: shortName, ShortName: shortName, Access: models.InternalSpace, OwnerEmail: owner, Language: models.French}
 }
 
 func spaceWith(t *testing.T, client *laraveltest.Client, details actions.NewSpace) models.Space {
@@ -85,7 +85,7 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 		AssertRedirect("/spaces/vinyl/sign-in/code").
 		AssertInertia("Sessions/Create")
 	emails.AssertSent(func(_ mails.SignInCode, email *mail.Email) bool {
-		return email.HasTo(owner.Email) && strings.Contains(email.Text, "the Vinyl Club sign-in page")
+		return email.HasTo(owner.Email) && strings.Contains(email.Text, "la page de connexion « Vinyl Club »")
 	})
 
 	enterCodeAt(client, "/spaces/vinyl", lastCode(t, emails)).
@@ -95,11 +95,11 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 		AssertTitle("Vinyl Club · Omnia").
 		AssertProp("address", "http://example.com/spaces/vinyl").
 		AssertProp("email", owner.Email).
-		AssertProp("role", "Owner")
+		AssertProp("role", "owner")
 	client.Get("/spaces/vinyl/profile").
 		AssertInertia("Profiles/Show").
 		AssertProp("email", owner.Email).
-		AssertProp("role", "Owner")
+		AssertProp("role", "owner")
 	client.Get("/spaces/vinyl/sign-in").AssertRedirect("/spaces/vinyl")
 }
 
@@ -128,11 +128,11 @@ func TestSuperAdminsEnterEverySpaceWithTheSessionOfTheAdmin(t *testing.T) {
 	askForCode(client, admin.Email)
 	enterCode(client, lastCode(t, emails)).AssertRedirect("/admin")
 
-	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show").AssertProp("role", "Super admin")
-	client.Get("/spaces/vinyl/profile").AssertOK().AssertProp("role", "Super admin")
-	client.Get("/spaces/cameras").AssertOK().AssertProp("role", "Owner")
-	client.Get("/spaces/cameras/profile").AssertOK().AssertProp("role", "Owner")
-	client.Get("/admin/profile").AssertOK().AssertProp("role", "Super admin")
+	client.Get("/spaces/vinyl").AssertOK().AssertInertia("Homes/Show").AssertProp("role", "super_admin")
+	client.Get("/spaces/vinyl/profile").AssertOK().AssertProp("role", "super_admin")
+	client.Get("/spaces/cameras").AssertOK().AssertProp("role", "owner")
+	client.Get("/spaces/cameras/profile").AssertOK().AssertProp("role", "owner")
+	client.Get("/admin/profile").AssertOK().AssertProp("role", "super_admin")
 	emails.AssertSentTimes[mails.SignInCode](1)
 }
 

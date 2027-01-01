@@ -74,7 +74,7 @@ func TestTheHomePageOfTheAdmin(t *testing.T) {
 		AssertTitle("Admin · Omnia").
 		AssertProp("address", "http://example.com/admin").
 		AssertProp("email", admin.Email).
-		AssertProp("role", "Super admin")
+		AssertProp("role", "super_admin")
 }
 
 func TestSignedInPagesShareTheAccount(t *testing.T) {

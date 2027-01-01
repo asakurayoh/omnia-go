@@ -1,10 +1,10 @@
 {{template "mails.base" .}}
 
 {{define "content"}}
-<h1>Your space is ready</h1>
-<p>You are the owner of <strong style="overflow-wrap: anywhere;">{{.Space}}</strong>, a new space in {{config.App.Name}}.</p>
+<h1>{{__ "Your space is ready"}}</h1>
+<p style="overflow-wrap: anywhere;">{{__ "You are the owner of :space, a new space in :app." "space" .Space "app" config.App.Name}}</p>
 
-{{template "mail::button" (dict "Label" "Open your space" "URL" .Address)}}
+{{template "mail::button" (dict "Label" (__ "Open your space") "URL" .Address)}}
 
-<p>To sign in, enter this same email, {{.Owner}}: we'll send you a code. No password needed.</p>
+<p>{{__ "To sign in, enter this same email, :email: we'll send you a code. No password needed." "email" .Owner}}</p>
 {{end}}

@@ -26,7 +26,7 @@ rounded background of the content is a separate element, fixed behind it, so tha
 | Links | File in `resources/js/` | Used by |
 | --- | --- | --- |
 | **Home**, and **Spaces** in the admin | `components/nav-links.tsx` | The column and the **Menu** panel |
-| **Profile**, **Settings** in a space, and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-menus.tsx`) |
+| **Profile**, **Settings** and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-menus.tsx`) |
 
 **Home** is marked as the current page on the home page of the place only. **Spaces** is marked on the list of spaces and
 on every page under it. On the profile and settings pages, neither is marked. The **Your account** panel marks the

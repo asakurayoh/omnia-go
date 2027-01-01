@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 
 import { FieldError } from '@/components/field-error';
 import { SubmitButton } from '@/components/submit-button';
+import { Translated } from '@/components/translated';
 import { buttonVariants } from '@/components/ui/button';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Toaster } from '@/components/ui/sonner';
 import { SignInLayout } from '@/layouts/sign-in-layout';
 import { toast } from '@/lib/toast';
+import { useTranslate } from '@/lib/translate';
 import { cn } from '@/lib/utils';
 import type { Place } from '@/types/place';
 
@@ -25,6 +27,7 @@ interface Props {
 
 export default function Create({ place, email, code }: Props) {
     const { errors } = usePage().props;
+    const t = useTranslate();
     const error = errors.code ?? errors.email;
     const [typed, setTyped] = useState('');
     const field = useRef<HTMLInputElement>(null);
@@ -36,7 +39,7 @@ export default function Create({ place, email, code }: Props) {
     function startOver() {
         setTyped('');
         focusField();
-        toast.success('If this email has access, a new code is on its way.');
+        toast.success(t('If this email has access, a new code is on its way.'));
     }
 
     return (
@@ -44,11 +47,16 @@ export default function Create({ place, email, code }: Props) {
             <SignInLayout place={place}>
                 <CardHeader>
                     <CardTitle>
-                        <h1>Check your email</h1>
+                        <h1>{t('Check your email')}</h1>
                     </CardTitle>
                     <CardDescription id="code-help">
-                        If <span className="font-medium break-words text-foreground">{email}</span> has access, a code
-                        is on its way. It works for {code.minutes} minutes.
+                        <Translated
+                            text="If :email has access, a code is on its way. It works for :minutes minutes."
+                            values={{
+                                email: <span className="font-medium break-words text-foreground">{email}</span>,
+                                minutes: code.minutes,
+                            }}
+                        />
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
@@ -61,7 +69,7 @@ export default function Create({ place, email, code }: Props) {
                         {({ processing }) => (
                             <>
                                 <div className="flex flex-col gap-2">
-                                    <Label htmlFor="code">Code</Label>
+                                    <Label htmlFor="code">{t('Code')}</Label>
                                     <InputOTP
                                         ref={field}
                                         id="code"
@@ -93,7 +101,7 @@ export default function Create({ place, email, code }: Props) {
                                     <FieldError id="code-error" message={error} />
                                 </div>
                                 <SubmitButton size="lg" processing={processing}>
-                                    Sign in
+                                    {t('Sign in')}
                                 </SubmitButton>
                             </>
                         )}
@@ -103,14 +111,14 @@ export default function Create({ place, email, code }: Props) {
                             href={`${place.path}/sign-in`}
                             className={cn(buttonVariants({ variant: 'link' }), 'px-0')}
                         >
-                            Use another email
+                            {t('Use another email')}
                         </Link>
                         <Form action={`${place.path}/sign-in`} method="post" onError={focusField} onSuccess={startOver}>
                             {({ processing }) => (
                                 <>
                                     <input type="hidden" name="email" value={email} />
                                     <SubmitButton variant="link" className="px-0" processing={processing}>
-                                        Send a new code
+                                        {t('Send a new code')}
                                     </SubmitButton>
                                 </>
                             )}

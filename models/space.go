@@ -26,6 +26,9 @@ const (
 // SpaceAccesses are all the accesses that a space can have.
 var SpaceAccesses = []SpaceAccess{InternalSpace, SubdomainSpace, DomainSpace}
 
+// InternalSpacesPath is the prefix of the addresses of the internal spaces.
+const InternalSpacesPath = "/spaces/"
+
 // ShortNamePattern is the form of every short name.
 const ShortNamePattern = `[a-z0-9]+(-[a-z0-9]+)*`
 
@@ -48,6 +51,7 @@ type Space struct {
 	// Domain is the host of a DomainSpace, and nil for every other access.
 	Domain    *string   `json:"domain"`
 	OwnerID   int64     `json:"owner_id"`
+	Language  Language  `json:"language"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
@@ -61,7 +65,7 @@ func (s Space) Path() string {
 		return ""
 	}
 
-	return "/spaces/" + s.TenantID
+	return InternalSpacesPath + s.TenantID
 }
 
 // Address is the full address of the space, with the scheme and the port of APP_URL.

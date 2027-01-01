@@ -3,12 +3,14 @@ import { type ComponentProps, useState } from 'react';
 
 import { BackLink } from '@/components/back-link';
 import { FieldError } from '@/components/field-error';
+import { LanguageControl } from '@/components/language-control';
 import { SubmitButton } from '@/components/submit-button';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { suggestShortName } from '@/lib/short-name';
+import { defaultLanguage, type Text, useTranslate } from '@/lib/translate';
 import { cn } from '@/lib/utils';
 import { type Place, spacesPath } from '@/types/place';
 
@@ -16,7 +18,7 @@ const accesses = [
     { value: 'internal', label: 'Internal', help: 'A page of this site. Nothing to set up.' },
     { value: 'subdomain', label: 'Subdomain', help: 'Its own address under this site.' },
     { value: 'domain', label: 'Domain', help: 'A domain you own and point to this server.' },
-] as const;
+] as const satisfies { value: string; label: Text; help: Text }[];
 
 type Access = (typeof accesses)[number]['value'];
 
@@ -33,8 +35,10 @@ export default function Create({ place, addresses }: Props) {
     const [typedShortName, setTypedShortName] = useState(false);
     const [access, setAccess] = useState<Access>('internal');
     const [domain, setDomain] = useState('');
+    const [language, setLanguage] = useState(defaultLanguage);
+    const t = useTranslate();
     const typed = access === 'domain' ? domain : shortName;
-    const example = access === 'domain' ? exampleDomain : 'short-name';
+    const example = access === 'domain' ? exampleDomain : t('short-name');
 
     function changeShortName(value: string) {
         setShortName(value);
@@ -46,15 +50,15 @@ export default function Create({ place, addresses }: Props) {
         <PlaceLayout place={place}>
             <div className="flex w-full max-w-xl flex-col gap-6">
                 <div className="flex flex-col items-start gap-2">
-                    <BackLink href={spacesPath(place)}>Spaces</BackLink>
-                    <h1 className="text-2xl font-semibold">New space</h1>
+                    <BackLink href={spacesPath(place)}>{t('Spaces')}</BackLink>
+                    <h1 className="text-2xl font-semibold">{t('New space')}</h1>
                 </div>
                 <Form action={spacesPath(place)} method="post" className="flex flex-col gap-6">
                     {({ errors, processing }) => (
                         <>
                             <Field
                                 name="name"
-                                label="Name"
+                                label={t('Name')}
                                 error={errors.name}
                                 autoFocus
                                 onChange={(event) => {
@@ -65,8 +69,8 @@ export default function Create({ place, addresses }: Props) {
                             />
                             <Field
                                 name="short_name"
-                                label="Short name"
-                                help="Lowercase letters, numbers and hyphens."
+                                label={t('Short name')}
+                                help={t('Lowercase letters, numbers and hyphens.')}
                                 error={errors.short_name}
                                 autoCapitalize="none"
                                 autoCorrect="off"
@@ -78,7 +82,7 @@ export default function Create({ place, addresses }: Props) {
                                 className="flex flex-col"
                                 aria-describedby={errors.access ? 'access-error' : undefined}
                             >
-                                <legend className="mb-2 text-sm leading-none font-medium">Access</legend>
+                                <legend className="mb-2 text-sm leading-none font-medium">{t('Access')}</legend>
                                 <div className="grid gap-2 sm:grid-cols-3">
                                     {accesses.map(({ value, label, help }) => (
                                         <label
@@ -92,14 +96,14 @@ export default function Create({ place, addresses }: Props) {
                                                     value={value}
                                                     checked={access === value}
                                                     onChange={() => setAccess(value)}
-                                                    aria-label={label}
+                                                    aria-label={t(label)}
                                                     aria-describedby={`access-${value}-help`}
                                                     className="accent-primary outline-none"
                                                 />
-                                                {label}
+                                                {t(label)}
                                             </span>
                                             <span id={`access-${value}-help`} className="text-muted-foreground">
-                                                {help}
+                                                {t(help)}
                                             </span>
                                         </label>
                                     ))}
@@ -109,8 +113,8 @@ export default function Create({ place, addresses }: Props) {
                             {access === 'domain' && (
                                 <Field
                                     name="domain"
-                                    label="Domain"
-                                    help="Set up its DNS and HTTPS certificate before you create the space."
+                                    label={t('Domain')}
+                                    help={t('Set up its DNS and HTTPS certificate before you create the space.')}
                                     error={errors.domain}
                                     placeholder={exampleDomain}
                                     inputMode="url"
@@ -121,26 +125,39 @@ export default function Create({ place, addresses }: Props) {
                                     onChange={(event) => setDomain(event.target.value)}
                                 />
                             )}
+                            <div className="flex flex-col gap-2">
+                                <p id="language-label" className="text-sm leading-none font-medium">
+                                    {t('Language of the space')}
+                                </p>
+                                <LanguageControl
+                                    value={language}
+                                    onChange={setLanguage}
+                                    labelledBy="language-label"
+                                    className="sm:w-56"
+                                />
+                                <input type="hidden" name="language" value={language} />
+                                <FieldError id="language-error" message={errors.language} />
+                            </div>
                             <Field
                                 name="owner_email"
-                                label="Owner's email"
+                                label={t("Owner's email")}
                                 type="email"
-                                help="They'll get a link to sign in to their space."
+                                help={t("They'll get a link to sign in to their space.")}
                                 error={errors.owner_email}
                             />
                             <div className="rounded-lg bg-muted p-3 text-sm">
-                                <p className="text-muted-foreground">Address of the space</p>
+                                <p className="text-muted-foreground">{t('Address of the space')}</p>
                                 <p className="font-medium break-all">
                                     {addresses[access].replace('{name}', () => typed.trim().toLowerCase() || example)}
                                 </p>
                             </div>
                             <p className="text-sm text-muted-foreground">
-                                The short name and the access can&apos;t be changed later.
+                                {t("The short name and the access can't be changed later.")}
                             </p>
                             <div className="flex gap-2">
-                                <SubmitButton processing={processing}>Create and send the link</SubmitButton>
+                                <SubmitButton processing={processing}>{t('Create and send the link')}</SubmitButton>
                                 <Link href={spacesPath(place)} className={cn(buttonVariants({ variant: 'outline' }))}>
-                                    Cancel
+                                    {t('Cancel')}
                                 </Link>
                             </div>
                         </>

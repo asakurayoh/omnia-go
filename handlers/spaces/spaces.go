@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -31,8 +32,9 @@ type newSpace struct {
 	ShortName string             `json:"short_name" transform:"lowercase"`
 	Access    models.SpaceAccess `json:"access"`
 	// Domain is ignored unless Access is models.DomainSpace.
-	Domain string `json:"domain" transform:"lowercase"`
-	Email  string `json:"owner_email"`
+	Domain   string          `json:"domain" transform:"lowercase"`
+	Email    string          `json:"owner_email"`
+	Language models.Language `json:"language"`
 }
 
 func (f *newSpace) Rules() validation.Rules {
@@ -55,6 +57,7 @@ func (f *newSpace) Rules() validation.Rules {
 			)...,
 		)),
 		rule.Field(&f.Email, models.EmailRules()...).Label("email"),
+		rule.Field(&f.Language, models.LanguageRules()...),
 	)
 }
 
@@ -92,7 +95,7 @@ type listedSpace struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	head.Merge(r, head.Head{Title: "Spaces"})
+	head.Merge(r, head.Head{Title: lang.Get(r, "Spaces")})
 
 	spaces, err := model.Query[models.Space]().With("owner").OrderBy("name").OrderBy("id").Get(r)
 	if err != nil {
@@ -119,7 +122,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Create(r *web.Request) *web.Response {
-	head.Merge(r, head.Head{Title: "New space"})
+	head.Merge(r, head.Head{Title: lang.Get(r, "New space")})
 
 	// The page replaces {name} with what is typed: the domain, or else the short name.
 	name, addresses := "{name}", map[models.SpaceAccess]string{}
@@ -142,27 +145,20 @@ func Store(r *web.Request) *web.Response {
 		Access:     form.Access,
 		Domain:     form.Domain,
 		OwnerEmail: models.NormalizeEmail(form.Email),
+		Language:   form.Language,
 	})
 	// Another request may have taken them since the validation.
 	if errors.Is(err, actions.ErrShortNameTaken) {
-		return web.Invalid("short_name", shortNameTaken)
+		return web.Invalid("short_name", lang.Get(r, shortNameTaken))
 	}
 	if errors.Is(err, actions.ErrDomainTaken) {
-		return web.Invalid("domain", domainTaken)
+		return web.Invalid("domain", lang.Get(r, domainTaken))
 	}
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return web.Redirect(places.AdminSpacesPath)
-}
-
-// Edit is the settings page of the current space.
-func Edit(r *web.Request) *web.Response {
-	place := places.Current(r)
-	head.Merge(r, head.Head{Title: "Settings"})
-
-	return inertia.Render("Spaces/Edit", inertia.Props{"place": place, "id": place.Space.ID})
 }
 
 // Destroy deletes the current space or, in the admin, the one of the route.
@@ -185,7 +181,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	if form.Name != space.Name {
-		return web.Invalid("name", wrongName)
+		return web.Invalid("name", lang.Get(r, wrongName))
 	}
 
 	if err := actions.DeleteSpace(r, *space); err != nil {
@@ -208,6 +204,8 @@ func Destroy(r *web.Request) *web.Response {
 
 	// The back button must not show the pages of the space again.
 	inertia.ClearHistory(r)
+	// Untranslated: the page that shows it can be in another language than this
+	// request, so it translates it.
 	inertia.Flash(r, "toast", "The space was deleted.")
 
 	return web.Redirect(next)

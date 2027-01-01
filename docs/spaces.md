@@ -13,8 +13,9 @@ their data apart. See also [Create a space](create-space.md) and [Delete a space
 | Access | [Where it answers](#where-a-space-answers): `internal`, `subdomain` or `domain` |
 | Domain | Its host, for the `domain` access only. Each domain belongs to one space |
 | Owner | An account of the `users` table. One account can own several spaces |
+| Language | The [language](languages.md) of its pages and emails: `en` or `fr` |
 
-None of them can be changed.
+Only the language can be changed.
 
 A short name has 1 to 63 lowercase letters, digits and single hyphens, without a hyphen at either end. It is unique, and
 `models.ReservedNames`, in `models/space.go`, lists the names that the application keeps for itself, whatever the
@@ -82,7 +83,7 @@ tenant, so `bootstrap/app.go` sets the mode in code: the `TENANCY_DATABASE` envi
 | --- | --- | --- |
 | `tenants` | The package | A row per space, whose `id` is the short name |
 | `domains` | The package | Nothing: a space has one domain at most, in its own row |
-| `spaces` | Omnia | The name, the access, the domain and the owner, with the tenant's ID in `tenant_id` |
+| `spaces` | Omnia | The name, the access, the domain, the owner and the language, with the tenant's ID in `tenant_id` |
 
 Foreign keys tie a space to its tenant and to its owner. Deleting the tenant deletes the space. The database refuses to
 delete an account that owns a space. It also refuses a domain that another space has, or that comes with another access

@@ -7,6 +7,7 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SignInLayout } from '@/layouts/sign-in-layout';
+import { useTranslate } from '@/lib/translate';
 import type { Place } from '@/types/place';
 
 interface Props {
@@ -15,14 +16,15 @@ interface Props {
 
 export default function Create({ place }: Props) {
     const field = useRef<HTMLInputElement>(null);
+    const t = useTranslate();
 
     return (
         <SignInLayout place={place}>
             <CardHeader>
                 <CardTitle>
-                    <h1>Sign in</h1>
+                    <h1>{t('Sign in')}</h1>
                 </CardTitle>
-                <CardDescription>We&apos;ll email you a code. No password needed.</CardDescription>
+                <CardDescription>{t("We'll email you a code. No password needed.")}</CardDescription>
             </CardHeader>
             <CardContent>
                 <Form
@@ -34,14 +36,14 @@ export default function Create({ place }: Props) {
                     {({ errors, processing }) => (
                         <>
                             <div className="flex flex-col gap-2">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('Email')}</Label>
                                 <Input
                                     ref={field}
                                     id="email"
                                     name="email"
                                     type="email"
                                     autoComplete="email"
-                                    placeholder="you@example.com"
+                                    placeholder={t('you@example.com')}
                                     required
                                     autoFocus
                                     aria-invalid={errors.email !== undefined}
@@ -51,7 +53,7 @@ export default function Create({ place }: Props) {
                                 <FieldError id="email-error" message={errors.email} />
                             </div>
                             <SubmitButton size="lg" processing={processing}>
-                                Send the code
+                                {t('Send the code')}
                             </SubmitButton>
                         </>
                     )}

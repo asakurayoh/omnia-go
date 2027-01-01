@@ -25,9 +25,9 @@ import (
 )
 
 const (
-	codeRefused     = "This code is wrong or expired. Try again, or get a new one."
-	tooManyCodes    = "You asked for too many codes. Try again in a few minutes."
-	tooManyAttempts = "You tried too many times. Try again in a few minutes."
+	codeRefused     = "Ce code est erroné ou expiré. Réessayez ou demandez-en un nouveau."
+	tooManyCodes    = "Vous avez demandé trop de codes. Réessayez dans quelques minutes."
+	tooManyAttempts = "Vous avez fait trop d’essais. Réessayez dans quelques minutes."
 )
 
 func askForCode(client *laraveltest.Client, email string) *webtest.Response {
@@ -74,13 +74,13 @@ func TestSuperAdminsSignInWithTheEmailedCode(t *testing.T) {
 	client.Get("/admin/sign-in").
 		AssertOK().
 		AssertInertia("SignInCodes/Create").
-		AssertTitle("Sign in · Omnia").
+		AssertTitle("Se connecter · Omnia").
 		AssertProp("place", map[string]string{"name": "Admin", "path": "/admin"})
 
 	askForCode(client, " "+strings.ToUpper(admin.Email)+" ").
 		AssertRedirect("/admin/sign-in/code").
 		AssertInertia("Sessions/Create").
-		AssertTitle("Check your email · Omnia").
+		AssertTitle("Consultez vos courriels · Omnia").
 		AssertProp("email", admin.Email).
 		AssertProp("code", map[string]any{"characters": "ACDEFHJKMNPQRTVWXY34679", "length": 6, "minutes": 10})
 
@@ -89,9 +89,9 @@ func TestSuperAdminsSignInWithTheEmailedCode(t *testing.T) {
 		return email.HasTo(admin.Email) &&
 			!strings.Contains(email.Subject, code) &&
 			strings.Contains(email.Text, code) &&
-			strings.Contains(email.Text, "the Admin sign-in page") &&
+			strings.Contains(email.Text, "la page de connexion « Admin »") &&
 			strings.Contains(email.Text, "10 minutes") &&
-			strings.Contains(email.Text, "ignore this email")
+			strings.Contains(email.Text, "ignorez ce courriel")
 	})
 
 	enterCode(client, code).
@@ -103,7 +103,7 @@ func TestSuperAdminsSignInWithTheEmailedCode(t *testing.T) {
 		AssertOK().
 		AssertInertia("Profiles/Show").
 		AssertProp("email", admin.Email).
-		AssertProp("role", "Super admin")
+		AssertProp("role", "super_admin")
 }
 
 func TestTheCodeIsAcceptedInLowerCaseAndWithSpacesAround(t *testing.T) {

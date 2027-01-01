@@ -3,21 +3,19 @@ package mails
 import (
 	"context"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 
 	"app/models"
 )
-
-// SignInCodeSubject is how the devtools find these emails in Mailpit.
-const SignInCodeSubject = "Your sign-in code"
 
 type SignInCode struct {
 	Code  string
 	Place string
 }
 
-func (m SignInCode) Build(context.Context) mail.Message {
-	return newMessage(SignInCodeSubject, "mails.sign-in-code", m)
+func (m SignInCode) Build(ctx context.Context) mail.Message {
+	return newMessage(lang.Get(ctx, "Your sign-in code"), "mails.sign-in-code", m)
 }
 
 func (SignInCode) Minutes() int {

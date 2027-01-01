@@ -84,7 +84,7 @@ func TestSuperAdminsOpenASpaceOnItsHostAlreadySignedIn(t *testing.T) {
 						AssertOK().
 						AssertAuthenticatedAs(&admin).
 						AssertInertia("Homes/Show").
-						AssertProp("role", "Super admin").
+						AssertProp("role", "super_admin").
 						AssertSee(`"clearHistory":true`).
 						AssertDontSee("signature=")
 				})

@@ -6,7 +6,8 @@ see [How spaces work](spaces.md). To delete one, see [Delete a space](delete-spa
 ## Before you start
 
 [Sign in to the admin](super-admins.md#sign-in-to-the-admin). If your local copy is already installed,
-[update it](installation.md#update-your-copy).
+[update it](installation.md#update-your-copy). This page quotes the labels in English, while a new installation is in
+French: to follow it word for word, [switch the admin to English](languages.md#the-language-belongs-to-the-place).
 
 Choose the access of the space, which sets its address and can't be changed later:
 
@@ -27,9 +28,11 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
    can't be changed later. Capital letters become lowercase.
 4. Choose the **Access**. For **Domain**, also enter the domain alone, such as `collection-vinyl.com`, without
    `https://`.
-5. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays
+5. Choose the **Language of the space**: **English** or **Français**. **Français** is selected by default. Its pages and
+   emails are in this [language](languages.md), whatever that of the admin. Those who can enter the space can change it in its **Settings**.
+6. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays
    as it is.
-6. Select **Create and send the link**. The list of spaces shows the new one.
+7. Select **Create and send the link**. The list of spaces shows the new one.
 
 The owner receives an email with the address of the space. It only leads there: to sign in, they enter the same email,
 then the code that they receive. Locally, [read this email in Mailpit](installation.md#read-local-emails); the

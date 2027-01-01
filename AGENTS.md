@@ -9,7 +9,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `handlers/` — Request handler packages organized by resource.
 - `actions/` — Domain operations called by handlers and commands, so both stay lean.
 - `models/` — Database models (and `CurrentUser`).
-- `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes (see `docs/spaces.md` and `docs/sign-in.md`).
+- `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes, and set the language of a request (see `docs/spaces.md` and `docs/sign-in.md`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
 - `mails/` — Emails, built with `newMessage`, which adds the logo; their views are in `resources/views/mails/` and render `mails.base`.
 - `commands/` — Console commands and scheduled tasks.
@@ -21,7 +21,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
   (see `docs/navigation.md`).
 - `resources/js/types/` — Types shared by pages, such as the props that several handlers send.
 - `resources/js/components/ui/` — Interface components from shadcn/ui, copied into the project (see `docs/ui-components.md`).
-- `resources/js/lib/` — Shared frontend helpers (`cn` for class names, the color mode, the suggested short name of a space, the items of the account menu, the hiding of the bar of small screens, class names shared by components, the path of the current page, the width of the screen, `toast` for notifications).
+- `lang/` — `fr.json`, the French translations of the texts that Go and React write in English (see `docs/languages.md`).
+- `resources/js/lib/` — Shared frontend helpers (translations, `cn` for class names, the color mode, the suggested short name of a space, the items of the account menu, the hiding of the bar of small screens, class names shared by components, the path of the current page, the width of the screen, `toast` for notifications).
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 - `docs/` — Project documentation for developers; update it with every feature.
 - `.claude/agents/` — Project subagents (`implementer`, `pre-commit-reviewer`, `docs-reviewer`).
@@ -55,6 +56,7 @@ Everything runs in DDEV; the host only needs Docker, DDEV and Git. Never run `go
   4. If anything changed since `ddev check` last passed, run it again, and send the two agents any fix that it needs. Commit once all three pass on the same changes.
 - Document every change to behavior, routes, commands, configuration or environment variables in the page of `docs/` that covers it, and list each new page in `README.md`.
 - Write and review all documentation (`docs/`, `README.md`, this file) with the `documentation` and `documentation-writer` skills: write for the reader, put the most useful information first, link rather than duplicate, and keep each page of `docs/` to one Diátaxis type.
+- The application speaks English and French. Write every text that people read in English in the code, translate it (`useTranslate` in React, `lang.Get` or `__` in Go), and add its French translation to `lang/fr.json` (see `docs/translate.md`). The devtools, `/_components` and console commands stay in English.
 - Check the installed framework docs first. Never guess Laravel for Go APIs from Laravel PHP or other Go frameworks—use the `writing-laravel-go-apps` skill to locate and read the exact Markdown docs for the installed `go.laravel.com` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's authorization policy alongside the model (or in `policies/` if the project uses one), and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers and console commands lean: they validate or ask, call, and respond or print. Put multi-step domain operations, transactions and external API calls in plain functions under `actions/`, and guards shared by several routes in middleware. Models don't call actions.
