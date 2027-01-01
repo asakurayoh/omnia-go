@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceLayout } from '@/layouts/place-layout';
+import { suggestShortName } from '@/lib/short-name';
 import { cn } from '@/lib/utils';
 import { homePath, type Place } from '@/types/place';
 
@@ -29,10 +30,17 @@ interface Props {
 
 export default function Create({ place, addresses }: Props) {
     const [shortName, setShortName] = useState('');
+    const [typedShortName, setTypedShortName] = useState(false);
     const [access, setAccess] = useState<Access>('internal');
     const [domain, setDomain] = useState('');
     const typed = access === 'domain' ? domain : shortName;
     const example = access === 'domain' ? exampleDomain : 'short-name';
+
+    function changeShortName(value: string) {
+        setShortName(value);
+        // Emptied, it follows the name again.
+        setTypedShortName(value !== '');
+    }
 
     return (
         <PlaceLayout place={place}>
@@ -44,7 +52,17 @@ export default function Create({ place, addresses }: Props) {
                 <Form action={`${place.path}/spaces`} method="post" className="flex flex-col gap-6">
                     {({ errors, processing }) => (
                         <>
-                            <Field name="name" label="Name" error={errors.name} autoFocus />
+                            <Field
+                                name="name"
+                                label="Name"
+                                error={errors.name}
+                                autoFocus
+                                onChange={(event) => {
+                                    if (!typedShortName) {
+                                        setShortName(suggestShortName(event.target.value));
+                                    }
+                                }}
+                            />
                             <Field
                                 name="short_name"
                                 label="Short name"
@@ -54,7 +72,7 @@ export default function Create({ place, addresses }: Props) {
                                 autoCorrect="off"
                                 spellCheck={false}
                                 value={shortName}
-                                onChange={(event) => setShortName(event.target.value)}
+                                onChange={(event) => changeShortName(event.target.value)}
                             />
                             <fieldset
                                 className="flex flex-col"

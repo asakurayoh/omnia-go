@@ -22,8 +22,9 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
 
 1. In the admin, select **New space**.
 2. Enter the **Name** of the space.
-3. Enter its **Short name**, such as `vinyl`. With the **Internal** and **Subdomain** accesses, it appears in the address
-   of the space, shown below the form's fields. It can't be changed later. Capital letters become lowercase.
+3. Check its **Short name**, such as `vinyl`, which fills in from the name until you type another one. With the
+   **Internal** and **Subdomain** accesses, it appears in the address of the space, shown below the form's fields. It
+   can't be changed later. Capital letters become lowercase.
 4. Choose the **Access**. For **Domain**, also enter the domain alone, such as `collection-vinyl.com`, without
    `https://`.
 5. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays
