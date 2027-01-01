@@ -94,7 +94,7 @@ func DeleteSpace(ctx context.Context, space models.Space) error {
 			return err
 		}
 
-		// Deleting the tenant deletes the space too.
+		// Deleting the tenant deletes the space too, and its sign-in links.
 		return tenancy.Delete(ctx, &tenancy.Tenant{ID: space.TenantID})
 	})
 }

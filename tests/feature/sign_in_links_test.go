@@ -1,0 +1,404 @@
+package feature_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"go.laravel.com/cache"
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
+	"go.laravel.com/model"
+	"go.laravel.com/webtest"
+
+	"app/actions"
+	"app/database/factories"
+	"app/models"
+	"app/tests"
+)
+
+// openSpace sends the form of the admin that opens a space. The client has the
+// session of the main domain: the link that it gets needs another browser.
+func openSpace(client *laraveltest.Client, space models.Space) *webtest.Response {
+	return client.WithoutRedirects().Post(adminPath(space)+"/sign-in-links", nil)
+}
+
+func signInLink(t *testing.T, client *laraveltest.Client, space models.Space) string {
+	t.Helper()
+	link := openSpace(client, space).AssertStatus(http.StatusFound).Header.Get("Location")
+	if !strings.HasPrefix(link, strings.ToLower(space.Address(client.Context()))+"/sign-in/link?") {
+		t.Fatalf("the admin leads to %q, want a sign-in link of %s", link, space.TenantID)
+	}
+
+	return link
+}
+
+// acmeOpenedBy creates the space acme, and a browser signed in to the admin.
+func acmeOpenedBy(t *testing.T, client *laraveltest.Client) (models.Space, models.User, *laraveltest.Client) {
+	t.Helper()
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+
+	return subdomainSpace(t, client, "acme", "marie@example.com"), admin, client.NewBrowser().ActingAs(&admin)
+}
+
+func assertKeepsTheLinkPrivate(t *testing.T, res *webtest.Response) {
+	t.Helper()
+	res.AssertHeader("Cache-Control", "no-store").AssertHeader("Referrer-Policy", "no-referrer")
+	if res.Body != "" {
+		t.Errorf("the redirect has a body: %s", res.Body)
+	}
+}
+
+// assertLinkRefused follows the link in a new browser.
+func assertLinkRefused(client *laraveltest.Client, link string) {
+	client.NewBrowser().Get(link).
+		AssertRedirect("/sign-in").
+		AssertGuest().
+		AssertInertia("SignInCodes/Create").
+		AssertValid()
+}
+
+func TestSuperAdminsOpenASpaceOnItsHostAlreadySignedIn(t *testing.T) {
+	for _, environment := range []string{"testing", "production"} {
+		for _, appURL := range []string{"http://example.com", "https://Example.com:8443"} {
+			for _, access := range []string{"subdomain", "domain"} {
+				t.Run(strings.Join([]string{environment, appURL, access}, " "), func(t *testing.T) {
+					client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": environment, "APP_DEBUG": "false", "APP_URL": appURL}))
+					admin := client.Create(factories.User.State(factories.SuperAdmin))
+					details := newSpace("acme", "marie@example.com")
+					details.Access, details.Domain = models.SpaceAccess(access), "collection-acme.test"
+					space := spaceWith(t, client, details)
+
+					opened := openSpace(client.NewBrowser().ActingAs(&admin), space)
+					assertKeepsTheLinkPrivate(t, opened)
+					link := signInLink(t, client.NewBrowser().ActingAs(&admin), space)
+
+					browser := client.NewBrowser()
+					arrival := browser.WithoutRedirects().Get(link).AssertStatus(http.StatusFound).AssertHeader("Location", "/")
+					assertKeepsTheLinkPrivate(t, arrival)
+					browser.Get(space.Address(client.Context())+"/").
+						AssertOK().
+						AssertAuthenticatedAs(&admin).
+						AssertInertia("Spaces/Show").
+						AssertProp("role", "Super admin").
+						AssertSee(`"clearHistory":true`).
+						AssertDontSee("signature=")
+				})
+			}
+		}
+	}
+}
+
+// The host of the request can have another form than that of the address, and a
+// proxy can hide its scheme.
+func TestALinkIsCheckedAgainstTheAddressOfTheSpace(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "production", "APP_URL": "https://example.com:8443"}))
+	space, admin, signedIn := acmeOpenedBy(t, client)
+
+	for _, root := range []string{"http://acme.example.com", "https://ACME.example.com:8443", "https://acme.example.com.:8443"} {
+		_, path, _ := strings.Cut(signInLink(t, signedIn, space), ":8443")
+		client.NewBrowser().Get(root + path).AssertRedirect("/").AssertAuthenticatedAs(&admin)
+	}
+}
+
+func TestInternalSpacesOpenWithoutALink(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.SuperAdmin))
+	space := ownedSpace(t, client, "vinyl", "marie@example.com")
+
+	openSpace(client.ActingAs(&admin), space).AssertHeader("Location", "/spaces/vinyl")
+
+	client.AssertDatabaseEmpty("sign_in_links")
+}
+
+func TestTheListOfSpacesHoldsNoLink(t *testing.T) {
+	client := tests.New(t)
+	_, _, signedIn := acmeOpenedBy(t, client)
+	domainSpace(t, client, "stamps", "stamps.test", "marie@example.com")
+
+	signedIn.Get("/admin").AssertOK().AssertDontSee("signature").AssertDontSee("sign-in/link")
+
+	client.AssertDatabaseEmpty("sign_in_links")
+}
+
+func TestALinkExpiresAfterTenSeconds(t *testing.T) {
+	// The expiry counts in whole seconds: the tenth one is accepted until its end.
+	for wait, accepted := range map[time.Duration]bool{
+		9 * time.Second: true, 10 * time.Second: true, 11 * time.Second: false, 12 * time.Second: false,
+	} {
+		t.Run(wait.String(), func(t *testing.T) {
+			client := tests.New(t).FreezeSecond()
+			space, admin, signedIn := acmeOpenedBy(t, client)
+			link := signInLink(t, signedIn, space)
+
+			client.Travel(wait)
+
+			if !accepted {
+				assertLinkRefused(client, link)
+				return
+			}
+			client.Get(link).AssertRedirect("/").AssertAuthenticatedAs(&admin)
+		})
+	}
+}
+
+func TestExpiredLinksAreForgotten(t *testing.T) {
+	client := tests.New(t)
+	space, _, signedIn := acmeOpenedBy(t, client)
+	signInLink(t, signedIn, space)
+	client.Travel(time.Minute)
+
+	signInLink(t, signedIn, space)
+
+	client.AssertDatabaseCount("sign_in_links", 1)
+}
+
+func TestALinkWorksOnce(t *testing.T) {
+	client := tests.New(t)
+	space, admin, signedIn := acmeOpenedBy(t, client)
+	link := signInLink(t, signedIn, space)
+	client.Get(link).AssertRedirect("/").AssertAuthenticatedAs(&admin)
+
+	if err := cache.Flush(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	assertLinkRefused(client, link)
+	// The browser that used it is still signed in.
+	client.Get(link).AssertAuthenticatedAs(&admin).AssertInertia("Spaces/Show")
+}
+
+func TestAnAlteredLinkIsRefused(t *testing.T) {
+	client := tests.New(t)
+	space, admin, signedIn := acmeOpenedBy(t, client)
+	link := signInLink(t, signedIn, space)
+	other, err := url.Parse(signInLink(t, signedIn, space))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	with := func(name, value string) string {
+		address, err := url.Parse(link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		query := address.Query()
+		query.Set(name, value)
+		if value == "" {
+			query.Del(name)
+		}
+		address.RawQuery = query.Encode()
+
+		return address.String()
+	}
+	for _, altered := range []string{
+		with("link", other.Query().Get("link")), with("link", "abc"), with("link", ""),
+		with("expires", fmt.Sprint(client.Now().Add(time.Hour).Unix())), with("expires", ""),
+		with("signature", other.Query().Get("signature")), with("signature", strings.Repeat("0", 64)),
+		with("signature", "é"), with("signature", ""), with("more", "1"),
+		link + "&link=" + other.Query().Get("link"), link + "&signature=" + other.Query().Get("signature"),
+		subdomainAddress + "/sign-in/link",
+	} {
+		assertLinkRefused(client, altered)
+	}
+	client.NewBrowser().Get(strings.Replace(link, "/sign-in/link", "/sign-in/links", 1)).AssertNotFound()
+
+	client.Get(link).AssertRedirect("/").AssertAuthenticatedAs(&admin)
+}
+
+func TestALinkWorksOnTheHostOfItsSpaceOnly(t *testing.T) {
+	client := tests.New(t)
+	space, admin, signedIn := acmeOpenedBy(t, client)
+	domainSpace(t, client, "stamps", "stamps.test", "marie@example.com")
+	ownedSpace(t, client, "vinyl", "marie@example.com")
+	link := signInLink(t, signedIn, space)
+	path := strings.TrimPrefix(link, subdomainAddress)
+
+	assertLinkRefused(client, "http://stamps.test"+path)
+	for _, address := range []string{"http://example.com", "http://example.com/admin", "http://example.com/spaces/vinyl", "http://example.com/spaces/acme"} {
+		client.NewBrowser().Get(address + path).AssertNotFound()
+	}
+
+	client.Get(link).AssertRedirect("/").AssertAuthenticatedAs(&admin)
+}
+
+func TestTheLinkOfADeletedSpaceDoesNotOpenANewOneOnItsHost(t *testing.T) {
+	client := tests.New(t)
+	space, admin, signedIn := acmeOpenedBy(t, client)
+	link := signInLink(t, signedIn, space)
+	if err := actions.DeleteSpace(client.Context(), space); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseEmpty("sign_in_links")
+	client.Get(link).AssertNotFound()
+
+	subdomainSpace(t, client, "acme", "marie@example.com")
+	assertLinkRefused(client, link)
+
+	// Even if the row had outlived its space.
+	address, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newer := subdomainSpace(t, client, "other", "marie@example.com")
+	err = db.Table("sign_in_links").Insert(client.Context(), db.Values{
+		"id": address.Query().Get("link"), "space_id": newer.ID, "user_id": admin.ID, "expires_at": client.Now().Add(time.Minute),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertLinkRefused(client, link)
+}
+
+func TestTheRoleIsCheckedAgainWhenTheLinkIsUsed(t *testing.T) {
+	for _, owner := range []string{"marie@example.com", "admin@example.com"} {
+		t.Run("space of "+owner, func(t *testing.T) {
+			client := tests.New(t)
+			if _, err := actions.GrantSuperAdmin(client.Context(), "admin@example.com"); err != nil {
+				t.Fatal(err)
+			}
+			admin := findUser(t, client, "admin@example.com")
+			space := subdomainSpace(t, client, "acme", owner)
+			link := signInLink(t, client.NewBrowser().ActingAs(&admin), space)
+
+			removeRole(t, client, &admin)
+
+			assertLinkRefused(client, link)
+		})
+	}
+}
+
+func TestTheLinkOfADeletedAccountIsRefused(t *testing.T) {
+	client := tests.New(t)
+	space, admin, signedIn := acmeOpenedBy(t, client)
+	link := signInLink(t, signedIn, space)
+
+	if err := model.Delete(client.Context(), &admin); err != nil {
+		t.Fatal(err)
+	}
+
+	assertLinkRefused(client, link)
+}
+
+func TestOnlySuperAdminsGetALink(t *testing.T) {
+	client := tests.New(t)
+	space, _, signedIn := acmeOpenedBy(t, client)
+	internal := ownedSpace(t, client, "vinyl", "marie@example.com")
+	stranger := client.Create(factories.User)
+
+	for _, visitor := range []*laraveltest.Client{
+		client.NewBrowser(), actingAs(t, client, "marie@example.com"), client.NewBrowser().ActingAs(&stranger),
+	} {
+		for _, space := range []models.Space{space, internal} {
+			openSpace(visitor, space).AssertHeader("Location", "/admin/sign-in")
+		}
+	}
+	for _, address := range []string{subdomainAddress, subdomainAddress + "/admin", "http://example.com/spaces/acme", "http://example.com/spaces/vinyl"} {
+		signedIn.Post(fmt.Sprintf("%s/spaces/%d/sign-in-links", address, space.ID), nil).AssertNotFound()
+	}
+	signedIn.Post("/admin/spaces/0/sign-in-links", nil).AssertNotFound()
+	signedIn.Get(adminPath(space) + "/sign-in-links").AssertStatus(http.StatusMethodNotAllowed)
+
+	client.AssertDatabaseEmpty("sign_in_links")
+}
+
+func TestARefusedLinkLeavesTheSessionAsItIs(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	subdomainSpace(t, client, "acme", "marie@example.com")
+	owner := findUser(t, client, "marie@example.com")
+	askForCodeAt(client, subdomainAddress, owner.Email)
+	enterCodeAt(client, subdomainAddress, lastCode(t, emails))
+	before := client.Get(subdomainAddress + "/").Request.Session()
+
+	after := client.Get(subdomainAddress + "/sign-in/link?link=1&expires=9999999999&signature=00").
+		AssertAuthenticatedAs(&owner).
+		AssertInertia("Spaces/Show").
+		AssertDontSee("clearHistory").
+		Request.Session()
+
+	if after.ID() != before.ID() || after.Token() != before.Token() {
+		t.Error("the session changed")
+	}
+}
+
+func TestALinkReplacesTheAccountSignedInThere(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	space, admin, signedIn := acmeOpenedBy(t, client)
+	client.Get(subdomainAddress + "/profile")
+	askForCodeAt(client, subdomainAddress, "marie@example.com")
+	enterCodeAt(client, subdomainAddress, lastCode(t, emails)).AssertRedirect("/profile")
+	before := client.Get(subdomainAddress + "/").Request.Session().ID()
+	copied, _ := client.Cookie("laravel_session")
+
+	after := client.Get(signInLink(t, signedIn, space)).
+		AssertRedirect("/").
+		AssertAuthenticatedAs(&admin).
+		AssertSee(`"clearHistory":true`).
+		Request.Session().ID()
+
+	if after == before {
+		t.Error("the session kept its ID")
+	}
+	old := client.NewBrowser()
+	old.SetCookie("laravel_session", copied)
+	old.Get(subdomainAddress + "/profile").AssertRedirect("/sign-in").AssertGuest()
+}
+
+func TestTheSessionOfALinkWorksOnItsHostOnly(t *testing.T) {
+	client := tests.New(t)
+	space, _, signedIn := acmeOpenedBy(t, client)
+	domainSpace(t, client, "stamps", "collection-acme.test", "marie@example.com")
+
+	for _, elsewhere := range []string{"http://example.com/admin", domainAddress} {
+		thief := client.NewBrowser()
+		thief.Get(signInLink(t, signedIn, space)).AssertAuthenticated()
+
+		thief.Get(elsewhere + "/profile").AssertRedirectContains("/sign-in").AssertGuest()
+	}
+}
+
+func TestSigningOutOfASpaceOpenedByALinkLeavesTheAdminSignedIn(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	space, admin, _ := acmeOpenedBy(t, client)
+	askForCode(client, admin.Email)
+	enterCode(client, lastCode(t, emails)).AssertRedirect("/admin")
+	tab := client.NewBrowser()
+	tab.Get(signInLink(t, client, space)).AssertAuthenticatedAs(&admin)
+
+	tab.Post(subdomainAddress+"/sign-out", nil).AssertRedirect("/sign-in").AssertGuest()
+
+	client.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
+}
+
+// Browsers that don't send Sec-Fetch-Site need the token of the page, which is
+// stale once the session changed in another tab.
+func TestAStaleFormLeadsToTheAdminRatherThanToAnError(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	space, admin, _ := acmeOpenedBy(t, client)
+	askForCode(client, admin.Email)
+	enterCode(client, lastCode(t, emails))
+	token := client.Get("/admin").Request.Session().Token()
+	old := client.WithHeader("Sec-Fetch-Site", "")
+	open := func(token string) *webtest.Response {
+		return old.WithoutRedirects().Post(adminPath(space)+"/sign-in-links", url.Values{"_token": {token}})
+	}
+
+	client.Get("/admin").AssertProp("csrfToken", token)
+	if link := open(token).Header.Get("Location"); !strings.HasPrefix(link, subdomainAddress+"/sign-in/link?") {
+		t.Errorf("the token of the page leads to %q", link)
+	}
+	open("stale").AssertHeader("Location", "/admin")
+	client.Post("/admin/sign-out", nil)
+	old.Post(adminPath(space)+"/sign-in-links", url.Values{"_token": {token}}).AssertInertia("SignInCodes/Create")
+
+	// Every other form keeps its error.
+	old.Post("/admin/sign-out", nil).AssertStatus(http.StatusForbidden)
+}

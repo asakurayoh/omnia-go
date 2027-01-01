@@ -11,4 +11,5 @@ var All = []db.Migration{
 	{Name: "2027_01_01_010000_create_sign_in_codes_table", Run: createSignInCodesTable},
 	{Name: "2027_01_01_011810_create_spaces_table", Run: createSpacesTable},
 	{Name: "2027_01_01_050000_add_domain_to_spaces_table", Run: addDomainToSpaces},
+	{Name: "2027_01_01_070000_create_sign_in_links_table", Run: createSignInLinksTable},
 }

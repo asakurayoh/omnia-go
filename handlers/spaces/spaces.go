@@ -1,7 +1,6 @@
 package spaces
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -86,9 +85,9 @@ type listedSpace struct {
 	Name    string             `json:"name"`
 	Access  models.SpaceAccess `json:"access"`
 	Address string             `json:"address"`
-	// Link opens the space. An internal space opens on the current host, which isn't
-	// always the one of Address.
-	Link  string `json:"link"`
+	// Path opens an internal space, on the current host, which isn't always the one of
+	// Address. It is empty for the others, which open through a sign-in link.
+	Path  string `json:"path"`
 	Owner string `json:"owner"`
 }
 
@@ -107,12 +106,16 @@ func Index(r *web.Request) *web.Response {
 			Name:    space.Name,
 			Access:  space.Access,
 			Address: space.Address(r),
-			Link:    cmp.Or(space.Path(), space.Address(r)),
+			Path:    space.Path(),
 			Owner:   space.Owner.Email,
 		}
 	}
 
-	return inertia.Render("Spaces/Index", inertia.Props{"place": places.Current(r), "spaces": listed})
+	return inertia.Render("Spaces/Index", inertia.Props{
+		"place":     places.Current(r),
+		"spaces":    listed,
+		"csrfToken": r.Session().Token(),
+	})
 }
 
 // Show is the home page of the current space.

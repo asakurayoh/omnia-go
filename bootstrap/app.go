@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"errors"
+
 	smtp "github.com/larapack/laravel-go-smtp"
 	tenancy "github.com/orhan17/laravel-tenancy-go"
 	laravel "go.laravel.com"
@@ -16,6 +18,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/handlers/signinlinks"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -59,6 +62,7 @@ func Options() laravel.Options {
 			})
 		},
 		Errors: web.Errors{
+			Render: renderError,
 			// A refused sign-in code can still be valid: keep it out of the session.
 			DontFlash: []string{"code"},
 		},
@@ -103,6 +107,16 @@ func register(app *laravel.Registrar) error {
 		return err
 	}
 	app.Mailer("mailpit", mailpit)
+
+	return nil
+}
+
+// renderError sends people back to the admin when the CSRF token of the form that
+// opens a space is no longer the one of their session: the answer fills a new tab.
+func renderError(r *web.Request, err error) *web.Response {
+	if errors.Is(err, middleware.ErrCSRFTokenMismatch) && r.Route().Name == signinlinks.StoreRoute {
+		return web.Redirect(places.Admin.HomePath())
+	}
 
 	return nil
 }

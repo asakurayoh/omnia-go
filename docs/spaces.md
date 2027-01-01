@@ -100,7 +100,7 @@ creation sends nothing, and a failed email doesn't undo the space.
 | Removed | Kept |
 | --- | --- |
 | The space and its tenant | Every account, including that of an owner who has no other space |
-| The sign-in codes sent for the space | The session of the main domain |
+| The sign-in codes and links created for the space | The session of the main domain |
 | The access to its host, and [the session there](sign-in.md#one-session-for-each-host) | |
 
 Deletion is final, and the short name and the domain are free at once.

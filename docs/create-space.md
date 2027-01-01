@@ -16,7 +16,7 @@ Choose the access of the space, which sets its address and can't be changed late
 | Subdomain | `https://vinyl.example.com` | [The subdomains](#set-up-the-subdomains), once for all the spaces |
 | Domain | `https://collection-vinyl.com` | [The domain](#set-up-a-domain), for each space |
 
-A space with the **Subdomain** or **Domain** access has its own session: people sign in there separately.
+A space with the **Subdomain** or **Domain** access has its own session: its owner signs in there separately.
 
 ## Steps
 
@@ -38,11 +38,17 @@ its email can't be sent.
 
 ## Open a space
 
-In the list of spaces, select **Open**. The space opens in a new tab. A super admin has access to every space:
+In the list of spaces, select **Open**. The space opens in a new tab, where you are already signed in, whatever its
+access.
 
-- An internal space opens without a new code.
-- A space with a subdomain or a domain asks for your email, then for a code, unless you are already signed in
-  there: its session is separate.
+A space with a subdomain or a domain has its own session:
+
+- If another account was signed in there in this browser, yours replaces it.
+- Signing out there leaves you signed in to the admin, and the reverse.
+
+If the sign-in page of the space appears instead, go back to the list and select **Open** again: the space must open
+within 10 seconds. You can also sign in there with a code. If the sign-in page of the admin appears, your session
+there has ended: sign in, then select **Open** again.
 
 ## Set up the subdomains
 

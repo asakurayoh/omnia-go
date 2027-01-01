@@ -312,7 +312,7 @@ func TestASiblingSubdomainCannotForgeARequest(t *testing.T) {
 	}
 }
 
-func TestSuperAdminsSignInToTheHostOfASpaceWithACode(t *testing.T) {
+func TestSuperAdminsCanAlsoSignInToTheHostOfASpaceWithACode(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.SuperAdmin))

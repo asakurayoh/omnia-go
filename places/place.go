@@ -99,6 +99,12 @@ func (p Place) SignInCodePath() string {
 	return p.SignInPath() + "/code"
 }
 
+// SignInLinkPath is the address where a sign-in link leads. It exists only for a
+// space that has a host to itself.
+func (p Place) SignInLinkPath() string {
+	return p.SignInPath() + "/link"
+}
+
 // SessionKey returns the key of a value that the session keeps for this place only.
 func (p Place) SessionKey(name string) string {
 	return "place:" + p.ID + ":" + name

@@ -100,9 +100,9 @@ func TestSpacesAreListedByName(t *testing.T) {
 	}
 
 	client.Get("/admin").AssertProp("spaces", []map[string]any{
-		{"id": ids[0], "name": "Camera Museum", "access": "subdomain", "address": "http://cameras.example.com", "link": "http://cameras.example.com", "owner": "sam@example.com"},
-		{"id": ids[1], "name": "Stamp Society", "access": "domain", "address": "http://stamps.example.org", "link": "http://stamps.example.org", "owner": "marie@example.com"},
-		{"id": ids[2], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "link": "/spaces/vinyl", "owner": "marie@example.com"},
+		{"id": ids[0], "name": "Camera Museum", "access": "subdomain", "address": "http://cameras.example.com", "path": "", "owner": "sam@example.com"},
+		{"id": ids[1], "name": "Stamp Society", "access": "domain", "address": "http://stamps.example.org", "path": "", "owner": "marie@example.com"},
+		{"id": ids[2], "name": "Vinyl Club", "access": "internal", "address": "http://example.com/spaces/vinyl", "path": "/spaces/vinyl", "owner": "marie@example.com"},
 	})
 }
 

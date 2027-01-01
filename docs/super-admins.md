@@ -46,4 +46,5 @@ If `/admin` answers with a 404 error, open it on the domain of `APP_URL`: it doe
 
 The **Your account** menu, at the top right, opens your profile and signs you out.
 
-The admin lists the spaces: see [Create a space](create-space.md).
+The admin lists the spaces. From there, you can [create one](create-space.md#steps) or
+[open one](create-space.md#open-a-space) without a new code.

@@ -1,7 +1,9 @@
 # How sign-in works
 
-Accounts have no password: people sign in with a code sent to their email. This page explains, for developers, how the
-parts fit together and why. To sign in yourself, see [Sign in to the admin](super-admins.md#sign-in-to-the-admin).
+Accounts have no password: people sign in with a code sent to their email. Super admins who are signed in to the admin
+can also enter a space through [a link that works once](#the-link-that-opens-a-space). This page explains, for
+developers, how the parts fit together and why. To sign in yourself, see
+[Sign in to the admin](super-admins.md#sign-in-to-the-admin).
 
 ## Places
 
@@ -71,6 +73,39 @@ signs nobody in.
 Signing out ends the session. After it, after signing in as another account, or after
 [deleting a space](delete-space.md), the browser's back button can't show the earlier pages again.
 
+## The link that opens a space
+
+A space with a subdomain or a domain doesn't see the session of the admin. The **Open** button of the admin therefore
+signs the super admin in there, through a signed link that they never see:
+
+1. The button sends a form to `signinlinks.Store`, which only super admins reach. `actions.CreateSignInLink` adds a row
+   to `sign_in_links` and signs the link. The answer redirects the new tab to it, on the host of the space.
+2. There, `signinlinks.Show` calls `actions.RedeemSignInLink`, which checks the signature, deletes the row, and checks
+   that the account is still a super admin.
+3. The session of that host gets a new ID and the account, in place of any other. The tab goes at once to the home page
+   of the space.
+
+An internal space needs no link: its button leads straight to it, with the session that it shares with the admin.
+
+These protections limit what a stolen link could do:
+
+- **It expires after 10 seconds.** The expiry counts in whole seconds, so a link can last almost one second more.
+- **It works once.** A link without a row is refused, and a lock on the row makes simultaneous requests wait for each
+  other. The rows are in the database rather than in the cache, which can be cleared, or separate on each server.
+- **It works for one space and one account.** The row holds the number of both. The signature covers the address of the
+  space, from `Space.Address`, and not the host of the request: the two can differ in their case, their port or, behind
+  a proxy, their scheme. Deleting the space or the account deletes the row.
+- **It stays out of sight.** It is only in the redirect: neither in the page nor in the browser's history. Its answers
+  forbid caches and the `Referer` header. The application logs the path of a request without the signature. A reverse
+  proxy can log it in full, but the link is used by then.
+
+A refused link leads to the sign-in page of the space, without a reason, and leaves the current session as it is. Those
+who already have access there reach the home page.
+
+The button is a plain HTML form, and not one of Inertia, which can't follow a redirect to another host. Browsers that
+don't send `Sec-Fetch-Site` need the CSRF token that the page holds. It is stale once the session changes in another
+tab: `renderError`, in `bootstrap/app.go`, then leads to the admin, or to its sign-in page, rather than to an error.
+
 ## What an answer reveals
 
 Nobody can learn from the sign-in pages whether an email has an account or access:
@@ -99,6 +134,7 @@ Each job deletes the expired codes, so no scheduled task is needed.
 | Limit | Value | Where |
 | --- | --- | --- |
 | Lifetime of a code | 10 minutes | `models/sign_in_code.go` |
+| Lifetime of a link that opens a space | 10 seconds | `models/sign_in_link.go` |
 | Wrong tries before a code is blocked | 5 | `models/sign_in_code.go` |
 | Codes requested for an email | 5 per 15 minutes | `handlers/signincodes/` |
 | Codes requested from an IP address | 20 per 15 minutes | `handlers/signincodes/` |

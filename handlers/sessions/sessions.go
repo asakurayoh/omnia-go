@@ -63,14 +63,23 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := auth.Login(r, user, false); err != nil {
+	if err := Start(r, user); err != nil {
 		return web.Fail(err)
+	}
+
+	return places.RedirectIntended(r)
+}
+
+// Start signs the user in to the current place, in a session with a new ID.
+func Start(r *web.Request, user *models.User) error {
+	if err := auth.Login(r, user, false); err != nil {
+		return err
 	}
 	signincodes.Forget(r)
 	// The session may have belonged to another account.
 	inertia.ClearHistory(r)
 
-	return places.RedirectIntended(r)
+	return nil
 }
 
 func Destroy(r *web.Request) *web.Response {

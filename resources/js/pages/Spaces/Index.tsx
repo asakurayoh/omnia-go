@@ -15,16 +15,18 @@ interface Space {
     name: string;
     access: keyof typeof accessLabels;
     address: string;
-    link: string;
+    /** Opens an internal space. It is empty for the others. */
+    path: string;
     owner: string;
 }
 
 interface Props {
     place: Place;
     spaces: Space[];
+    csrfToken: string;
 }
 
-export default function Index({ place, spaces }: Props) {
+export default function Index({ place, spaces, csrfToken }: Props) {
     const newSpace = (
         <Link href={`${place.path}/spaces/create`} className={buttonVariants()}>
             <PlusIcon data-icon="inline-start" />
@@ -67,15 +69,11 @@ export default function Index({ place, spaces }: Props) {
                                     <span className="truncate text-sm text-muted-foreground">Owner: {space.owner}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <a
-                                        href={space.link}
-                                        target="_blank"
-                                        aria-label={`Open ${space.name}`}
-                                        className={cn(buttonVariants({ variant: 'outline' }))}
-                                    >
-                                        Open
-                                        <ExternalLinkIcon data-icon="inline-end" />
-                                    </a>
+                                    <OpenSpace
+                                        space={space}
+                                        action={`${place.path}/spaces/${space.id}/sign-in-links`}
+                                        csrfToken={csrfToken}
+                                    />
                                     <DeleteSpaceDialog
                                         id={space.id}
                                         name={space.name}
@@ -94,5 +92,38 @@ export default function Index({ place, spaces }: Props) {
             </PlaceLayout>
             <FlashToaster />
         </>
+    );
+}
+
+function OpenSpace({ space, action, csrfToken }: { space: Space; action: string; csrfToken: string }) {
+    const label = `Open ${space.name}`;
+    const content = (
+        <>
+            Open
+            <ExternalLinkIcon data-icon="inline-end" />
+        </>
+    );
+
+    if (space.path) {
+        return (
+            <a
+                href={space.path}
+                target="_blank"
+                aria-label={label}
+                className={cn(buttonVariants({ variant: 'outline' }))}
+            >
+                {content}
+            </a>
+        );
+    }
+
+    // Not a form of Inertia, which can't follow the redirect to another host, nor should see its link.
+    return (
+        <form action={action} method="post" target="_blank" rel="noopener" className="flex">
+            <input type="hidden" name="_token" value={csrfToken} />
+            <Button type="submit" variant="outline" aria-label={label}>
+                {content}
+            </Button>
+        </form>
     );
 }

@@ -12,6 +12,7 @@ import (
 	"app/handlers/profiles"
 	"app/handlers/sessions"
 	"app/handlers/signincodes"
+	"app/handlers/signinlinks"
 	"app/handlers/spaces"
 	"app/handlers/welcome"
 	"app/models"
@@ -37,7 +38,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 			})
 	})
 
-	route.Middleware(places.EnterSpaceOfHost{}).Group(space)
+	route.Middleware(places.EnterSpaceOfHost{}).Group(func(route *routing.Router) {
+		space(route)
+		route.Get("/sign-in/link", signinlinks.Show)
+	})
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
@@ -52,6 +56,7 @@ func admin(route *routing.Router) {
 		route.Get("/spaces/create", spaces.Create)
 		route.Post("/spaces", spaces.Store)
 		route.Delete("/spaces/{space}", spaces.Destroy)
+		route.Post("/spaces/{space}/sign-in-links", signinlinks.Store).Name(signinlinks.StoreRoute)
 		route.Get("/profile", profiles.Show)
 	})
 }
