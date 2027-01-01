@@ -29,7 +29,11 @@ rounded background of the content is a separate element, fixed behind it, so tha
 | **Profile**, **Settings** in a space, and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-menus.tsx`) |
 
 **Home** is marked as the current page on the home page of the place only. **Spaces** is marked on the list of spaces and
-on every page under it. **Profile** and **Settings** mark no link.
+on every page under it. On the profile and settings pages, neither is marked. The **Your account** panel marks the
+current page; the account menu of the column doesn't.
+
+`NavItem`, in `components/nav-item.tsx`, draws the links of the column and the items of both panels, so that they share one
+style.
 
 The address of the list is `places.AdminSpacesPath` in Go, and `spacesPath` in `resources/js/types/place.ts`.
 

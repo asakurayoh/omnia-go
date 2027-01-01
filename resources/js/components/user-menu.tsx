@@ -30,7 +30,11 @@ export function UserMenu({ place }: { place: Place }) {
                 <span className="truncate">{email}</span>
                 <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top">
+            {/* It rises from its button, rather than grow from a corner. */}
+            <DropdownMenuContent
+                side="top"
+                className="data-closed:slide-out-to-bottom-2 data-open:zoom-in-100 data-closed:zoom-out-100"
+            >
                 {accountLinks(place).map(({ href, label, Icon }) => (
                     <DropdownMenuItem key={href} render={<Link href={href} />}>
                         <Icon />

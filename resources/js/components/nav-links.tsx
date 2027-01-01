@@ -1,6 +1,7 @@
-import { Link, usePage } from '@inertiajs/react';
 import { HouseIcon, LayoutGridIcon } from 'lucide-react';
 
+import { NavItem } from '@/components/nav-item';
+import { useCurrentPath } from '@/lib/use-current-path';
 import { cn } from '@/lib/utils';
 import { homePath, type Place, spacesPath } from '@/types/place';
 
@@ -16,7 +17,7 @@ export function NavLinks({
     linkClassName?: string;
     onNavigate?: () => void;
 }) {
-    const path = usePage().url.split(/[?#]/)[0] ?? '';
+    const path = useCurrentPath();
     const home = homePath(place);
     const links = [{ href: home, label: 'Home', Icon: HouseIcon, active: path === home }];
 
@@ -28,23 +29,8 @@ export function NavLinks({
 
     return (
         <nav aria-label="Main" className={cn('flex flex-col gap-1', className)}>
-            {links.map(({ href, label, Icon, active }) => (
-                <Link
-                    key={href}
-                    href={href}
-                    onClick={onNavigate}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                        'flex shrink-0 items-center rounded-lg px-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                        active
-                            ? 'bg-foreground/[0.07] font-medium'
-                            : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
-                        linkClassName,
-                    )}
-                >
-                    <Icon />
-                    {label}
-                </Link>
+            {links.map((link) => (
+                <NavItem key={link.href} {...link} onClick={onNavigate} className={linkClassName} />
             ))}
         </nav>
     );

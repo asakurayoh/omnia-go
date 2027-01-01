@@ -1,21 +1,23 @@
-import { Link } from '@inertiajs/react';
 import { LogOutIcon, MenuIcon, UserIcon, XIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
-import { accountLinks, signOut } from '@/lib/account-items';
+import { NavItem } from '@/components/nav-item';
 import { NavLinks } from '@/components/nav-links';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { accountLinks, signOut } from '@/lib/account-items';
+import { useCurrentPath } from '@/lib/use-current-path';
 import type { Place } from '@/types/place';
 
 const iconButton =
     'size-9 hover:bg-foreground/[0.07] aria-expanded:bg-foreground/[0.07] dark:hover:bg-foreground/[0.07] dark:aria-expanded:bg-foreground/[0.07] [&_svg:not([class*=size-])]:size-5';
 
-const item =
-    'flex h-11 shrink-0 items-center gap-2 rounded-lg px-2.5 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4.5';
+const item = 'h-11 gap-2 text-base [&_svg]:size-4.5';
 
 /** The buttons of the bar of small screens, which open the links and the account menu in side panels. */
 export function MobileMenus({ place }: { place: Place }) {
+    const path = useCurrentPath();
+
     return (
         <>
             <Panel title="Menu" icon={<MenuIcon />}>
@@ -24,23 +26,24 @@ export function MobileMenus({ place }: { place: Place }) {
             <Panel title="Your account" icon={<UserIcon />}>
                 {(close) => (
                     <div className="flex flex-col gap-1">
-                        {accountLinks(place).map(({ href, label, Icon }) => (
-                            <Link key={href} href={href} onClick={close} className={item}>
-                                <Icon />
-                                {label}
-                            </Link>
+                        {accountLinks(place).map((link) => (
+                            <NavItem
+                                key={link.href}
+                                {...link}
+                                active={path === link.href}
+                                onClick={close}
+                                className={item}
+                            />
                         ))}
-                        <button
-                            type="button"
+                        <NavItem
+                            label="Sign out"
+                            Icon={LogOutIcon}
                             onClick={() => {
                                 close();
                                 signOut(place);
                             }}
                             className={item}
-                        >
-                            <LogOutIcon />
-                            Sign out
-                        </button>
+                        />
                     </div>
                 )}
             </Panel>
