@@ -3,17 +3,18 @@ package models
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.laravel.com/auth"
 )
 
+// User is an account. Its email is always normalized with NormalizeEmail.
 type User struct {
 	ID              int64      `json:"id"`
-	Name            string     `json:"name"`
 	Email           string     `json:"email"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
-	Password        string     `json:"-"`
+	SuperAdmin      bool       `json:"-"`
 	RememberToken   *string    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
@@ -25,8 +26,9 @@ func (u User) AuthIdentifier() string {
 	return strconv.FormatInt(u.ID, 10)
 }
 
-func (u User) AuthPassword() string {
-	return u.Password
+// AuthPassword returns no hash, which refuses every password: accounts have none.
+func (User) AuthPassword() string {
+	return ""
 }
 
 func (u User) AuthRememberToken() string {
@@ -35,6 +37,12 @@ func (u User) AuthRememberToken() string {
 	}
 
 	return *u.RememberToken
+}
+
+// NormalizeEmail returns the form of an email to store and look up, so that
+// each email has a single account.
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 func CurrentUser(ctx context.Context) *User {
