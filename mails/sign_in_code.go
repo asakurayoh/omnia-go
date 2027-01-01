@@ -17,11 +17,7 @@ type SignInCode struct {
 }
 
 func (m SignInCode) Build(context.Context) mail.Message {
-	return mail.Message{
-		Subject: SignInCodeSubject,
-		View:    "mails.sign-in-code",
-		Data:    m,
-	}
+	return newMessage(SignInCodeSubject, "mails.sign-in-code", m)
 }
 
 func (SignInCode) Minutes() int {

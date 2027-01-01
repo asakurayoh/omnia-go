@@ -16,9 +16,5 @@ type SpaceCreated struct {
 // Build leaves the name of the space out of the subject: a person types it, and
 // it can be too long or hold characters that a header refuses.
 func (m SpaceCreated) Build(context.Context) mail.Message {
-	return mail.Message{
-		Subject: "Your space is ready",
-		View:    "mails.space-created",
-		Data:    m,
-	}
+	return newMessage("Your space is ready", "mails.space-created", m)
 }

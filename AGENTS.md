@@ -11,7 +11,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `models/` — Database models (and `CurrentUser`).
 - `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes (see `docs/spaces.md` and `docs/sign-in.md`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
-- `mails/` — Emails; their views are in `resources/views/mails/`.
+- `mails/` — Emails, built with `newMessage`, which adds the logo; their views are in `resources/views/mails/` and render `mails.base`.
 - `commands/` — Console commands and scheduled tasks.
 - `jobs/` — Queued jobs.
 - `events/` & `listeners/` — Application events and listeners.
