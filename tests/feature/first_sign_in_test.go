@@ -198,6 +198,7 @@ func TestPeopleChangeTheirNameOnTheirProfile(t *testing.T) {
 	rename(strings.Repeat("m", 256)).AssertInvalidMessage("name", "Utilisez au plus 255 caractères.")
 	rename(" Marie Gagnon ").
 		AssertRedirect(profile).
+		AssertFlash("toast", "Your name was saved.").
 		AssertSee(`"clearHistory":true`)
 	actingAs(t, client, "marie@example.com").Get(profile).
 		AssertProp("name", "Marie Gagnon").

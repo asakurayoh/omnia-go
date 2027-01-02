@@ -153,6 +153,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	inertia.Flash(r, "toast", "The space was created.")
+
 	return web.Redirect(places.AdminSpacesPath)
 }
 
