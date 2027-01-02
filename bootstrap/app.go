@@ -55,6 +55,12 @@ func Options() laravel.Options {
 			m.Global.Prepend(middleware.SecurityHeaders{}, places.KnownHost{})
 			m.API.Prepend(places.MainDomain{})
 
+			// The texts around the fields of a header keep their spaces, as in ", volume ".
+			m.Replace(middleware.TrimStrings{Except: []string{
+				"definition.headings.*.before",
+				"definition.headings.*.after",
+			}})
+
 			// First, so that even a refused CSRF token is answered in the language of the place.
 			m.Web.Remove(middleware.EncryptCookies{})
 			m.Web.Prepend(places.Localize{}, middleware.EncryptCookies{}, places.SeparateAdminSession{})

@@ -21,9 +21,9 @@ export function useUnsavedChanges(changed: boolean) {
 interface Props {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** The button that opens the dialog, and its content. */
-    trigger: ReactElement;
-    triggerChildren: ReactNode;
+    /** The button that opens the dialog, and its content. Without them, only `open` opens it. */
+    trigger?: ReactElement;
+    triggerChildren?: ReactNode;
     /** The `DialogContent`. */
     children: ReactNode;
 }
@@ -41,7 +41,10 @@ export function UnsavedDialog({ open, onOpenChange, trigger, triggerChildren, ch
         <Dialog
             open={open}
             onOpenChange={(next, details) => {
-                if (!next && changed) {
+                // Escape that already cancelled something else, such as a drag, closes nothing.
+                if (!next && details.reason === 'escape-key' && details.event.defaultPrevented) {
+                    details.cancel();
+                } else if (!next && changed) {
                     details.cancel();
                     setAsking(true);
                 } else {
@@ -49,7 +52,7 @@ export function UnsavedDialog({ open, onOpenChange, trigger, triggerChildren, ch
                 }
             }}
         >
-            <DialogTrigger render={trigger}>{triggerChildren}</DialogTrigger>
+            {trigger && <DialogTrigger render={trigger}>{triggerChildren}</DialogTrigger>}
             <ReportChanges.Provider value={setChanged}>{children}</ReportChanges.Provider>
             {/* Inside the other dialog, so that Escape and a click outside close this one only. */}
             <ConfirmDialog
