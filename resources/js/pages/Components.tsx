@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { NavigationLayout } from '@/layouts/navigation-layout';
@@ -126,6 +127,13 @@ export default function Components() {
                         <p id="email-error" className="text-sm text-destructive">
                             Enter a complete email address.
                         </p>
+                    </div>
+                </Section>
+
+                <Section title="Textarea">
+                    <div className="flex flex-col gap-2">
+                        <Label htmlFor="notes">Notes</Label>
+                        <Textarea id="notes" rows={5} />
                     </div>
                 </Section>
 
