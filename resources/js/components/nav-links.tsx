@@ -2,7 +2,8 @@ import { usePage } from '@inertiajs/react';
 import { HouseIcon, LayoutGridIcon, LibraryIcon, type LucideIcon, ShapesIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 
-import { NavItem } from '@/components/nav-item';
+import { type NavCount, NavItem } from '@/components/nav-item';
+import { useItemCount } from '@/lib/item-counts';
 import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
 import { useCurrentPath } from '@/lib/use-current-path';
@@ -22,6 +23,7 @@ export function NavLinks({
     onNavigate?: () => void;
 }) {
     const t = useTranslate();
+    const { formatted, counted } = useItemCount();
     const path = useCurrentPath();
     // Only the pages of a space have it: see `places/menu.go`.
     const menu = usePage<{ menu?: Menu }>().props.menu;
@@ -36,13 +38,14 @@ export function NavLinks({
     // The slash keeps the address of type 1 from matching the one of type 12.
     const isUnder = (href: string) => path === href || path.startsWith(`${href}/`);
 
-    const link = (href: string, label: string, Icon: LucideIcon, active = path === href) => (
+    const link = (href: string, label: string, Icon: LucideIcon, active = path === href, count?: NavCount) => (
         <NavItem
             key={href}
             href={href}
             label={label}
             Icon={Icon}
             active={active}
+            count={count}
             onClick={onNavigate}
             className={linkClassName}
         />
@@ -63,7 +66,14 @@ export function NavLinks({
                     {collection.types.map((type) => {
                         const href = collectionTypePath(place, collection.id, type.id);
 
-                        return <li key={type.id}>{link(href, type.plural, typeIcon(type.icon), isUnder(href))}</li>;
+                        return (
+                            <li key={type.id}>
+                                {link(href, type.plural, typeIcon(type.icon), isUnder(href), {
+                                    shown: formatted(type.count),
+                                    label: counted(type.count),
+                                })}
+                            </li>
+                        );
                     })}
                 </Group>
             ))}

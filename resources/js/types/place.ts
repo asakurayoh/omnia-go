@@ -25,8 +25,8 @@ export interface TypeLink {
 
 /** What the navigation of a space links to, shared with its pages behind sign-in: see `places/menu.go`. */
 export interface Menu {
-    /** Those that accept a type. */
-    collections: { id: number; name: string; types: TypeLink[] }[];
+    /** Those that accept a type, each with its number of items. */
+    collections: { id: number; name: string; types: (TypeLink & { count: number })[] }[];
     /** Whether the space has a type or a collection to manage. */
     canOrganize: boolean;
 }

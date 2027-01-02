@@ -1,13 +1,28 @@
-import { useTranslate } from '@/lib/translate';
+import { useLanguage, useTranslate } from '@/lib/translate';
 
 /** Numbers of items by the ID of their type or of their collection. An ID without any is left out. */
 export type ItemCounts = Record<number, number>;
 
 export const totalOf = (counts: ItemCounts) => Object.values(counts).reduce((sum, count) => sum + count, 0);
 
+/** Writes a number of items: alone, or with the word. */
+export function useItemCount() {
+    const t = useTranslate();
+    const language = useLanguage();
+    const formatted = (count: number) => count.toLocaleString(language === 'fr' ? 'fr-CA' : 'en-CA');
+
+    return {
+        formatted,
+        // French has no plural for zero: it gets its own words.
+        counted: (count: number) =>
+            count === 0 ? t('no items') : count === 1 ? t('1 item') : t(':count items', { count: formatted(count) }),
+    };
+}
+
 /** Says why a `CheckList` can't drop the type or the collection with this ID: items would lose it. */
 export function useLockedByItems(counts: ItemCounts = {}) {
     const t = useTranslate();
+    const { formatted } = useItemCount();
 
     return ({ id }: { id: number }) => {
         const count = counts[id];
@@ -15,6 +30,8 @@ export function useLockedByItems(counts: ItemCounts = {}) {
             return undefined;
         }
 
-        return count === 1 ? t("1 item: can't be removed") : t(":count items: can't be removed", { count });
+        return count === 1
+            ? t("1 item: can't be removed")
+            : t(":count items: can't be removed", { count: formatted(count) });
     };
 }
