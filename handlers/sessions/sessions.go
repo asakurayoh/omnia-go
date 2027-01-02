@@ -83,11 +83,23 @@ func Start(r *web.Request, user *models.User) error {
 	return nil
 }
 
+// Destroy leads back to where the account came from: the admin, when it opened the
+// space from there, or else the sign-in page.
 func Destroy(r *web.Request) *web.Response {
+	// Signing out empties the session, which knows it.
+	fromAdmin := places.OpenedFromAdmin(r)
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}
 	inertia.ClearHistory(r)
 
-	return web.Redirect(places.Current(r).SignInPath())
+	if !fromAdmin {
+		return web.Redirect(places.Current(r).SignInPath())
+	}
+	if places.SpaceOfHost(r) != nil {
+		return inertia.Location(places.Admin.Address(r))
+	}
+
+	// An internal space stays on the current host, which isn't always the one of APP_URL.
+	return web.Redirect(places.Admin.HomePath())
 }

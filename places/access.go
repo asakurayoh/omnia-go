@@ -89,11 +89,19 @@ func hasAccess(r *web.Request) bool {
 		return false
 	}
 
-	return place.AllowsCode(user) || r.Session().ValueOr(place.SessionKey(openedBy), "") == user.AuthIdentifier()
+	return place.AllowsCode(user) || OpenedFromAdmin(r)
 }
 
 // Open gives the super admin access to the current space until the session ends.
 // Their role isn't enough: a space opens from the admin, one at a time.
 func Open(r *web.Request, admin *models.User) {
 	r.Session().Put(Current(r).SessionKey(openedBy), admin.AuthIdentifier())
+}
+
+// OpenedFromAdmin reports whether the signed-in account entered the current space
+// through Open, rather than with a code.
+func OpenedFromAdmin(r *web.Request) bool {
+	user := models.CurrentUser(r)
+
+	return user != nil && r.Session().ValueOr(Current(r).SessionKey(openedBy), "") == user.AuthIdentifier()
 }
