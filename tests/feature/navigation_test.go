@@ -17,7 +17,7 @@ import (
 
 // menuLink is a type, as the menu and the dialog of a collection have it.
 func menuLink(itemType models.ItemType) map[string]any {
-	return map[string]any{"id": itemType.ID, "plural": itemType.Plural, "icon": itemType.Icon}
+	return map[string]any{"id": itemType.ID, "name": itemType.Name, "plural": itemType.Plural, "icon": itemType.Icon}
 }
 
 func menuGroup(collection models.Collection, types ...models.ItemType) map[string]any {
@@ -155,7 +155,7 @@ func TestOnlyThePagesBehindSignInOfASpaceHaveAMenu(t *testing.T) {
 	signedIn.Get("/admin/spaces").AssertOK().AssertPropMissing("menu")
 }
 
-func TestTheHomePageOfASpaceHasWhatItsWelcomeAndItsDialogNeed(t *testing.T) {
+func TestTheHomePageOfASpaceHasItsTypesAndCollections(t *testing.T) {
 	client := tests.New(t)
 	owner, vinyl := ownerOfVinyl(t, client)
 	home := func() {
@@ -176,9 +176,10 @@ func TestTheHomePageOfASpaceHasWhatItsWelcomeAndItsDialogNeed(t *testing.T) {
 	owner.Get("/spaces/vinyl").AssertProp("types", []any{menuLink(record)}).AssertProp("collections", []any{})
 
 	shelf := createCollection(t, vinyl, "Shelf", record)
+	createItem(t, vinyl, shelf, record)
 	home()
 	owner.Get("/spaces/vinyl").
-		AssertProp("collections", []any{map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID}, "itemCounts": map[string]any{}}})
+		AssertProp("collections", []any{map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID}, "itemCounts": map[string]any{fmt.Sprint(record.ID): 1}}})
 }
 
 func TestThePageOfATypeNamesItAndItsCollection(t *testing.T) {

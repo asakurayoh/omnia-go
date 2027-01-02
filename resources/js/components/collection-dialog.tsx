@@ -25,6 +25,10 @@ export interface Collection {
     itemCounts: ItemCounts;
 }
 
+/** The types that the collection accepts, in the order of the space. */
+export const acceptedTypes = (types: TypeLink[], collection: Collection) =>
+    types.filter((type) => collection.typeIds.includes(type.id));
+
 interface Props {
     /** The address of the list of collections. */
     address: string;

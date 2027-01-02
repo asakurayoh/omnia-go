@@ -65,7 +65,8 @@ The home pages of the admin and of the spaces are a single page: `handlers/homes
 | Admin | **Omnia Atrium** | Its address and your account |
 | Space without a type | **Welcome to your catalogue** | The [welcome](catalogue.md#the-welcome-of-an-empty-space) |
 | Space with types and no collection | **Home** | A button to create a collection |
-| Space with types and collections | **Home** | Nothing else yet |
+| Space with types, and collections that accept none | **Home** | A link to the page of collections, where people choose their types |
+| Space with a collection that accepts a type | **Home** | Each [collection](catalogue.md#types-and-collections) that accepts a type, in order: its name, which links to [its page](catalogue.md#the-page-of-a-collection), its number of items, and a block for each of its types. A block shows the number of items of the type, and links to [its page in that collection](catalogue.md#the-page-of-a-type-in-a-collection) |
 
 The name of a space is [internal](spaces.md#what-a-space-holds): the browser tab of its home page shows **Omnia** alone.
 

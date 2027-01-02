@@ -19,6 +19,7 @@ export interface Account {
 /** A type of item that a page only names: `TypeLink` of `models/item_type.go`. */
 export interface TypeLink {
     id: number;
+    name: string;
     plural: string;
     icon: string;
 }

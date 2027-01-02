@@ -75,8 +75,8 @@ func TestOwnersSeeTheirCollectionsInOrderWithTheirTypes(t *testing.T) {
 		AssertInertia("Collections/Index").
 		AssertTitle("Collections · Omnia").
 		AssertProp("types", []any{
-			map[string]any{"id": record.ID, "plural": record.Plural, "icon": "shapes"},
-			map[string]any{"id": poster.ID, "plural": poster.Plural, "icon": "shapes"},
+			menuLink(record),
+			menuLink(poster),
 		}).
 		AssertProp("collections", []any{
 			map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID, poster.ID}, "itemCounts": map[string]any{fmt.Sprint(poster.ID): 1}},
