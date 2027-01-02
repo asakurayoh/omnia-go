@@ -138,6 +138,11 @@ func (p Place) SignInLinkPath() string {
 	return p.SignInPath() + "/link"
 }
 
+// CollectionsPath is the address of the list of collections. It exists only for a space.
+func (p Place) CollectionsPath() string {
+	return p.Path + "/collections"
+}
+
 // SessionKey returns the key of a value that the session keeps for this place only.
 func (p Place) SessionKey(name string) string {
 	return "place:" + p.ID + ":" + name

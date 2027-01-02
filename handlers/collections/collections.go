@@ -1,0 +1,120 @@
+// Package collections shows and changes the collections of a space.
+package collections
+
+import (
+	"errors"
+
+	tenancy "github.com/orhan17/laravel-tenancy-go"
+	"go.laravel.com/head"
+	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/models"
+	"app/places"
+)
+
+type collectionForm struct {
+	Name    string  `json:"name"`
+	TypeIDs []int64 `json:"types"`
+}
+
+func (f *collectionForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, models.LabelRules()...),
+		rule.Field(&f.TypeIDs, rule.Required.Message("Choose at least one type.")),
+	)
+}
+
+type listedType struct {
+	ID     int64  `json:"id"`
+	Plural string `json:"plural"`
+	Icon   string `json:"icon"`
+}
+
+type listedCollection struct {
+	ID      int64   `json:"id"`
+	Name    string  `json:"name"`
+	TypeIDs []int64 `json:"typeIds"`
+}
+
+func Index(r *web.Request) *web.Response {
+	head.Merge(r, head.Head{Title: lang.Get(r, "Collections")})
+
+	types, err := tenancy.Query[models.ItemType](r).Scope(models.InOrder).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	collections, err := tenancy.Query[models.Collection](r).With("item_types").Scope(models.InOrder).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	listedTypes := make([]listedType, len(types))
+	for i, itemType := range types {
+		listedTypes[i] = listedType{ID: itemType.ID, Plural: itemType.Plural, Icon: itemType.Icon}
+	}
+	listed := make([]listedCollection, len(collections))
+	for i, collection := range collections {
+		ids := make([]int64, len(collection.ItemTypes))
+		for j, itemType := range collection.ItemTypes {
+			ids[j] = itemType.ID
+		}
+		listed[i] = listedCollection{ID: collection.ID, Name: collection.Name, TypeIDs: ids}
+	}
+
+	return inertia.Render("Collections/Index", inertia.Props{
+		"place":       places.Current(r),
+		"types":       listedTypes,
+		"collections": listed,
+	})
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[collectionForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return done(r, actions.CreateCollection(r, form.Name, form.TypeIDs), "The collection was created.")
+}
+
+func Update(r *web.Request) *web.Response {
+	collection, err := tenancy.FromRoute[models.Collection](r, "collection")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[collectionForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return done(r, actions.UpdateCollection(r, &collection, form.Name, form.TypeIDs), "The collection was saved.")
+}
+
+func Destroy(r *web.Request) *web.Response {
+	collection, err := tenancy.FromRoute[models.Collection](r, "collection")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return done(r, model.Delete(r, &collection), "The collection was deleted.")
+}
+
+// done answers a change: back to the list with the message, or with what went wrong.
+func done(r *web.Request, err error, message string) *web.Response {
+	if errors.Is(err, actions.ErrNotInSpace) {
+		return web.Invalid("types", lang.Get(r, "One of these types no longer exists. Reload the page."))
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "toast", message)
+
+	return web.Redirect(places.Current(r).CollectionsPath())
+}
