@@ -43,6 +43,23 @@ func UpdateCollection(ctx context.Context, collection *models.Collection, name s
 	})
 }
 
+// DeleteCollection deletes the collection with its items and their images. Its types
+// remain.
+func DeleteCollection(ctx context.Context, collection *models.Collection) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		// No item can be added meanwhile, whose image would stay behind.
+		if _, err := tenancy.Query[models.Collection](ctx).LockForUpdate().Find(ctx, collection.ID); err != nil {
+			return err
+		}
+		items := tenancy.Query[models.Item](ctx).WhereEq("collection_id", collection.ID)
+		if err := deleteImagesWith(ctx, items); err != nil {
+			return err
+		}
+
+		return model.Delete(ctx, collection)
+	})
+}
+
 // SetItemTypes makes the collection accept these types of its space, and no other.
 func SetItemTypes(ctx context.Context, collection *models.Collection, typeIDs []int64) error {
 	left := tenancy.Query[models.Item](ctx).WhereEq("collection_id", collection.ID).WhereNotIn("item_type_id", typeIDs)

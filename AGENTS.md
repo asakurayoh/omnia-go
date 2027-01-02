@@ -9,6 +9,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `handlers/` — Request handler packages organized by resource.
 - `actions/` — Domain operations called by handlers and commands, so both stay lean.
 - `models/` — Database models (and `CurrentUser`).
+- `images/` — Makes the small copies of the images that people add (see `docs/catalogue.md`).
 - `places/` — The parts of the application that people sign in to (the admin and the spaces), and the middleware that guard their hosts and routes, and set the language of a request (see `docs/spaces.md`, `docs/sign-in.md` and `docs/first-sign-in.md`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
 - `mails/` — Emails, built with `newMessage`, which adds the logo; their views are in `resources/views/mails/` and render `mails.base`.

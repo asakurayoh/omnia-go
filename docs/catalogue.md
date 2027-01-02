@@ -45,7 +45,35 @@ starts at 1.
 | `long_text` | 20,000 characters at most |
 | `number` | Up to 20 digits, then up to 10 decimals after a point, with an optional minus sign. In French, a comma works too |
 
-It refuses an empty required field, and a value for a field that the type no longer has.
+It refuses an empty required field, and a value for a field that the type no longer has. It also turns `\r\n` line
+breaks into `\n`: a browser sends them that way in a form that has a file.
+
+## The image of an item
+
+An item can have one main image, which its type names with `image_label`. It is optional:
+
+| Limit | Value |
+| --- | --- |
+| Formats | JPEG, PNG, GIF, BMP or WebP, but not an animated WebP |
+| Size of the file | 10 MB |
+| Pixels | 60 million, and 20,000 on a side |
+
+The dialog refuses a larger file as soon as it's chosen: the server refuses a request above 16 MiB before it can say
+why.
+
+Each image is two files, named in the columns `image` and `thumbnail` of `items`:
+
+- The original, as uploaded. Nothing crops it, and it keeps its metadata, such as the place where a photo was taken.
+- A small copy, which pages show: 800 pixels at most on its longest side, in JPEG, or in PNG when it is transparent in
+  places. A JPEG photo is turned upright, and an animated GIF gives its first frame. `images/` makes the copy.
+
+The files are on the disk of the space, which `tenancy.Storage` returns, in `images/`, under random names. They have no
+public address: `handlers/itemimages` serves them at
+`/collections/{collection}/item-types/{item_type}/items/{item}/images/{image}`, and checks the access at each request.
+
+The files are deleted after the transaction commits, when the image is replaced or removed, and when the item, its
+collection or [its space](spaces.md#what-deleting-a-space-removes) is deleted. A deletion that fails is reported, and
+leaves files that no page shows. A save that fails deletes the files that it had written.
 
 ## Why a type with items stays where it is
 
@@ -161,22 +189,24 @@ creates a type.
 ## The page of a type in a collection
 
 The [menu of a space](navigation.md#the-menu-of-a-space) links to `/collections/{collection}/item-types/{item_type}`. It
-shows the items of the type in the collection, the last one added first, by their title and subtitle. It gives a 404
-error when the collection doesn't accept the type, or when either belongs to another space.
+shows the items of the type in the collection, the last one added first, by their image, title and subtitle. An item
+without an [image](#the-image-of-an-item) shows the icon of its type, and an image is cropped to its frame. It gives a
+404 error when the collection doesn't accept the type, or when either belongs to another space.
 
 People choose a list or a grid. The browser remembers the choice for each type, and starts with the list. The page loads
 50 items, then the next ones as people scroll near the end. Each item links to [its page](#the-page-of-an-item).
 
-The dialog that adds an item has one input for each field. It is sent to
+The dialog that adds an item starts with the image, then has one input for each field. It is sent to
 `/collections/{collection}/item-types/{item_type}/items`. When the server refuses an item because
 the type changed, the dialog shows the new fields and keeps what was typed in those that remain.
 
 ## The page of an item
 
 It is at `/collections/{collection}/item-types/{item_type}/items/{item}`, and gives a 404 error when the item isn't of
-this type in this collection. It shows the title and the subtitle of the item, then the fields that `page` places in the
-wide, narrow and full areas of the [definition](#what-the-definition-of-a-type-holds). An empty field is hidden, except
-a `boolean` one, which says "Yes" or "No". A hidden label stays readable by screen readers.
+this type in this collection. It shows the whole image, which opens the original in a new tab, the title and the subtitle
+of the item, then the fields that `page` places in the wide, narrow and full areas of the
+[definition](#what-the-definition-of-a-type-holds). An empty field is hidden, except a `boolean` one, which says "Yes" or
+"No". A hidden label stays readable by screen readers.
 
 **Edit** opens the dialog that adds an item, filled with the values. It sends the version that the item had when the
 dialog opened. If the item was saved since, `actions.UpdateItem` returns `actions.ErrItemChanged` and saves nothing: the
@@ -205,6 +235,7 @@ rows that the list misses after the others.
 | The page of a type in a collection | `handlers/collectiontypes/`, `resources/js/pages/CollectionTypes/Show.tsx` |
 | The page of an item, and its addition, change and deletion | `handlers/items/`, `actions/items.go`, `resources/js/pages/Items/Show.tsx`, `resources/js/components/item-dialog.tsx` |
 | How an item is shown | `resources/js/components/item-name.tsx` and `item-thumbnail.tsx`, `resources/js/lib/item-values.ts` and `use-item-display.ts` |
+| The images of items | `actions/item_images.go`, `images/`, `handlers/itemimages/` |
 | The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
 | Validation of a definition | `models/item_definition.go` |
@@ -213,4 +244,4 @@ rows that the list misses after the others.
 | Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/item_type_effects.go`, `actions/order.go` |
 | Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
 | Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |
-| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/items_test.go`, `tests/feature/navigation_test.go` |
+| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/items_test.go`, `tests/feature/item_images_test.go`, `tests/feature/navigation_test.go` |

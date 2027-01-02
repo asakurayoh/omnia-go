@@ -17,6 +17,9 @@ const (
 
 var number = regexp.MustCompile(`^-?\d{1,20}(\.\d{1,10})?$`)
 
+// unixLines undoes what browsers do to the line breaks of a form that has a file.
+var unixLines = strings.NewReplacer("\r\n", "\n")
+
 // Check returns the values to store of what someone typed in the fields, by the ID
 // of the field, or an error for each field that is wrong, in the language of ctx.
 func (d ItemDefinition) Check(ctx context.Context, typed map[string]string) (ItemValues, validation.Errors) {
@@ -27,7 +30,7 @@ func (d ItemDefinition) Check(ctx context.Context, typed map[string]string) (Ite
 		if sent {
 			known++
 		}
-		value, problem := field.check(ctx, strings.TrimSpace(value))
+		value, problem := field.check(ctx, strings.TrimSpace(unixLines.Replace(value)))
 		if problem != "" {
 			invalid.Add("values."+field.ID, problem)
 		} else if value != "" {

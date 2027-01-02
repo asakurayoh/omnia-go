@@ -160,6 +160,16 @@ func (p Place) ItemPath(item models.Item) string {
 	return fmt.Sprintf("%s/items/%d", p.CollectionTypePath(item.CollectionID, item.ItemTypeID), item.ID)
 }
 
+// ItemImagePath is the address of an image of the item, whose name is one of its
+// files. It is empty without a name.
+func (p Place) ItemImagePath(item models.Item, name *string) string {
+	if name == nil {
+		return ""
+	}
+
+	return p.ItemPath(item) + "/images/" + *name
+}
+
 // SessionKey returns the key of a value that the session keeps for this place only.
 func (p Place) SessionKey(name string) string {
 	return "place:" + p.ID + ":" + name

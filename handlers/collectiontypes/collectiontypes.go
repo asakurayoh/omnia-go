@@ -45,6 +45,8 @@ func Shown(collection models.Collection, itemType models.ItemType) (ShownCollect
 
 type listedItem struct {
 	ID int64 `json:"id"`
+	// Thumbnail is an address, or empty.
+	Thumbnail string `json:"thumbnail"`
 	models.ItemName
 }
 
@@ -98,6 +100,10 @@ func itemsOf(
 	}
 
 	return items.Map(func(item models.Item) listedItem {
-		return listedItem{ID: item.ID, ItemName: itemType.NameOf(r, item.Values.V)}
+		return listedItem{
+			ID:        item.ID,
+			Thumbnail: places.Current(r).ItemImagePath(item, item.Thumbnail),
+			ItemName:  itemType.NameOf(r, item.Values.V),
+		}
 	}), nil
 }

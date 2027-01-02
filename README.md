@@ -12,8 +12,8 @@
 *Omnia* is Latin for "all things": the application is meant to catalogue any kind of collection. It is at its very
 beginning: it has a welcome page, an admin with a home page, settings and a list of spaces, where they are created and
 deleted, and, in each space, a home page, settings, pages of collections and of item types, and a menu that leads to each
-type in its collections, where its items are added, listed, changed and deleted. It speaks French, the default, and
-English. A space lives under the main address, on a subdomain or on its own domain.
+type in its collections, where its items are added, with an image if wanted, listed, changed and deleted. It speaks
+French, the default, and English. A space lives under the main address, on a subdomain or on its own domain.
 
 It is built with [Laravel for Go](https://laravel.com/go), which is in beta, [Inertia](https://inertiajs.com), React,
 TypeScript, Tailwind CSS and PostgreSQL.
@@ -35,8 +35,8 @@ Then open <https://omnia-go.ddev.site>. If the page doesn't load, see
 
 ## Documentation
 
-- [Installation](docs/installation.md): install and update Omnia, read local emails, run a second copy and fix common
-  problems
+- [Installation](docs/installation.md): install, update and back up Omnia, read local emails, run a second copy and fix
+  common problems
 - [Create a super admin](docs/super-admins.md): give the super admin role to an account, then sign in to the admin
 - [Create a space](docs/create-space.md): choose its address, set up its domain, create it for its owner, then open it
 - [Delete a space](docs/delete-space.md): delete a space for good, as its owner or a super admin

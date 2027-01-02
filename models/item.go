@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
@@ -27,6 +28,10 @@ type Item struct {
 	CollectionID int64               `json:"-"`
 	ItemTypeID   int64               `json:"-"`
 	Values       db.JSON[ItemValues] `json:"values"`
+	// Image and Thumbnail are the names of the files of the main image and of its small
+	// copy, on the disk of the space. An item has both or none.
+	Image     *string `json:"-"`
+	Thumbnail *string `json:"-"`
 	// Version grows with each change, so that a page opened before it can't undo it.
 	Version   int64     `json:"version"`
 	CreatedAt time.Time `json:"-"`
@@ -45,6 +50,44 @@ func (i *Item) Updating(ctx context.Context, _ db.Values) error {
 
 func (i *Item) Deleting(ctx context.Context) error {
 	return tenancy.Guard(ctx, i.TenantID)
+}
+
+// ImageNames returns the names of the files of the item, if it has an image.
+func (i *Item) ImageNames() []string {
+	if i.Image == nil || i.Thumbnail == nil {
+		return nil
+	}
+
+	return []string{*i.Image, *i.Thumbnail}
+}
+
+// ImagesDirectory holds the files of the images, on the disk of a space.
+const ImagesDirectory = "images"
+
+// ImagePath returns the path of a file, on the disk of its space.
+func ImagePath(name string) string {
+	return ImagesDirectory + "/" + name
+}
+
+// imageExtensions are those of the images that rule.Image accepts.
+var imageExtensions = map[string]string{
+	"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/bmp": "bmp", "image/webp": "webp",
+}
+
+// ImageExtension returns the extension of the files of this type.
+func ImageExtension(contentType string) string {
+	return imageExtensions[contentType]
+}
+
+// ImageContentType returns the type of the file, from its extension.
+func ImageContentType(name string) string {
+	for contentType, extension := range imageExtensions {
+		if strings.HasSuffix(name, "."+extension) {
+			return contentType
+		}
+	}
+
+	return "application/octet-stream"
 }
 
 // ItemCount is how many items of a type a collection has.

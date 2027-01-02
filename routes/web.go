@@ -13,6 +13,7 @@ import (
 	"app/handlers/components"
 	"app/handlers/devtoolslanguages"
 	"app/handlers/homes"
+	"app/handlers/itemimages"
 	"app/handlers/items"
 	"app/handlers/itemtypes"
 	"app/handlers/mailpitcodes"
@@ -86,6 +87,7 @@ func space(route *routing.Router, cfg *config.Config) {
 		route.Get("/collections/{collection}/item-types/{item_type}/items/{item}", items.Show)
 		route.Put("/collections/{collection}/item-types/{item_type}/items/{item}", items.Update)
 		route.Delete("/collections/{collection}/item-types/{item_type}/items/{item}", items.Destroy)
+		route.Get("/collections/{collection}/item-types/{item_type}/items/{item}/images/{image}", itemimages.Show)
 		route.Put("/collection-order", orders.Update[models.Collection](places.Place.CollectionsPath))
 		route.Get("/item-types", itemtypes.Index)
 		route.Post("/item-types", itemtypes.Store)

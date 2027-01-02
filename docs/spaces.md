@@ -105,7 +105,7 @@ creation sends nothing, and a failed email doesn't undo the space.
 
 | Removed | Kept |
 | --- | --- |
-| The space, its tenant, its types of item, its collections and its items | Every account, including that of an owner who has no other space |
+| The space, its tenant, its types of item, its collections, its items and their images | Every account, including that of an owner who has no other space |
 | The sign-in codes and links created for the space | The sessions of the admin and of the internal spaces |
 | The access to its host, and [the session there](sign-in.md#the-sessions) | |
 
@@ -120,7 +120,12 @@ rather than delete the newer space.
 
 The foreign keys to `tenants` cascade: a table that holds the content of spaces loses the rows of the deleted one.
 
-`tenancy.Delete` removes the rows of the tenant. In the `shared` mode, it drops no database, schema or table.
+`tenancy.Delete` removes the rows of the tenant, and none of its files. In the `shared` mode, it drops no database,
+schema or table.
+
+The [images of the items](catalogue.md#the-image-of-an-item) are therefore deleted by `actions.DeleteSpace`, after the
+transaction, one name at a time. The disk of a space is a directory named after its short name, which a newer space can
+have by then: deleting the directory would delete its images.
 
 ## What keeps the data of spaces apart
 

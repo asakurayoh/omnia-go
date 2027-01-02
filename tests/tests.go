@@ -36,6 +36,7 @@ func Boot(t testing.TB, options laravel.Options, with ...laraveltest.Option) *la
 			"SEARCH_ENGINE":        "database",
 			"SESSION_DRIVER":       "memory",
 			"SMS_SENDER":           "log",
+			"TENANCY_STORAGE_ROOT": t.TempDir(),
 			"WORKFLOW_STORE":       "memory",
 		}),
 		laraveltest.RefreshDatabase,

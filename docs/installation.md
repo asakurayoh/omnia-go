@@ -129,6 +129,30 @@ Two copies can't share a folder or a DDEV project name.
 
 5. Open <https://omnia-go-copy.ddev.site>.
 
+## Back up your data
+
+A backup needs two parts, taken one after the other: the database and the
+[images of the items](catalogue.md#the-image-of-an-item), which Git ignores.
+
+1. Create a folder outside the project:
+
+    ```sh
+    mkdir -p ~/omnia-backup
+    ```
+
+2. Export the database:
+
+    ```sh
+    ddev export-db --file="$HOME/omnia-backup/database.sql.gz"
+    ```
+
+3. Copy the images. They are in `storage/app/tenants`, which exists once an item has an image, unless
+   `TENANCY_STORAGE_ROOT` names another directory:
+
+    ```sh
+    tar -czf ~/omnia-backup/images.tar.gz storage/app/tenants
+    ```
+
 ## Troubleshooting
 
 | Problem | Cause | Solution |
