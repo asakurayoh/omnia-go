@@ -54,14 +54,14 @@ type ItemName struct {
 	Subtitle []NamePiece `json:"subtitle"`
 }
 
-// String returns the title without its appearance.
+// String returns the title without its appearance, nor the space that can end it.
 func (n ItemName) String() string {
 	var title strings.Builder
 	for _, piece := range n.Title {
 		title.WriteString(piece.Text)
 	}
 
-	return title.String()
+	return strings.TrimSpace(title.String())
 }
 
 // NameOf names an item of the type that has these values, in the language of ctx.

@@ -155,6 +155,11 @@ func (p Place) CollectionTypePath(collectionID, itemTypeID int64) string {
 	return fmt.Sprintf("%s/%d/item-types/%d", p.CollectionsPath(), collectionID, itemTypeID)
 }
 
+// ItemPath is the page of an item, under the one of its type in its collection.
+func (p Place) ItemPath(item models.Item) string {
+	return fmt.Sprintf("%s/items/%d", p.CollectionTypePath(item.CollectionID, item.ItemTypeID), item.ID)
+}
+
 // SessionKey returns the key of a value that the session keeps for this place only.
 func (p Place) SessionKey(name string) string {
 	return "place:" + p.ID + ":" + name

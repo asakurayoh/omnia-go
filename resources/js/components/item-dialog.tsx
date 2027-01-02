@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { type FormEvent, type RefObject, useEffect, useId, useRef } from 'react';
+import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 
 import { FieldError } from '@/components/field-error';
 import { SubmitButton } from '@/components/submit-button';
@@ -11,20 +11,23 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { UnsavedDialog, useUnsavedChanges } from '@/components/unsaved-dialog';
+import { writtenValue } from '@/lib/item-values';
 import { scrollingDialog } from '@/lib/styles';
-import { useTranslate } from '@/lib/translate';
+import { useLanguage, useTranslate } from '@/lib/translate';
 
 interface Props {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** The address that receives the item. */
+    /** The address that receives the item: the list of its type to add it, its own to change it. */
     address: string;
+    /** The item to edit. Without it, the dialog adds one. */
+    item?: { version: number; values: Record<string, string> };
     type: { name: string; definition: { fields: Field[] } };
     /** Called once the server has answered with the items and the type as they are now. */
-    onAnswered: () => void;
+    onAnswered?: () => void;
 }
 
-/** Adds an item of a type, with an input for each of its fields. */
+/** Adds or edits an item of a type, with an input for each of its fields. */
 export function ItemDialog({ open, onOpenChange, type, ...props }: Props) {
     const t = useTranslate();
     const firstField = useRef<HTMLElement>(null);
@@ -33,7 +36,9 @@ export function ItemDialog({ open, onOpenChange, type, ...props }: Props) {
         <UnsavedDialog open={open} onOpenChange={onOpenChange}>
             <DialogContent initialFocus={firstField} className={scrollingDialog}>
                 <DialogHeader>
-                    <DialogTitle className="pr-8 leading-snug">{t('Add: :name', { name: type.name })}</DialogTitle>
+                    <DialogTitle className="pr-8 leading-snug">
+                        {t(props.item ? 'Edit: :name' : 'Add: :name', { name: type.name })}
+                    </DialogTitle>
                 </DialogHeader>
                 {/* The dialog unmounts it when it closes, which forgets what was typed. */}
                 <ItemForm
@@ -49,22 +54,32 @@ export function ItemDialog({ open, onOpenChange, type, ...props }: Props) {
 
 function ItemForm({
     address,
+    item,
     fields,
     firstField,
     onSaved,
     onAnswered,
-}: Pick<Props, 'address' | 'onAnswered'> & {
+}: Pick<Props, 'address' | 'item' | 'onAnswered'> & {
     fields: Field[];
     firstField: RefObject<HTMLElement | null>;
     onSaved: () => void;
 }) {
     const t = useTranslate();
+    const language = useLanguage();
     // The IDs of the fields come from people's data, which the IDs of the page can't hold.
     const prefix = useId();
     const element = useRef<HTMLFormElement>(null);
-    const form = useForm<{ values: Record<string, string> }>({ values: {} });
+    // The item as it was when the dialog opened. After a refusal, the page receives the one saved elsewhere meanwhile:
+    // sending its version would let a second try overwrite it.
+    const [initial] = useState(() => ({
+        version: item?.version,
+        values: Object.fromEntries(
+            fields.map((field) => [field.id, writtenValue(field.kind, item?.values[field.id] ?? '', language)]),
+        ),
+    }));
+    const form = useForm<{ values: Record<string, string>; version?: number }>(initial);
     const { data, errors, processing } = form;
-    useUnsavedChanges(fields.some((field) => data.values[field.id]));
+    useUnsavedChanges(fields.some((field) => (data.values[field.id] ?? '') !== (initial.values[field.id] ?? '')));
 
     // After the render that shows the errors, and the fields that the type has by then.
     useEffect(() => {
@@ -74,14 +89,15 @@ function ItemForm({
     function save(event: FormEvent) {
         event.preventDefault();
         // The type may have changed since something was typed: only its fields of now are sent.
-        form.transform(({ values }) => ({
+        form.transform(({ values, version }) => ({
+            version,
             values: Object.fromEntries(fields.map((field) => [field.id, values[field.id] ?? ''])),
         }));
-        form.post(address, {
+        form.submit(item ? 'put' : 'post', address, {
             preserveScroll: true,
             onSuccess: () => {
                 onSaved();
-                onAnswered();
+                onAnswered?.();
             },
             onError: onAnswered,
         });
@@ -145,9 +161,10 @@ function ItemForm({
                 );
             })}
             <FieldError id={`${prefix}-error`} message={errors.values} />
+            <FieldError id={`${prefix}-version-error`} message={errors.version} />
             <DialogFooter>
                 <DialogClose render={<Button variant="outline" />}>{t('Cancel')}</DialogClose>
-                <SubmitButton processing={processing}>{t('Add')}</SubmitButton>
+                <SubmitButton processing={processing}>{t(item ? 'Save' : 'Add')}</SubmitButton>
             </DialogFooter>
         </form>
     );

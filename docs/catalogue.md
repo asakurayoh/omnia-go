@@ -1,8 +1,7 @@
 # How the catalogue is organized
 
 A space describes what its owner collects with item types and collections. This page explains, for developers, what they
-are, how they're linked and ordered, which pages show them, and where the code is. Items can be added and listed, but
-an item has no page of its own yet, and can't be changed or deleted.
+are, how they're linked and ordered, which pages show them, and where the code is.
 
 ## Types and collections
 
@@ -35,7 +34,8 @@ The column `values` of `items` holds a `models.ItemValues`, as JSON: a text for 
 | `number` | Its digits as typed, with a point before the decimals |
 | `boolean` | `true` when it's on |
 
-An empty field, or a `boolean` that is off, has no value. The column `version` is there to count the changes of an item.
+An empty field, or a `boolean` that is off, has no value. The column `version` counts the changes of an item: it
+starts at 1.
 
 `ItemDefinition.Check`, in `models/item_values.go`, removes the spaces around what was typed, then accepts:
 
@@ -71,8 +71,8 @@ items lose the value of each field, and how many lose their title because no hea
 editor sends these same sentences back in `confirmed_effects`. If they no longer match, because the items changed
 meanwhile, the server refuses again with the new ones.
 
-The type is locked during the change. `actions.CreateItem` takes a shared lock on the type before it checks the values,
-and keeps it until the item is saved. Any other code that saves an item must do the same.
+The type is locked during the change. `actions.CreateItem` and `actions.UpdateItem` take a shared lock on the type
+before they check the values, and keep it until the item is saved. Any other code that saves an item must do the same.
 
 ## What the definition of a type holds
 
@@ -101,8 +101,6 @@ type, as in "Book without a title". `ItemDefinition.HeadingFor`, in `models/item
 A heading with an empty `needs` has no condition. When its title also has a required field, it suits every item, and the
 editor warns that the headings after it are never used. The editor adds a new heading before the first one without a
 condition. The first field put in the title zone of that new heading becomes its condition, unless it already has one.
-
-Nothing reads the page of the definition outside the editor yet.
 
 ### How a name is written
 
@@ -167,11 +165,26 @@ shows the items of the type in the collection, the last one added first, by thei
 error when the collection doesn't accept the type, or when either belongs to another space.
 
 People choose a list or a grid. The browser remembers the choice for each type, and starts with the list. The page loads
-50 items, then the next ones as people scroll near the end.
+50 items, then the next ones as people scroll near the end. Each item links to [its page](#the-page-of-an-item).
 
 The dialog that adds an item has one input for each field. It is sent to
 `/collections/{collection}/item-types/{item_type}/items`. When the server refuses an item because
 the type changed, the dialog shows the new fields and keeps what was typed in those that remain.
+
+## The page of an item
+
+It is at `/collections/{collection}/item-types/{item_type}/items/{item}`, and gives a 404 error when the item isn't of
+this type in this collection. It shows the title and the subtitle of the item, then the fields that `page` places in the
+wide, narrow and full areas of the [definition](#what-the-definition-of-a-type-holds). An empty field is hidden, except
+a `boolean` one, which says "Yes" or "No". A hidden label stays readable by screen readers.
+
+**Edit** opens the dialog that adds an item, filled with the values. It sends the version that the item had when the
+dialog opened. If the item was saved since, `actions.UpdateItem` returns `actions.ErrItemChanged` and saves nothing: the
+dialog keeps what was typed, and asks to copy it and start again.
+
+In French, the page and the dialog write a number with a comma before its decimals.
+
+**Delete** asks for confirmation, then leads back to the list.
 
 ## Order
 
@@ -190,8 +203,8 @@ rows that the list misses after the others.
 | The list, and the creation, change and deletion of a collection | `handlers/collections/` |
 | The list, and the creation, change and deletion of a type | `handlers/itemtypes/` |
 | The page of a type in a collection | `handlers/collectiontypes/`, `resources/js/pages/CollectionTypes/Show.tsx` |
-| The addition of an item | `handlers/items/`, `actions/items.go`, `resources/js/components/item-dialog.tsx` |
-| How an item is shown in the list | `resources/js/components/item-name.tsx` and `item-thumbnail.tsx`, `resources/js/lib/use-item-display.ts` |
+| The page of an item, and its addition, change and deletion | `handlers/items/`, `actions/items.go`, `resources/js/pages/Items/Show.tsx`, `resources/js/components/item-dialog.tsx` |
+| How an item is shown | `resources/js/components/item-name.tsx` and `item-thumbnail.tsx`, `resources/js/lib/item-values.ts` and `use-item-display.ts` |
 | The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
 | Validation of a definition | `models/item_definition.go` |

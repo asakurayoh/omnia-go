@@ -7,7 +7,7 @@ import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
 import { useCurrentPath } from '@/lib/use-current-path';
 import { cn } from '@/lib/utils';
-import { homePath, type Menu, type Place, spacesPath } from '@/types/place';
+import { collectionTypePath, homePath, type Menu, type Place, spacesPath } from '@/types/place';
 
 /** The links to the parts of a place, with the one of the current page marked. */
 export function NavLinks({
@@ -33,6 +33,9 @@ export function NavLinks({
         nav.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' });
     }, [path]);
 
+    // The slash keeps the address of type 1 from matching the one of type 12.
+    const isUnder = (href: string) => path === href || path.startsWith(`${href}/`);
+
     const link = (href: string, label: string, Icon: LucideIcon, active = path === href) => (
         <NavItem
             key={href}
@@ -50,23 +53,18 @@ export function NavLinks({
     return (
         <nav ref={nav} aria-label={t('Main')} className={cn('flex flex-col gap-1', className)}>
             {link(homePath(place), t('Home'), HouseIcon)}
-            {!place.isSpace &&
-                link(spaces, t('Spaces'), LayoutGridIcon, path === spaces || path.startsWith(`${spaces}/`))}
+            {!place.isSpace && link(spaces, t('Spaces'), LayoutGridIcon, isUnder(spaces))}
             {menu?.collections.map((collection) => (
                 <Group
                     key={collection.id}
                     heading={collection.name}
                     headingClassName="py-1.5 font-semibold text-foreground"
                 >
-                    {collection.types.map((type) => (
-                        <li key={type.id}>
-                            {link(
-                                `${place.path}/collections/${collection.id}/item-types/${type.id}`,
-                                type.plural,
-                                typeIcon(type.icon),
-                            )}
-                        </li>
-                    ))}
+                    {collection.types.map((type) => {
+                        const href = collectionTypePath(place, collection.id, type.id);
+
+                        return <li key={type.id}>{link(href, type.plural, typeIcon(type.icon), isUnder(href))}</li>;
+                    })}
                 </Group>
             ))}
             {menu?.canOrganize && (

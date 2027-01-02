@@ -17,17 +17,30 @@ import (
 
 const itemsPerPage = 50
 
-type shownCollection struct {
+// ShownCollection is what the pages of a type and of its items show of the collection.
+type ShownCollection struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
 }
 
-type shownType struct {
+// ShownType is what the pages of a type and of its items show of the type.
+type ShownType struct {
 	ID         int64                 `json:"id"`
 	Name       string                `json:"name"`
 	Plural     string                `json:"plural"`
 	Icon       string                `json:"icon"`
 	Definition models.ItemDefinition `json:"definition"`
+}
+
+// Shown returns the props "collection" and "type" of a page.
+func Shown(collection models.Collection, itemType models.ItemType) (ShownCollection, ShownType) {
+	return ShownCollection{ID: collection.ID, Name: collection.Name}, ShownType{
+		ID:         itemType.ID,
+		Name:       itemType.Name,
+		Plural:     itemType.Plural,
+		Icon:       itemType.Icon,
+		Definition: itemType.Definition.V,
+	}
 }
 
 type listedItem struct {
@@ -57,17 +70,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	head.Merge(r, head.Head{Title: itemType.Plural})
+	shownCollection, shownType := Shown(collection, itemType)
 
 	return inertia.Render("CollectionTypes/Show", inertia.Props{
 		"place":      places.Current(r),
-		"collection": shownCollection{ID: collection.ID, Name: collection.Name},
-		"type": shownType{
-			ID:         itemType.ID,
-			Name:       itemType.Name,
-			Plural:     itemType.Plural,
-			Icon:       itemType.Icon,
-			Definition: itemType.Definition.V,
-		},
+		"collection": shownCollection,
+		"type":       shownType,
 		// Only r is sure to run for the tenant of the space.
 		"items": inertia.Scroll(func(context.Context) (any, error) { return itemsOf(r, collection, itemType) }),
 	})

@@ -34,9 +34,9 @@ rounded background of the content is a separate element, fixed behind it, so tha
 | **Profile**, **Settings** and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-menus.tsx`). The dialog of the [first sign-in](first-sign-in.md) also uses **Sign out** |
 
 **Home** is marked as the current page on the home page of the place only. **Spaces** is marked on the list of spaces and
-on every page under it. In a space, a type is marked on its page in that collection, and **Collections** and
-**Item types** on their own page only. On the profile and settings pages, no link is marked. The **Your account** panel
-marks the current page; the account menu of the column doesn't.
+on every page under it. In a space, a type is marked on its page in that collection and on the pages of its items there,
+and **Collections** and **Item types** on their own page only. On the profile and settings pages, no link is marked. The
+**Your account** panel marks the current page; the account menu of the column doesn't.
 
 `NavItem`, in `components/nav-item.tsx`, draws the links of the column and the items of both panels, so that they share one
 style. It cuts a long label short.
