@@ -49,6 +49,21 @@ some of them:
 
 `models.CountItems` counts the items of a space, by collection and type.
 
+## What changing a type does to its items
+
+Saving a type erases, from every item, the values that its fields can't hold anymore:
+
+- those of a deleted field
+- those of a field whose kind changed, except from `text` to `long_text`, and from `number` to either of them
+
+`actions.UpdateItemType` first refuses, with an `actions.UnconfirmedError`, and the editor shows what it says: how many
+items lose the value of each field, and how many lose their title because no heading suits them anymore. To go on, the
+editor sends these same sentences back in `confirmed_effects`. If they no longer match, because the items changed
+meanwhile, the server refuses again with the new ones.
+
+The type is locked during the change. Code that saves an item must first take a shared lock on its type, then check the
+values against it.
+
 ## What the definition of a type holds
 
 The column `definition` of `item_types` holds a `models.ItemDefinition`, as JSON:
@@ -70,13 +85,15 @@ are unique whatever the case, and 1 to 20 headings. The texts before and after a
 ### How a heading is chosen
 
 The headings are in order of priority. An item uses the first one whose condition it meets: every field in `needs` is
-filled. When no heading suits an item, it is named after its type, as in "Book without a title".
+filled. It also skips a heading whose title fields are all empty. When no heading suits an item, it is named after its
+type, as in "Book without a title". `ItemDefinition.HeadingFor`, in `models/item_name.go`, makes the choice.
 
-A heading with an empty `needs` suits every item, so the editor warns that those after it are never used, and adds a new
-heading before it. The first field put in the title zone of that new heading becomes its condition, unless it already has
-one.
+A heading with an empty `needs` has no condition. When its title also has a required field, it suits every item, and the
+editor warns that the headings after it are never used. The editor adds a new heading before the first one without a
+condition. The first field put in the title zone of that new heading becomes its condition, unless it already has one.
 
-No page shows items yet, so nothing reads the headings or the page outside the editor.
+No page shows items yet: only the warning about lost titles uses the headings, and nothing reads the page outside the
+editor.
 
 ### Why fields have an ID
 
@@ -148,8 +165,8 @@ rows that the list misses after the others.
 | The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
 | Validation of a definition | `models/item_definition.go` |
-| Items and their counts | `models/item.go`, `resources/js/lib/item-counts.ts` |
-| Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/order.go` |
+| Items and their counts | `models/item.go`, `models/item_name.go`, `resources/js/lib/item-counts.ts` |
+| Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/item_type_effects.go`, `actions/order.go` |
 | Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
 | Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |
 | Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/navigation_test.go` |

@@ -26,6 +26,8 @@ type itemTypeForm struct {
 	// CreateCollection asks for the first collection of the space, named CollectionName.
 	CreateCollection bool   `json:"create_collection"`
 	CollectionName   string `json:"collection_name"`
+	// ConfirmedEffects is what the page showed of the error "effects".
+	ConfirmedEffects string `json:"confirmed_effects"`
 }
 
 func (f *itemTypeForm) Rules() validation.Rules {
@@ -50,6 +52,8 @@ func (f *itemTypeForm) details() actions.ItemTypeDetails {
 		Icon:          f.Icon,
 		Definition:    f.Definition,
 		CollectionIDs: f.CollectionIDs,
+
+		ConfirmedEffects: f.ConfirmedEffects,
 	}
 	if f.CreateCollection {
 		details.FirstCollection = f.CollectionName
@@ -143,7 +147,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return done(r, actions.UpdateItemType(r, &itemType, form.details()))
+	return done(r, actions.UpdateItemType(r, itemType.ID, form.details()))
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -181,6 +185,9 @@ func done(r *web.Request, err error) *web.Response {
 	}
 	if errors.Is(err, actions.ErrNotInSpace) {
 		return web.Invalid("collections", lang.Get(r, "One of these collections no longer exists. Reload the page."))
+	}
+	if unconfirmed, ok := errors.AsType[*actions.UnconfirmedError](err); ok {
+		return web.Invalid("effects", unconfirmed.Effects)
 	}
 	if errors.Is(err, actions.ErrTypeInUse) {
 		return web.Invalid("collections", lang.Get(r, "A collection that still has items of this type can't be removed."))

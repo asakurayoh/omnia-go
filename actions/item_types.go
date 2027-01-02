@@ -26,6 +26,8 @@ type ItemTypeDetails struct {
 	// FirstCollection is the name of a collection to create for the type, when
 	// the space has none. It is empty to create nothing.
 	FirstCollection string
+	// ConfirmedEffects is the UnconfirmedError.Effects that the person accepted.
+	ConfirmedEffects string
 }
 
 // CreateItemType adds a type to the current space, after the others. It returns
@@ -60,15 +62,31 @@ func CreateItemType(ctx context.Context, details ItemTypeDetails) (itemTypeID, c
 	return itemType.ID, collectionIDs[0], nil
 }
 
-// UpdateItemType changes the type, and puts it in the chosen collections only.
-func UpdateItemType(ctx context.Context, itemType *models.ItemType, details ItemTypeDetails) error {
-	return saveItemType(ctx, details, itemType.ID, func(ctx context.Context) (*models.ItemType, error) {
-		return itemType, model.Update(ctx, itemType, db.Values{
-			"name":       details.Name,
-			"plural":     details.Plural,
-			"icon":       details.Icon,
-			"definition": db.NewJSON(details.Definition),
+// UpdateItemType changes the type, and puts it in the chosen collections only. When
+// its items would lose something, the error is an UnconfirmedError until the details
+// confirm it.
+func UpdateItemType(ctx context.Context, id int64, details ItemTypeDetails) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		itemType, err := tenancy.Query[models.ItemType](ctx).LockForUpdate().Find(ctx, id)
+		if err != nil {
+			return err
+		}
+		old := itemType.Definition.V
+
+		err = saveItemType(ctx, details, id, func(ctx context.Context) (*models.ItemType, error) {
+			return &itemType, model.Update(ctx, &itemType, db.Values{
+				"name":       details.Name,
+				"plural":     details.Plural,
+				"icon":       details.Icon,
+				"definition": db.NewJSON(details.Definition),
+			})
 		})
+		if err != nil {
+			return err
+		}
+
+		// Last, so that people only confirm a change that nothing else refuses.
+		return applyToItems(ctx, &itemType, old, details.ConfirmedEffects)
 	})
 }
 

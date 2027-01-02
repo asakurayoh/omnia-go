@@ -22,6 +22,7 @@ interface Props {
     trigger?: ReactElement;
     children?: ReactNode;
     title: string;
+    /** Each of its lines is shown on a line of its own. */
     description: string;
     /** The text of the button that confirms. Without it, the dialog only says why nothing can be done. */
     confirm?: string;
@@ -39,7 +40,7 @@ export function ConfirmDialog({ trigger, children, title, description, confirm, 
             <DialogContent role="alertdialog" className={scrollingDialog}>
                 <DialogHeader>
                     <DialogTitle className="pr-8 leading-snug">{title}</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
+                    <DialogDescription className="whitespace-pre-line">{description}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <DialogClose render={<Button variant="outline" />}>{t(confirm ? 'Cancel' : 'Close')}</DialogClose>

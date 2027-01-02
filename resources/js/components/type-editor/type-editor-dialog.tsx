@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SubmitButton } from '@/components/submit-button';
 import { CollectionsStep } from '@/components/type-editor/collections-step';
 import { DefinitionStep } from '@/components/type-editor/definition-step';
@@ -94,6 +95,9 @@ function TypeEditor({
     const [step, setStep] = useState(initialStep);
     const [error, setError] = useState<string>();
     const [processing, setProcessing] = useState(false);
+    // What saving would cost the items, as the server says it, and whether the page asks about it.
+    const [effects, setEffects] = useState('');
+    const [asking, setAsking] = useState(false);
     const body = useRef<HTMLDivElement>(null);
     const creating = type === undefined;
     useUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(initial));
@@ -133,7 +137,8 @@ function TypeEditor({
         }
     }
 
-    function save() {
+    /** `confirmed` is what the person accepted to lose: the server asks again if it changed since. */
+    function save(confirmed = '') {
         for (let of = 0; of < steps.length; of++) {
             const problem = check(of);
             if (problem) {
@@ -147,7 +152,7 @@ function TypeEditor({
         const name = data.name.trim();
         router.visit(type ? `${address}/${type.id}` : address, {
             method: type ? 'put' : 'post',
-            data,
+            data: { ...data, confirmed_effects: confirmed },
             preserveScroll: true,
             // A refusal keeps the editor open, with what was typed.
             preserveState: true,
@@ -158,6 +163,12 @@ function TypeEditor({
                 toast.success(savedMessage(name, data));
             },
             onError: (errors) => {
+                setAsking(errors.effects !== undefined);
+                if (errors.effects) {
+                    setEffects(errors.effects);
+
+                    return;
+                }
                 const first = Object.entries(errors).sort(([a], [b]) => stepOfError(a) - stepOfError(b))[0];
                 if (first) {
                     refuse(stepOfError(first[0]), translateMessage(language, first[1]));
@@ -260,11 +271,20 @@ function TypeEditor({
                         {t('Continue')}
                     </Button>
                 ) : (
-                    <SubmitButton key="save" type="button" processing={processing} onClick={save}>
+                    <SubmitButton key="save" type="button" processing={processing} onClick={() => save()}>
                         {t(creating ? 'Create the type' : 'Save')}
                     </SubmitButton>
                 )}
             </div>
+            <ConfirmDialog
+                open={asking}
+                onOpenChange={setAsking}
+                title={t('Before you save')}
+                description={effects}
+                confirm={t('Save anyway')}
+                processing={processing}
+                onConfirm={() => save(effects)}
+            />
         </Tabs>
     );
 }

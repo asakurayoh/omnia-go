@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -460,4 +461,93 @@ func TestATypeWithItemsIsNotDeletedNorTakenOutOfTheirCollection(t *testing.T) {
 
 	assertTypes(t, vinyl, record.Name)
 	client.AssertDatabaseCount("collection_item_type", 1)
+}
+
+// typeOfBooks creates a type of books with three items in a collection: one with every
+// field, one with a title only, and one with a volume only.
+func typeOfBooks(t *testing.T, ctx context.Context, owner *laraveltest.Client) (models.Collection, models.ItemType, string) {
+	t.Helper()
+	shelf := createCollection(t, ctx, "Shelf")
+	owner.From(vinylTypes).PostJSON(vinylTypes, typeBody("Book", shelf)).AssertValid()
+	book := onlyType(t, ctx)
+	for _, values := range []models.ItemValues{
+		{"title": "Dune", "volume": "1.5", "read": models.Checked},
+		{"title": "Emma"},
+		{"volume": "3"},
+	} {
+		createItem(t, ctx, shelf, book, func(i *models.Item) { i.Values = db.NewJSON(values) })
+	}
+
+	return shelf, book, fmt.Sprintf("%s/%d", vinylTypes, book.ID)
+}
+
+func assertItems(t *testing.T, ctx context.Context, want ...models.ItemValues) {
+	t.Helper()
+	items, err := tenancy.Query[models.Item](ctx).OrderBy("id").Get(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]models.ItemValues, len(items))
+	for i, item := range items {
+		got[i] = item.Values.V
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the items are %v, want %v", got, want)
+	}
+}
+
+func TestOwnersConfirmWhatAChangeOfTypeErases(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf, book, address := typeOfBooks(t, vinyl, owner)
+	stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com"))
+	stamp := createType(t, stamps)
+	penny := createItem(t, stamps, createCollection(t, stamps, "Album", stamp), stamp)
+	all := []models.ItemValues{
+		{"title": "Dune", "volume": "1.5", "read": models.Checked}, {"title": "Emma"}, {"volume": "3"},
+	}
+	// Without its title, and with the volume as a "yes or no" that the heading doesn't need.
+	changed := typeBody("Book", shelf)
+	definition := at(changed, "definition")
+	definition["fields"] = definition["fields"].([]any)[1:]
+	at(definition, "fields", 0)["kind"] = "boolean"
+	heading := at(definition, "headings", 0)
+	heading["title"], heading["needs"] = heading["title"].([]any)[1:], []any{}
+	effects := "2 éléments : la valeur du champ « Title » sera effacée.\n" +
+		"2 éléments : la valeur du champ « Volume » sera effacée.\n" +
+		"2 éléments : aucun modèle d’entête ne leur convient. Omnia les appellera « Book sans titre »."
+
+	for _, confirmed := range []string{"", "1 élément : la valeur du champ « Title » sera effacée."} {
+		changed["confirmed_effects"] = confirmed
+		owner.From(vinylTypes).PutJSON(address, changed).AssertInvalidMessage("effects", effects)
+	}
+	assertItems(t, vinyl, all...)
+	if saved := onlyType(t, vinyl); len(saved.Definition.V.Fields) != 3 {
+		t.Errorf("a refused change was saved: %+v", saved.Definition.V)
+	}
+
+	changed["confirmed_effects"] = effects
+	owner.From(vinylTypes).PutJSON(address, changed).AssertRedirect(vinylTypes).AssertValid()
+	assertItems(t, vinyl, models.ItemValues{"read": models.Checked}, models.ItemValues{}, models.ItemValues{})
+	assertItems(t, stamps, penny.Values.V)
+	client.AssertDatabaseMissing("items", db.Values{"item_type_id": book.ID, "version": 1})
+}
+
+func TestAChangeThatCostsTheItemsNothingNeedsNoConfirmation(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf, _, address := typeOfBooks(t, vinyl, owner)
+	changed := typeBody("Novel", shelf)
+	at(changed, "definition", "fields", 0)["name"] = "Name"
+	at(changed, "definition", "fields", 0)["kind"] = "long_text"
+	at(changed, "definition", "fields", 1)["kind"] = "text"
+
+	owner.From(vinylTypes).PutJSON(address, changed).AssertValid()
+
+	assertItems(t, vinyl,
+		models.ItemValues{"title": "Dune", "volume": "1.5", "read": models.Checked},
+		models.ItemValues{"title": "Emma"},
+		models.ItemValues{"volume": "3"},
+	)
+	client.AssertDatabaseCount("items", 3)
 }
