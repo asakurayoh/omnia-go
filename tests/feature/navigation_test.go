@@ -23,7 +23,9 @@ func menuLink(itemType models.ItemType) map[string]any {
 func menuGroup(collection models.Collection, types ...models.ItemType) map[string]any {
 	links := []any{}
 	for _, itemType := range types {
-		links = append(links, menuLink(itemType))
+		link := menuLink(itemType)
+		link["count"] = 0
+		links = append(links, link)
 	}
 
 	return map[string]any{"id": collection.ID, "name": collection.Name, "types": links}
@@ -244,4 +246,22 @@ func TestOwnersGoToThePageOfANewTypeInItsFirstCollection(t *testing.T) {
 
 	response.AssertRedirect(typePage("/spaces/vinyl", first, onlyType(t, vinyl))).
 		AssertInertia("CollectionTypes/Show")
+}
+
+func TestTheMenuCountsTheItemsOfEachTypeInEachCollection(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	record, poster := createType(t, vinyl), createType(t, vinyl)
+	shelf, attic := createCollection(t, vinyl, "Shelf", record, poster), createCollection(t, vinyl, "Attic", record)
+	createItem(t, vinyl, shelf, record)
+	createItem(t, vinyl, shelf, record)
+	createItem(t, vinyl, attic, record)
+	stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com"))
+	stamp := createType(t, stamps)
+	createItem(t, stamps, createCollection(t, stamps, "Album", stamp), stamp)
+
+	owner.Get("/spaces/vinyl").
+		AssertProp("menu.collections.0.types.0.count", 2).
+		AssertProp("menu.collections.0.types.1.count", 0).
+		AssertProp("menu.collections.1.types.0.count", 1)
 }

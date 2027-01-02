@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
-import { totalOf } from '@/lib/item-counts';
+import { totalOf, useItemCount } from '@/lib/item-counts';
 import { cardList } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { useOrder } from '@/lib/use-order';
@@ -21,6 +21,7 @@ interface Props {
 
 export default function Index({ place, types, collections }: Props) {
     const t = useTranslate();
+    const { counted, formatted } = useItemCount();
     const address = `${place.path}/collections`;
     const [shown, reorder] = useOrder(collections, `${place.path}/collection-order`);
 
@@ -31,7 +32,7 @@ export default function Index({ place, types, collections }: Props) {
                 ? t('The collection is empty.')
                 : count === 1
                   ? t('1 item will be deleted with the collection.')
-                  : t(':count items will be deleted with the collection.', { count });
+                  : t(':count items will be deleted with the collection.', { count: formatted(count) });
 
         return collection.typeIds.length ? `${items} ${t('Its types stay in your space.')}` : items;
     }
@@ -89,6 +90,8 @@ export default function Index({ place, types, collections }: Props) {
                                             .filter((type) => collection.typeIds.includes(type.id))
                                             .map((type) => type.plural)
                                             .join(', ') || t('No types')}
+                                        {' · '}
+                                        {counted(totalOf(collection.itemCounts))}
                                     </span>
                                 </div>
                                 <CollectionDialog

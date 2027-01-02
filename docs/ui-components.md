@@ -115,6 +115,7 @@ as its children the button that fills the list, when there is something to expla
 Long lists have numbered pages: don't load rows as people scroll.
 
 1. In the handler, query the rows with `Paginate`, and call `OnEachSide(1)` on the result so that the numbers fit.
+   Redirect a number above the last page to the last one: deleting its only row leaves people there.
 2. In the page, type the prop as `Paginated` and put `Pagination` under the list, both from `@/components/pagination`. It
    shows nothing when there is a single page.
 

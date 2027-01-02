@@ -48,7 +48,7 @@ The address of the list of spaces is `places.AdminSpacesPath` in Go, and `spaces
 Under **Home**, the menu lists:
 
 1. Each [collection](catalogue.md#types-and-collections) that accepts a type, in order. Its name is a heading, not a
-   link. Under it are its types, in order, each linking to
+   link. Under it are its types, in order, each with its number of items. Each one links to
    [its page in that collection](catalogue.md#the-page-of-a-type-in-a-collection).
 2. **Organize**, with **Collections** and **Item types**, as long as the space has a type or a collection. A collection
    without a type is managed there.
@@ -95,7 +95,7 @@ open one disappears at once, without its animation.
 | Shared prop | Pages | What it holds |
 | --- | --- | --- |
 | `account` | Every place | The name and email of the account. The account menu of the column shows the name, or the email until the person [gives a name](first-sign-in.md) |
-| `menu` | Spaces only | The collections that accept a type, with their types, and whether the space has a type or a collection. `places/menu.go` reads them |
+| `menu` | Spaces only | The collections that accept a type, with their types and the number of items of each, and whether the space has a type or a collection. `places/menu.go` reads them |
 
 `menu` is an `inertia.Lazy` prop: it is read only when a page renders. A redirect therefore runs no query, and the page
 after a change shows it.

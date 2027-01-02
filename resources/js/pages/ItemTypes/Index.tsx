@@ -9,7 +9,7 @@ import type { ListedCollection, ListedType } from '@/components/type-editor/draf
 import { TypeEditorDialog } from '@/components/type-editor/type-editor-dialog';
 import { Button } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
-import { totalOf } from '@/lib/item-counts';
+import { totalOf, useItemCount } from '@/lib/item-counts';
 import { cardList } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
@@ -27,6 +27,7 @@ const collectionsStep = 4;
 
 export default function Index({ place, types, collections }: Props) {
     const t = useTranslate();
+    const { counted, formatted } = useItemCount();
     const address = `${place.path}/item-types`;
     const [shown, reorder] = useOrder(types, `${place.path}/item-type-order`);
     const [open, setOpen] = useState(false);
@@ -101,6 +102,8 @@ export default function Index({ place, types, collections }: Props) {
                                                 {names.length
                                                     ? t('in :collections', { collections: names.join(', ') })
                                                     : t('in no collection')}
+                                                {' · '}
+                                                {counted(items)}
                                             </span>
                                         </span>
                                     </button>
@@ -134,7 +137,7 @@ export default function Index({ place, types, collections }: Props) {
                                               ? t('1 item of this type remains. Delete it before you delete the type.')
                                               : t(
                                                     ':count items of this type remain. Delete them before you delete the type.',
-                                                    { count: items },
+                                                    { count: formatted(items) },
                                                 )
                                     }
                                 />

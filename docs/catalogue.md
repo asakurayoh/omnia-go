@@ -85,7 +85,8 @@ some of them:
 - A foreign key from `items` to `collection_item_type` refuses too, for an item added at the same moment. It uses "no
   action" rather than "restrict", which would also refuse the deletion of a collection with its items.
 
-`models.CountItems` counts the items of a space, by collection and type.
+`models.CountItems` counts the items of a space, by collection and type. The menu and the pages of types and of
+collections show these numbers too.
 
 ## What changing a type does to its items
 
@@ -195,7 +196,8 @@ without an [image](#the-image-of-an-item) shows the icon of its type, and an ima
 
 People choose a list or a grid. The browser remembers the choice for each type, and starts with the list. The page shows
 50 items, then links to the other pages, which open at their top. Their number is in the address, as `?page=2`. A number
-above the last page leads to the last one. Each item links to [its page](#the-page-of-an-item).
+above the last page leads to the last one. Adding an item leads to the first page, where it comes first. Each item links
+to [its page](#the-page-of-an-item).
 
 The dialog that adds an item starts with the image, then has one input for each field. It is sent to
 `/collections/{collection}/item-types/{item_type}/items`. When the server refuses an item because
