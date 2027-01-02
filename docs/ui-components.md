@@ -110,6 +110,16 @@ Use `CheckList`, from `@/components/check-list`:
 Use `EmptyState`, from `@/components/empty-state`, with an `icon` and a `title`. Add a `description`, and
 as its children the button that fills the list, when there is something to explain or to do.
 
+## Split a long list into pages
+
+Long lists have numbered pages: don't load rows as people scroll.
+
+1. In the handler, query the rows with `Paginate`, and call `OnEachSide(1)` on the result so that the numbers fit.
+2. In the page, type the prop as `Paginated` and put `Pagination` under the list, both from `@/components/pagination`. It
+   shows nothing when there is a single page.
+
+`handlers/collectiontypes` and `resources/js/pages/CollectionTypes/Show.tsx` are an example.
+
 ## Add a component
 
 1. Check that the component isn't already in `resources/js/components/ui/`.

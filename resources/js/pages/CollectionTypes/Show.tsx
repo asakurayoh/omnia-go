@@ -1,4 +1,4 @@
-import { InfiniteScroll, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { LayoutGridIcon, ListIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ItemDialog } from '@/components/item-dialog';
 import { ItemName, type ItemNameText } from '@/components/item-name';
 import { ItemThumbnail } from '@/components/item-thumbnail';
+import { type Paginated, Pagination } from '@/components/pagination';
 import type { Field } from '@/components/type-editor/draft';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -27,8 +28,8 @@ interface Props {
         icon: string;
         definition: { image_label: string; fields: Field[] };
     };
-    /** Those loaded so far, the last one added first. */
-    items: { data: (ItemNameText & { id: number; thumbnail: string })[] };
+    /** A page of them, the last one added first. */
+    items: Paginated<ItemNameText & { id: number; thumbnail: string }>;
 }
 
 const displays: { value: ItemDisplay; label: Text; Icon: typeof ListIcon }[] = [
@@ -40,7 +41,6 @@ export default function Show({ place, collection, type, items }: Props) {
     const t = useTranslate();
     const [display, setDisplay] = useItemDisplay(type.id);
     const [adding, setAdding] = useState(false);
-    const [answers, setAnswers] = useState(0);
     const empty = items.data.length === 0;
     const grid = display === 'grid';
     const itemsAddress = `${collectionTypePath(place, collection.id, type.id)}/items`;
@@ -97,21 +97,8 @@ export default function Show({ place, collection, type, items }: Props) {
                     </Button>
                 </EmptyState>
             ) : (
-                <div>
-                    {/* A new key forgets the pages loaded so far, which the answer to an addition replaces. */}
-                    <InfiniteScroll
-                        key={answers}
-                        data="items"
-                        as="ul"
-                        onlyNext
-                        preserveUrl
-                        className={grid ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4' : cardList}
-                        loading={
-                            <p role="status" className="py-4 text-center text-sm text-muted-foreground">
-                                {t('Loading…')}
-                            </p>
-                        }
-                    >
+                <>
+                    <ul className={grid ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4' : cardList}>
                         {items.data.map((item) => (
                             <li
                                 key={item.id}
@@ -135,17 +122,12 @@ export default function Show({ place, collection, type, items }: Props) {
                                 </Link>
                             </li>
                         ))}
-                    </InfiniteScroll>
-                </div>
+                    </ul>
+                    <Pagination pages={items} />
+                </>
             )}
             {/* Outside the two states, so that it stays open when the list stops being empty. */}
-            <ItemDialog
-                open={adding}
-                onOpenChange={setAdding}
-                address={itemsAddress}
-                type={type}
-                onAnswered={() => setAnswers((count) => count + 1)}
-            />
+            <ItemDialog open={adding} onOpenChange={setAdding} address={itemsAddress} type={type} />
         </PlaceLayout>
     );
 }

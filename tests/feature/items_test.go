@@ -3,7 +3,6 @@ package feature_test
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"reflect"
 	"strings"
 	"testing"
@@ -124,12 +123,19 @@ func TestALongListComesInPages(t *testing.T) {
 		createItem(t, vinyl, shelf, book)
 	}
 
-	response := owner.Get(page).AssertPropCount("items.data", 50)
-
-	next := response.Prop[string]("items.next_cursor")
-	owner.Get(page+"?cursor="+url.QueryEscape(next)).
+	owner.Get(page).
+		AssertPropCount("items.data", 50).
+		AssertProp("items.current_page", 1).
+		AssertProp("items.last_page", 2)
+	owner.Get(page+"?page=2").
 		AssertPropCount("items.data", 1).
 		AssertProp("items.data.0.id", first.ID)
+
+	// The last page is gone with its only item.
+	if err := actions.DeleteItem(vinyl, first); err != nil {
+		t.Fatal(err)
+	}
+	owner.Get(page+"?page=2").AssertPropCount("items.data", 50).AssertProp("items.current_page", 1)
 }
 
 func TestAnItemIsNotAddedWithATypeThatItsCollectionStoppedAccepting(t *testing.T) {

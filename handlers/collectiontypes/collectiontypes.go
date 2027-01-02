@@ -2,8 +2,6 @@
 package collectiontypes
 
 import (
-	"context"
-
 	tenancy "github.com/orhan17/laravel-tenancy-go"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
@@ -71,6 +69,15 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	items, err := itemsOf(r, collection, itemType)
+	if err != nil {
+		return web.Fail(err)
+	}
+	// The last item of the last page was deleted, or the address is an old one.
+	if items.CurrentPage() > items.LastPage() {
+		return web.Redirect(items.URL(items.LastPage()))
+	}
+
 	head.Merge(r, head.Head{Title: itemType.Plural})
 	shownCollection, shownType := Shown(collection, itemType)
 
@@ -78,8 +85,7 @@ func Show(r *web.Request) *web.Response {
 		"place":      places.Current(r),
 		"collection": shownCollection,
 		"type":       shownType,
-		// Only r is sure to run for the tenant of the space.
-		"items": inertia.Scroll(func(context.Context) (any, error) { return itemsOf(r, collection, itemType) }),
+		"items":      items,
 	})
 }
 
@@ -89,17 +95,17 @@ func itemsOf(
 	r *web.Request,
 	collection models.Collection,
 	itemType models.ItemType,
-) (*pagination.CursorPaginator[listedItem], error) {
+) (*pagination.Paginator[listedItem], error) {
 	items, err := tenancy.Query[models.Item](r).
 		WhereEq("collection_id", collection.ID).
 		WhereEq("item_type_id", itemType.ID).
 		OrderByDesc("id").
-		CursorPaginate(r, r.Page(itemsPerPage))
+		Paginate(r, r.Page(itemsPerPage))
 	if err != nil {
 		return nil, err
 	}
 
-	return items.Map(func(item models.Item) listedItem {
+	return items.OnEachSide(1).Map(func(item models.Item) listedItem {
 		return listedItem{
 			ID:        item.ID,
 			Thumbnail: places.Current(r).ItemImagePath(item, item.Thumbnail),

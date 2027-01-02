@@ -193,8 +193,9 @@ shows the items of the type in the collection, the last one added first, by thei
 without an [image](#the-image-of-an-item) shows the icon of its type, and an image is cropped to its frame. It gives a
 404 error when the collection doesn't accept the type, or when either belongs to another space.
 
-People choose a list or a grid. The browser remembers the choice for each type, and starts with the list. The page loads
-50 items, then the next ones as people scroll near the end. Each item links to [its page](#the-page-of-an-item).
+People choose a list or a grid. The browser remembers the choice for each type, and starts with the list. The page shows
+50 items, then links to the other pages, which open at their top. Their number is in the address, as `?page=2`. A number
+above the last page leads to the last one. Each item links to [its page](#the-page-of-an-item).
 
 The dialog that adds an item starts with the image, then has one input for each field. It is sent to
 `/collections/{collection}/item-types/{item_type}/items`. When the server refuses an item because
