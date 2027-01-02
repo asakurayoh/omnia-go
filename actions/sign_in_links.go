@@ -22,15 +22,16 @@ import (
 var ErrSignInLinkRefused = errors.New("the sign-in link is refused")
 
 // CreateSignInLink returns a link that signs the super admin in, once, to the
-// space. Whoever has the link can use it: never show or log it.
-func CreateSignInLink(ctx context.Context, space *models.Space, admin *models.User) (string, error) {
+// space that they open from this sign-in to the admin. Whoever has the link can use
+// it: never show or log it.
+func CreateSignInLink(ctx context.Context, space *models.Space, admin *models.User, signInID int64) (string, error) {
 	now := date.Now(ctx)
 	if _, err := model.Query[models.SignInLink]().WhereLe("expires_at", now).Delete(ctx); err != nil {
 		return "", err
 	}
 
 	expiresAt := now.Add(models.SignInLinkLifetime)
-	link := models.SignInLink{SpaceID: space.ID, UserID: admin.ID, ExpiresAt: expiresAt}
+	link := models.SignInLink{SpaceID: space.ID, UserID: admin.ID, AdminSignInID: signInID, ExpiresAt: expiresAt}
 	if err := model.Create(ctx, &link); err != nil {
 		return "", err
 	}
@@ -43,30 +44,30 @@ func CreateSignInLink(ctx context.Context, space *models.Space, admin *models.Us
 }
 
 // RedeemSignInLink uses up the link, requested at this address of the space, and
-// returns its account, or ErrSignInLinkRefused.
-func RedeemSignInLink(ctx context.Context, space *models.Space, address *url.URL) (*models.User, error) {
+// returns its account and the ID of its sign-in to the admin, or ErrSignInLinkRefused.
+func RedeemSignInLink(ctx context.Context, space *models.Space, address *url.URL) (*models.User, int64, error) {
 	err := signInLinkSigner(ctx, space).Verify(address)
 	if errors.Is(err, urls.ErrInvalidSignature) || errors.Is(err, urls.ErrExpired) {
-		return nil, ErrSignInLinkRefused
+		return nil, 0, ErrSignInLinkRefused
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	link, err := useSignInLink(ctx, space, address.Query().Get("link"))
 	if err != nil {
-		return nil, refusedIfMissing(err)
+		return nil, 0, refusedIfMissing(err)
 	}
 	user, err := model.Find[models.User](ctx, link.UserID)
 	if err != nil {
-		return nil, refusedIfMissing(err)
+		return nil, 0, refusedIfMissing(err)
 	}
 	// The access to the space isn't enough: its owner has it without being a super admin.
 	if !places.Admin.Allows(&user) {
-		return nil, ErrSignInLinkRefused
+		return nil, 0, ErrSignInLinkRefused
 	}
 
-	return &user, nil
+	return &user, link.AdminSignInID, nil
 }
 
 // useSignInLink deletes the link and returns it, or a db.NotFoundError. Its lock

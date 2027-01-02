@@ -13,8 +13,5 @@ export function accountLinks(place: Place): { href: string; label: Text; Icon: L
 }
 
 export function signOut(place: Place) {
-    // The server asks for it too, but only the next page of the same session hears it: a space opened
-    // from the admin leads back there, in another session.
-    router.clearHistory();
     router.post(`${place.path}/sign-out`);
 }

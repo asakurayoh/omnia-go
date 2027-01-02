@@ -12,7 +12,7 @@ import (
 
 const (
 	intendedPage = "intended"
-	openedBy     = "opened-by"
+	openedFrom   = "opened-from"
 )
 
 // account is the signed-in account, as the navigation of every page shows it.
@@ -24,10 +24,19 @@ type account struct {
 
 // RequireAccess sends people without access to the current place to its sign-in
 // page, and shares their account with the pages of those who have it, with the
-// menu of the space when the place is one.
+// menu of the space when the place is one. A space that closed with the admin leads
+// back there.
 type RequireAccess struct{}
 
 func (RequireAccess) Handle(r *web.Request, next web.Next) *web.Response {
+	closed, err := closeWithAdmin(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if closed {
+		return RedirectToAdmin(r)
+	}
+
 	if hasAccess(r) {
 		// Only here: sign-in pages must answer the same to everyone.
 		user := models.CurrentUser(r)
@@ -57,6 +66,9 @@ func rememberIntended(r *web.Request) {
 type RedirectIfAccess struct{}
 
 func (RedirectIfAccess) Handle(r *web.Request, next web.Next) *web.Response {
+	if _, err := closeWithAdmin(r); err != nil {
+		return web.Fail(err)
+	}
 	if hasAccess(r) {
 		return web.Redirect(Current(r).HomePath())
 	}
@@ -90,18 +102,4 @@ func hasAccess(r *web.Request) bool {
 	}
 
 	return place.AllowsCode(user) || OpenedFromAdmin(r)
-}
-
-// Open gives the super admin access to the current space until the session ends.
-// Their role isn't enough: a space opens from the admin, one at a time.
-func Open(r *web.Request, admin *models.User) {
-	r.Session().Put(Current(r).SessionKey(openedBy), admin.AuthIdentifier())
-}
-
-// OpenedFromAdmin reports whether the signed-in account entered the current space
-// through Open, rather than with a code.
-func OpenedFromAdmin(r *web.Request) bool {
-	user := models.CurrentUser(r)
-
-	return user != nil && r.Session().ValueOr(Current(r).SessionKey(openedBy), "") == user.AuthIdentifier()
 }

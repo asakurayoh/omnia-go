@@ -24,7 +24,12 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	link, err := actions.CreateSignInLink(r, &space, models.CurrentUser(r))
+	admin := models.CurrentUser(r)
+	signInID, err := places.AdminSignInID(r, admin)
+	if err != nil {
+		return web.Fail(err)
+	}
+	link, err := actions.CreateSignInLink(r, &space, admin, signInID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -44,7 +49,7 @@ func Store(r *web.Request) *web.Response {
 // nothing: the sign-in page leads those who already have access to the home page.
 func Show(r *web.Request) *web.Response {
 	place := places.Current(r)
-	user, err := actions.RedeemSignInLink(r, place.Space, r.URL)
+	user, signInID, err := actions.RedeemSignInLink(r, place.Space, r.URL)
 	if errors.Is(err, actions.ErrSignInLinkRefused) {
 		return places.RedirectFromLink(place.SignInPath())
 	}
@@ -55,7 +60,7 @@ func Show(r *web.Request) *web.Response {
 	if err := sessions.Start(r, user); err != nil {
 		return web.Fail(err)
 	}
-	places.Open(r, user)
+	places.Open(r, signInID)
 
 	return places.RedirectFromLink(place.HomePath())
 }

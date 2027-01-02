@@ -271,8 +271,13 @@ func TestTheLinkOfADeletedSpaceDoesNotOpenANewOneOnItsHost(t *testing.T) {
 		t.Fatal(err)
 	}
 	newer := subdomainSpace(t, client, "other", "marie@example.com")
+	signIn, err := model.Query[models.AdminSignIn]().First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
 	err = db.Table("sign_in_links").Insert(client.Context(), db.Values{
-		"id": address.Query().Get("link"), "space_id": newer.ID, "user_id": admin.ID, "expires_at": client.Now().Add(time.Minute),
+		"id": address.Query().Get("link"), "space_id": newer.ID, "user_id": admin.ID, "admin_sign_in_id": signIn.ID,
+		"expires_at": client.Now().Add(time.Minute),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -416,17 +421,95 @@ func TestSigningOutOfASpaceOpenedFromTheAdminLeadsBackThere(t *testing.T) {
 
 			res := tab.WithoutRedirects().WithHeader("X-Inertia", "true").Post(test.root+"/sign-out", nil).AssertGuest()
 
-			header := "Location"
-			if test.access != models.InternalSpace {
-				// Inertia can't follow a redirect to another host.
-				res.AssertStatus(http.StatusConflict)
-				header = "X-Inertia-Location"
-			}
-			res.AssertHeader(header, test.leaves)
+			res.AssertStatus(http.StatusConflict).AssertHeader("X-Inertia-Location", test.leaves)
 			tab.Get(test.root + "/profile").AssertRedirectContains("/sign-in")
 			client.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
 		})
 	}
+}
+
+func signInToAdmin(t *testing.T, client *laraveltest.Client, emails *mailtest.Fake, admin models.User) *laraveltest.Client {
+	t.Helper()
+	browser := client.NewBrowser()
+	askForCode(browser, admin.Email)
+	enterCode(browser, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
+
+	return browser
+}
+
+func TestSigningOutOfTheAdminClosesTheSpacesOpenedFromThere(t *testing.T) {
+	for name, test := range map[string]struct {
+		access      models.SpaceAccess
+		owner       string
+		root, admin string
+	}{
+		"internal":        {models.InternalSpace, "marie@example.com", "/spaces/acme", "/admin"},
+		"subdomain":       {models.SubdomainSpace, "marie@example.com", subdomainAddress, "http://example.com/admin"},
+		"domain":          {models.DomainSpace, "marie@example.com", domainAddress, "http://example.com/admin"},
+		"their own space": {models.SubdomainSpace, "admin@example.com", subdomainAddress, "http://example.com/admin"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := tests.New(t)
+			emails := mailtest.New(client)
+			admin := createSuperAdmin(client, "admin@example.com")
+			details := newSpace("acme", test.owner)
+			details.Access, details.Domain = test.access, "collection-acme.test"
+			space := spaceWith(t, client, details)
+			browser := signInToAdmin(t, client, emails, admin)
+			tabs := []*laraveltest.Client{client.NewBrowser(), client.NewBrowser(), client.NewBrowser()}
+			for _, tab := range tabs {
+				tab.Get(signInLink(t, browser, space)).AssertAuthenticatedAs(&admin)
+			}
+			unused := signInLink(t, browser, space)
+
+			browser.Post("/admin/sign-out", nil).AssertGuest()
+
+			tabs[0].WithoutRedirects().Get(test.root+"/profile").AssertHeader("Location", test.admin).AssertGuest()
+			tabs[0].Get(test.root + "/profile").AssertRedirectContains("/sign-in").AssertSee(`"clearHistory":true`)
+			tabs[1].WithoutRedirects().WithHeader("X-Inertia", "true").Put(test.root+"/profile", url.Values{"name": {"Changed"}}).
+				AssertStatus(http.StatusConflict).
+				AssertHeader("X-Inertia-Location", test.admin)
+			client.AssertDatabaseMissing("users", db.Values{"name": "Changed"})
+			tabs[2].Get(test.root + "/sign-in").AssertOK().AssertGuest()
+			client.NewBrowser().Get(unused).AssertRedirectContains("/sign-in").AssertGuest()
+		})
+	}
+}
+
+func TestSigningOutOfTheAdminLeavesTheOtherSignIns(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	admin := createSuperAdmin(client, "admin@example.com")
+	space := subdomainSpace(t, client, "acme", admin.Email)
+	here, elsewhere := signInToAdmin(t, client, emails, admin), signInToAdmin(t, client, emails, admin)
+	opened, withCode := client.NewBrowser(), client.NewBrowser()
+	opened.Get(signInLink(t, elsewhere, space)).AssertAuthenticatedAs(&admin)
+	askForCodeAt(withCode, subdomainAddress, admin.Email)
+	enterCodeAt(withCode, subdomainAddress, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
+
+	here.Post("/admin/sign-out", nil).AssertGuest()
+
+	for _, browser := range []*laraveltest.Client{opened, withCode} {
+		browser.Get(subdomainAddress + "/profile").AssertOK().AssertAuthenticatedAs(&admin)
+	}
+	elsewhere.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
+}
+
+// The internal spaces share a session, which a later opening takes over.
+func TestANewSignInToTheAdminReopensOnlyWhatItOpens(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	admin := createSuperAdmin(client, "admin@example.com")
+	vinyl := ownedSpace(t, client, "vinyl", "marie@example.com")
+	stamps := ownedSpace(t, client, "stamps", "marie@example.com")
+	browser, tab := signInToAdmin(t, client, emails, admin), client.NewBrowser()
+	tab.Get(signInLink(t, browser, vinyl)).AssertAuthenticatedAs(&admin)
+	browser.Post("/admin/sign-out", nil)
+
+	tab.Get(signInLink(t, signInToAdmin(t, client, emails, admin), stamps)).AssertAuthenticatedAs(&admin)
+
+	tab.Get("/spaces/stamps/profile").AssertOK()
+	tab.Get("/spaces/vinyl/profile").AssertRedirect("/spaces/vinyl/sign-in")
 }
 
 func TestSigningOutOfASpaceEnteredWithACodeLeadsToItsSignInPage(t *testing.T) {
