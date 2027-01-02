@@ -9,7 +9,6 @@ import (
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/lang"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -122,7 +121,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return done(r, model.Delete(r, &collection), "The collection was deleted.")
+	return done(r, actions.DeleteCollection(r, &collection), "The collection was deleted.")
 }
 
 // done answers a change: back to the list with the message, or with what went wrong.

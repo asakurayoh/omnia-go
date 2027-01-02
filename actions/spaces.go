@@ -81,7 +81,7 @@ func CreateSpace(ctx context.Context, details NewSpace) error {
 }
 
 // DeleteSpace deletes the space, its tenant and the sign-in codes sent for it, all
-// or nothing. The accounts remain. When the space is already deleted, the error is
+// or nothing, then the images of its items. The accounts remain. When the space is already deleted, the error is
 // a db.NotFoundError.
 func DeleteSpace(ctx context.Context, space models.Space) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -96,7 +96,26 @@ func DeleteSpace(ctx context.Context, space models.Space) error {
 			return err
 		}
 
+		// The disk is that of the tenant, which an admin isn't in.
+		tenant := &tenancy.Tenant{ID: space.TenantID}
+		inSpace, err := tenancy.Initialize(ctx, tenant)
+		if err != nil {
+			return err
+		}
+		// Nothing can be added meanwhile, whose image would stay behind. The types first,
+		// as for an item being saved: the other order could lock them both out.
+		if _, err := tenancy.Query[models.ItemType](inSpace).LockForUpdate().Pluck[int64](inSpace, "id"); err != nil {
+			return err
+		}
+		if _, err := db.Table("tenants").WhereEq("id", tenant.ID).LockForUpdate().Pluck[string](ctx, "id"); err != nil {
+			return err
+		}
+		// By their names, as a newer space can have the same disk by then.
+		if err := deleteImagesWith(inSpace, tenancy.Query[models.Item](inSpace)); err != nil {
+			return err
+		}
+
 		// Deleting the tenant deletes the space too, and its sign-in links.
-		return tenancy.Delete(ctx, &tenancy.Tenant{ID: space.TenantID})
+		return tenancy.Delete(ctx, tenant)
 	})
 }

@@ -104,11 +104,13 @@ func TestTheItemsOfATypeInACollectionAreListedLastAddedFirst(t *testing.T) {
 		AssertProp("type.definition.image_label", "Cover").
 		AssertProp("items.data", []any{
 			map[string]any{
-				"id": dune.ID, "subtitle": []any{},
+				"id": dune.ID, "thumbnail": "", "subtitle": []any{},
 				"title": []any{piece("Dune", false), piece(", volume 1,5 ", true)},
 			},
 			// No heading suits it: the only one needs a volume.
-			map[string]any{"id": emma.ID, "subtitle": []any{}, "title": []any{piece("Book sans titre", false)}},
+			map[string]any{
+				"id": emma.ID, "thumbnail": "", "subtitle": []any{}, "title": []any{piece("Book sans titre", false)},
+			},
 		})
 	owner.Get(typePage("/spaces/vinyl", shelf, film)).AssertNotFound()
 }
@@ -136,7 +138,7 @@ func TestAnItemIsNotAddedWithATypeThatItsCollectionStoppedAccepting(t *testing.T
 	_, book, _ := bookShelf(t, vinyl, owner)
 	attic := createCollection(t, vinyl, "Attic")
 
-	if err := actions.CreateItem(vinyl, attic.ID, book.ID, map[string]string{"title": "Dune"}); !db.IsNotFound(err) {
+	if err := actions.CreateItem(vinyl, attic.ID, book.ID, actions.ItemDetails{Typed: map[string]string{"title": "Dune"}}); !db.IsNotFound(err) {
 		t.Errorf("the error is %v", err)
 	}
 }

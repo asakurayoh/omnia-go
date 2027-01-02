@@ -16,6 +16,7 @@
 /node_modules
 /public/build
 /public/hot
+/storage/app/tenants
 /storage/framework/air
 /storage/framework/air-queue
 Thumbs.db

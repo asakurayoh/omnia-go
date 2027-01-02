@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
+	"go.laravel.com/web"
 
 	"app/models"
 )
@@ -21,21 +22,38 @@ func (e *InvalidItemError) Error() string {
 	return "the type refuses the values of the item"
 }
 
-// CreateItem adds an item to a collection that accepts its type, with what someone
-// typed in its fields, by their ID. When the collection doesn't accept the type, or no
+// ItemDetails is what people choose about an item.
+type ItemDetails struct {
+	// Typed is what they typed in its fields, by the ID of the field.
+	Typed map[string]string
+	// Image is the new main image. Without one, the item keeps its own.
+	Image *web.Upload
+	// RemoveImage leaves the item without an image. A new image goes before it.
+	RemoveImage bool
+}
+
+// CreateItem adds an item to a collection that accepts its type. When the collection doesn't accept the type, or no
 // longer does, the error is a db.NotFoundError.
-func CreateItem(ctx context.Context, collectionID, itemTypeID int64, typed map[string]string) error {
+func CreateItem(ctx context.Context, collectionID, itemTypeID int64, details ItemDetails) error {
+	return withImage(ctx, details.Image, func(original, thumbnail *string) error {
+		return createItem(ctx, details.Typed, models.Item{
+			CollectionID: collectionID,
+			ItemTypeID:   itemTypeID,
+			Image:        original,
+			Thumbnail:    thumbnail,
+		})
+	})
+}
+
+func createItem(ctx context.Context, typed map[string]string, item models.Item) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		values, err := checkValues(ctx, itemTypeID, typed)
+		values, err := checkValues(ctx, item.ItemTypeID, typed)
 		if err != nil {
 			return err
 		}
 
-		err = model.Create(ctx, &models.Item{
-			CollectionID: collectionID,
-			ItemTypeID:   itemTypeID,
-			Values:       db.NewJSON(values),
-		})
+		item.Values = db.NewJSON(values)
+		err = model.Create(ctx, &item)
 		if db.FailureOf(err) == db.ForeignKeyViolation {
 			return &db.NotFoundError{Table: "collection_item_type"}
 		}
@@ -47,10 +65,21 @@ func CreateItem(ctx context.Context, collectionID, itemTypeID int64, typed map[s
 // ErrItemChanged means that an item was saved since the page that changes it opened.
 var ErrItemChanged = errors.New("the item has another version by now")
 
-// UpdateItem replaces the values of the item with what someone typed in its fields,
-// by their ID. The version is the one that they saw: the error is ErrItemChanged when
-// the item has another one by now.
-func UpdateItem(ctx context.Context, item models.Item, version int64, typed map[string]string) error {
+// UpdateItem replaces the values of the item, and its image if asked. The version is
+// the one that the person saw: the error is ErrItemChanged when the item has another
+// one by now.
+func UpdateItem(ctx context.Context, item models.Item, version int64, details ItemDetails) error {
+	return withImage(ctx, details.Image, func(original, thumbnail *string) error {
+		changes := db.Values{}
+		if original != nil || details.RemoveImage {
+			changes = db.Values{"image": original, "thumbnail": thumbnail}
+		}
+
+		return updateItem(ctx, item, version, details.Typed, changes)
+	})
+}
+
+func updateItem(ctx context.Context, item models.Item, version int64, typed map[string]string, changes db.Values) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		// The type first, as UpdateItemType does: the other order could lock them both out.
 		values, invalid := checkValues(ctx, item.ItemTypeID, typed)
@@ -69,7 +98,29 @@ func UpdateItem(ctx context.Context, item models.Item, version int64, typed map[
 			return invalid
 		}
 
-		return model.Update(ctx, &current, db.Values{"values": db.NewJSON(values), "version": version + 1})
+		if _, replaced := changes["image"]; replaced {
+			if err := deleteImagesAfterCommit(ctx, current.ImageNames()); err != nil {
+				return err
+			}
+		}
+		changes["values"], changes["version"] = db.NewJSON(values), version+1
+
+		return model.Update(ctx, &current, changes)
+	})
+}
+
+// DeleteItem deletes the item, and its image.
+func DeleteItem(ctx context.Context, item models.Item) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		current, err := tenancy.Query[models.Item](ctx).LockForUpdate().Find(ctx, item.ID)
+		if err != nil {
+			return err
+		}
+		if err := deleteImagesAfterCommit(ctx, current.ImageNames()); err != nil {
+			return err
+		}
+
+		return model.Delete(ctx, &current)
 	})
 }
 

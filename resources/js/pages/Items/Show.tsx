@@ -22,13 +22,17 @@ interface Props {
         name: string;
         plural: string;
         icon: string;
-        definition: { fields: Field[]; page: PageAreas };
+        definition: { image_label: string; fields: Field[]; page: PageAreas };
     };
     item: ItemNameText & {
         id: number;
         version: number;
         /** By the ID of the field. An empty field has none. */
         values: Record<string, string>;
+        /** The address of the original of the main image, or empty. */
+        image: string;
+        /** The address of its small copy, or empty. */
+        thumbnail: string;
     };
 }
 
@@ -72,7 +76,7 @@ export default function Show({ place, collection, type, item }: Props) {
                 </div>
             </div>
             <div className="grid items-start gap-7 lg:grid-cols-[14rem_minmax(0,1fr)]">
-                <ItemThumbnail icon={type.icon} className="aspect-square w-40 lg:w-full" />
+                <MainImage key={item.thumbnail} item={item} icon={type.icon} label={type.definition.image_label} />
                 <div className="flex min-w-0 flex-col gap-6 wrap-anywhere">
                     <div className="flex flex-col gap-1">
                         <h1 className="text-2xl font-semibold">
@@ -95,6 +99,33 @@ export default function Show({ place, collection, type, item }: Props) {
             </div>
             <ItemDialog open={editing} onOpenChange={setEditing} address={address} item={item} type={type} />
         </PlaceLayout>
+    );
+}
+
+/** The whole image of an item, which opens the original in a new tab, or the icon of its type. */
+function MainImage({ item, icon, label }: { item: Props['item']; icon: string; label: string }) {
+    const t = useTranslate();
+    const [failed, setFailed] = useState(false);
+
+    if (!item.image || failed) {
+        return <ItemThumbnail icon={icon} className="aspect-square w-40 lg:w-full" />;
+    }
+
+    return (
+        <a
+            href={item.image}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('Open the image: :name', { name: label })}
+            className="w-fit max-w-full rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+            <img
+                src={item.thumbnail}
+                alt=""
+                onError={() => setFailed(true)}
+                className="max-h-72 max-w-full rounded-lg lg:max-h-96"
+            />
+        </a>
     );
 }
 

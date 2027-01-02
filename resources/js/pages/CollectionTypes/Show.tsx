@@ -20,9 +20,15 @@ import { collectionTypePath, type Place } from '@/types/place';
 interface Props {
     place: Place;
     collection: { id: number; name: string };
-    type: { id: number; name: string; plural: string; icon: string; definition: { fields: Field[] } };
+    type: {
+        id: number;
+        name: string;
+        plural: string;
+        icon: string;
+        definition: { image_label: string; fields: Field[] };
+    };
     /** Those loaded so far, the last one added first. */
-    items: { data: (ItemNameText & { id: number })[] };
+    items: { data: (ItemNameText & { id: number; thumbnail: string })[] };
 }
 
 const displays: { value: ItemDisplay; label: Text; Icon: typeof ListIcon }[] = [
@@ -122,6 +128,7 @@ export default function Show({ place, collection, type, items }: Props) {
                                 >
                                     <ItemThumbnail
                                         icon={type.icon}
+                                        src={item.thumbnail}
                                         className={grid ? 'aspect-4/3 w-full' : 'size-10'}
                                     />
                                     <ItemName name={item} />
