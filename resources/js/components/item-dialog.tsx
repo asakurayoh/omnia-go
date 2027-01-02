@@ -27,8 +27,6 @@ interface Props {
     /** The item to edit. Without it, the dialog adds one. */
     item?: { version: number; values: Record<string, string>; thumbnail: string };
     type: { name: string; icon: string; definition: { image_label: string; fields: Field[] } };
-    /** Called once the server has answered with the items and the type as they are now. */
-    onAnswered?: () => void;
 }
 
 /** Adds or edits an item of a type, with an input for each of its fields. */
@@ -66,8 +64,7 @@ function ItemForm({
     fields,
     firstField,
     onSaved,
-    onAnswered,
-}: Pick<Props, 'address' | 'item' | 'onAnswered'> & {
+}: Pick<Props, 'address' | 'item'> & {
     icon: string;
     imageLabel: string;
     fields: Field[];
@@ -136,15 +133,10 @@ function ItemForm({
             ...(remove_image && { remove_image }),
         }));
         form.submit(item ? 'put' : 'post', address, {
-            preserveScroll: true,
-            onSuccess: () => {
-                onSaved();
-                onAnswered?.();
-            },
-            onError: () => {
-                setRefusals((count) => count + 1);
-                onAnswered?.();
-            },
+            // A new item is at the top of the list.
+            preserveScroll: item ? true : 'errors',
+            onSuccess: onSaved,
+            onError: () => setRefusals((count) => count + 1),
         });
     }
 
