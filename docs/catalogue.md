@@ -9,7 +9,7 @@ are, how they're linked and ordered, and where the code is. Items don't exist ye
 | --- | --- | --- |
 | What it is | A kind of item, such as books: its name, plural, icon, fields and page layout | A group of items that belong together |
 | Model | `ItemType`, in `models/item_type.go` | `Collection`, in `models/collection.go` |
-| Page | None yet | `/collections`, in the space |
+| Page | `/item-types`, in the space | `/collections`, in the space |
 
 A collection accepts one or several types, and a type can be in several collections. The table `collection_item_type`
 holds these links. Deleting a collection removes its links and keeps its types.
@@ -18,7 +18,62 @@ Both belong to one space. Before you query or write them, read
 [What keeps the data of spaces apart](spaces.md#what-keeps-the-data-of-spaces-apart).
 
 A type stores the key of its icon. `resources/js/lib/type-icons.ts` maps each key to a
-[Lucide](https://lucide.dev/icons/) component and a label, and an unknown key shows the shapes icon.
+[Lucide](https://lucide.dev/icons/) component and a label, and an unknown key shows the shapes icon. The server accepts
+the keys of `models.TypeIcons` only, and a test fails when the two lists differ.
+
+## What the definition of a type holds
+
+The column `definition` of `item_types` holds a `models.ItemDefinition`, as JSON:
+
+| Part | What it says |
+| --- | --- |
+| `image_label` | The name of the main image, which every type has |
+| `fields` | What to note about an item: for each field, its ID, name, kind (`text`, `long_text`, `number` or `boolean`) and whether it's required. A `boolean` field is never required |
+| `headings` | The header models of the editor, called headings in the code. They name an item: the fields of a title zone and of a subtitle zone, and the condition of the model |
+| `page` | The fields of the three areas of the page of an item, `wide`, `narrow` and `full`, and whether each shows its label |
+
+In a heading, a field can come with a text before it and one after it, such as `, volume `. Their spaces count: the
+`TrimStrings` middleware leaves these two values as typed, through an exception in `bootstrap/app.go`.
+
+The browser isn't trusted: the `Rules` methods in `models/item_definition.go` refuse a definition that doesn't hold
+together, such as a heading without a title or a page that names a deleted field. A type has 1 to 100 fields, whose names
+are unique whatever the case, and 1 to 20 headings. The texts before and after a field have 50 characters at most.
+
+### How a heading is chosen
+
+The headings are in order of priority. An item uses the first one whose condition it meets: every field in `needs` is
+filled. When no heading suits an item, it is named after its type, as in "Book without a title".
+
+A heading with an empty `needs` suits every item, so the editor warns that those after it are never used, and adds a new
+heading before it. The first field put in the title zone of that new heading becomes its condition, unless it already has
+one.
+
+Items don't exist yet, so nothing reads the headings or the page outside the editor.
+
+### Why fields have an ID
+
+Headings and the page name a field by its ID, which the browser makes when the field is added and which never changes.
+A field can therefore be renamed without leaving its headings or the page.
+
+## The page of types
+
+Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its types.
+Deleting a type removes it from the collections that accept it, and keeps the collections. A name is unique in the
+space, whatever the case.
+
+The editor creates a type in five steps and edits it in five tabs: definition, fields, header, page and collections. A
+new type starts with the shapes icon, a main image named "Image" and a required text field, "Title", in the title zone of
+its only heading.
+
+Choosing a collection is optional:
+
+| Collections of the space | What the editor offers for a new type |
+| --- | --- |
+| None | To create the first one, "My collection", with the type. A space that has one by then ignores that request |
+| One | It is already checked |
+| Several | None is checked |
+
+The plural that the editor suggests follows the language of the space, in `resources/js/lib/plural.ts`.
 
 ## The page of collections
 
@@ -41,7 +96,10 @@ rows that the list misses after the others.
 | --- | --- |
 | Routes | `space` in `routes/web.go` |
 | The list, and the creation, change and deletion of a collection | `handlers/collections/` |
-| The order of collections | `handlers/collectionorder/` |
-| Writes in several steps | `actions/collections.go`, `actions/order.go` |
+| The list, and the creation, change and deletion of a type | `handlers/itemtypes/` |
+| The order of collections and of types | `handlers/orders/` |
+| Validation of a definition | `models/item_definition.go` |
+| Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/order.go` |
 | Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
-| Tests | `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go` |
+| Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |
+| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go` |

@@ -8,12 +8,13 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/collectionorder"
 	"app/handlers/collections"
 	"app/handlers/components"
 	"app/handlers/devtoolslanguages"
 	"app/handlers/homes"
+	"app/handlers/itemtypes"
 	"app/handlers/mailpitcodes"
+	"app/handlers/orders"
 	"app/handlers/profiles"
 	"app/handlers/sessions"
 	"app/handlers/settings"
@@ -78,7 +79,12 @@ func space(route *routing.Router, cfg *config.Config) {
 		route.Post("/collections", collections.Store)
 		route.Put("/collections/{collection}", collections.Update)
 		route.Delete("/collections/{collection}", collections.Destroy)
-		route.Put("/collection-order", collectionorder.Update)
+		route.Put("/collection-order", orders.Update[models.Collection](places.Place.CollectionsPath))
+		route.Get("/item-types", itemtypes.Index)
+		route.Post("/item-types", itemtypes.Store)
+		route.Put("/item-types/{item_type}", itemtypes.Update)
+		route.Delete("/item-types/{item_type}", itemtypes.Destroy)
+		route.Put("/item-type-order", orders.Update[models.ItemType](places.Place.ItemTypesPath))
 	})
 }
 

@@ -1,15 +1,14 @@
-import { router } from '@inertiajs/react';
-import { LibraryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { LibraryIcon, PencilIcon, PlusIcon } from 'lucide-react';
 
 import { type Collection, CollectionDialog, type ItemType } from '@/components/collection-dialog';
-import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DeleteButton } from '@/components/delete-button';
+import { EmptyState } from '@/components/empty-state';
 import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
 import { cardList } from '@/lib/styles';
-import { toast } from '@/lib/toast';
 import { useTranslate } from '@/lib/translate';
+import { useOrder } from '@/lib/use-order';
 import type { Place } from '@/types/place';
 
 interface Props {
@@ -41,15 +40,11 @@ export default function Index({ place, types, collections }: Props) {
                 )}
             </div>
             {shown.length === 0 ? (
-                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-16 text-center">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-                        <LibraryIcon className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <h2 className="font-medium">{t('No collections')}</h2>
-                        <p className="text-sm text-muted-foreground">{t('You need one to add items.')}</p>
-                    </div>
-                </div>
+                <EmptyState
+                    icon={LibraryIcon}
+                    title={t('No collections')}
+                    description={t('You need one to add items.')}
+                />
             ) : (
                 <>
                     {shown.length > 1 && (
@@ -88,70 +83,17 @@ export default function Index({ place, types, collections }: Props) {
                                 >
                                     <PencilIcon />
                                 </CollectionDialog>
-                                <DeleteCollection address={address} collection={collection} />
+                                <DeleteButton
+                                    address={`${address}/${collection.id}`}
+                                    name={collection.name}
+                                    title={t('Delete :name?', { name: collection.name })}
+                                    description={t('Its types stay in your space.')}
+                                />
                             </>
                         )}
                     </SortableList>
                 </>
             )}
         </PlaceLayout>
-    );
-}
-
-/** The collections in the order to show, and the function that saves a new one. */
-function useOrder(saved: Collection[], address: string) {
-    const t = useTranslate();
-    const [chosen, setChosen] = useState<Collection[]>();
-
-    function reorder(next: Collection[]) {
-        const failed = () => {
-            toast.error(t('The new order could not be saved.'));
-
-            // Nothing else to show: the toast says it.
-            return false;
-        };
-
-        setChosen(next);
-        router.put(
-            address,
-            { ids: next.map((collection) => collection.id) },
-            {
-                preserveScroll: true,
-                onError: failed,
-                onHttpException: failed,
-                onNetworkError: failed,
-                // Back to the order of the server, unless a later choice is being saved.
-                onFinish: () => setChosen((current) => (current === next ? undefined : current)),
-            },
-        );
-    }
-
-    return [chosen ?? saved, reorder] as const;
-}
-
-function DeleteCollection({ address, collection }: { address: string; collection: Collection }) {
-    const t = useTranslate();
-    const [open, setOpen] = useState(false);
-    const [processing, setProcessing] = useState(false);
-
-    return (
-        <ConfirmDialog
-            open={open}
-            onOpenChange={setOpen}
-            trigger={<Button variant="ghost" size="icon" aria-label={t('Delete :name', { name: collection.name })} />}
-            title={t('Delete :name?', { name: collection.name })}
-            description={t('Its types stay in your space.')}
-            confirm={t('Delete')}
-            processing={processing}
-            onConfirm={() =>
-                router.delete(`${address}/${collection.id}`, {
-                    preserveScroll: true,
-                    onStart: () => setProcessing(true),
-                    onFinish: () => setProcessing(false),
-                })
-            }
-        >
-            <Trash2Icon />
-        </ConfirmDialog>
     );
 }

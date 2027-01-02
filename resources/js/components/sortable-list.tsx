@@ -9,7 +9,7 @@ import { translate, useLanguage, useTranslate } from '@/lib/translate';
 import { cn } from '@/lib/utils';
 
 // On the handle, which nothing else uses, a drag starts as soon as the pointer moves, on touch screens too.
-const sensors = [
+export const sensors = [
     PointerSensor.configure({ activationConstraints: [new PointerActivationConstraints.Distance({ value: 5 })] }),
     KeyboardSensor,
 ];
@@ -23,6 +23,7 @@ interface Props<Item> {
     /** The content of a row. */
     children: (item: Item) => ReactNode;
     className?: string;
+    itemClassName?: string;
 }
 
 /** A list that people put in order, by dragging a handle or with the keyboard, when it has two items or more. */
@@ -32,6 +33,7 @@ export function SortableList<Item extends { id: number | string }>({
     onReorder,
     children,
     className,
+    itemClassName,
 }: Props<Item>) {
     const language = useLanguage();
 
@@ -58,7 +60,14 @@ export function SortableList<Item extends { id: number | string }>({
         >
             <ul className={className}>
                 {items.map((item, index) => (
-                    <Row key={item.id} id={item.id} index={index} total={items.length} name={label(item)}>
+                    <Row
+                        key={item.id}
+                        id={item.id}
+                        index={index}
+                        total={items.length}
+                        name={label(item)}
+                        className={itemClassName}
+                    >
                         {children(item)}
                     </Row>
                 ))}
@@ -72,12 +81,14 @@ function Row({
     index,
     total,
     name,
+    className,
     children,
 }: {
     id: number | string;
     index: number;
     total: number;
     name: string;
+    className?: string;
     children: ReactNode;
 }) {
     const t = useTranslate();
@@ -91,6 +102,7 @@ function Row({
                 'flex items-center gap-2 p-3',
                 'data-dnd-dragging:rounded-xl data-dnd-dragging:bg-card data-dnd-dragging:shadow-lg data-dnd-dragging:ring-1 data-dnd-dragging:ring-foreground/10',
                 'data-dnd-placeholder:opacity-40',
+                className,
             )}
         >
             {sortable && (

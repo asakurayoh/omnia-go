@@ -1,14 +1,15 @@
 import { useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactElement, type ReactNode, type RefObject, useRef, useState } from 'react';
 
+import { CheckList } from '@/components/check-list';
 import { FieldError } from '@/components/field-error';
 import { SubmitButton } from '@/components/submit-button';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UnsavedDialog, useUnsavedChanges } from '@/components/unsaved-dialog';
+import { inOrder } from '@/lib/in-order';
 import { scrollingDialog } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
@@ -70,11 +71,9 @@ function CollectionForm({
 }: Omit<Props, 'trigger' | 'children'> & { nameField: RefObject<HTMLInputElement | null>; onSaved: () => void }) {
     const t = useTranslate();
     const typeList = useRef<HTMLFieldSetElement>(null);
-    // In the order of the types, so that checking a box again changes nothing.
-    const inOrder = (ids: number[]) => types.filter((type) => ids.includes(type.id)).map((type) => type.id);
     const form = useForm({
         name: collection?.name ?? (first ? t('My collection') : ''),
-        types: inOrder(collection?.typeIds ?? (first ? types.map((type) => type.id) : [])),
+        types: inOrder(types, collection?.typeIds ?? (first ? types.map((type) => type.id) : [])),
     });
     const { data, errors, processing } = form;
     useUnsavedChanges(form.isDirty);
@@ -112,32 +111,23 @@ function CollectionForm({
                 className="flex min-w-0 flex-col gap-2"
             >
                 <legend className="mb-2 font-medium">{t('What does it contain?')}</legend>
-                <div className="flex max-h-48 flex-col overflow-y-auto rounded-lg border p-1">
-                    {types.map((type) => {
+                <CheckList
+                    items={types}
+                    checked={data.types}
+                    onChange={(ids) => form.setData('types', ids)}
+                    invalid={errors.types !== undefined}
+                >
+                    {(type) => {
                         const Icon = typeIcon(type.icon);
 
                         return (
-                            <Label key={type.id} className="rounded-md px-2 py-2 hover:bg-muted">
-                                <Checkbox
-                                    checked={data.types.includes(type.id)}
-                                    onCheckedChange={(checked) =>
-                                        form.setData(
-                                            'types',
-                                            inOrder(
-                                                checked
-                                                    ? [...data.types, type.id]
-                                                    : data.types.filter((id) => id !== type.id),
-                                            ),
-                                        )
-                                    }
-                                    aria-invalid={errors.types !== undefined}
-                                />
+                            <>
                                 <Icon className="size-4 shrink-0 text-muted-foreground" />
-                                <span className="min-w-0 leading-normal">{type.plural}</span>
-                            </Label>
+                                <span className="min-w-0 leading-normal wrap-anywhere">{type.plural}</span>
+                            </>
                         );
-                    })}
-                </div>
+                    }}
+                </CheckList>
                 <FieldError id="collection-types-error" message={errors.types} />
             </fieldset>
             <DialogFooter>

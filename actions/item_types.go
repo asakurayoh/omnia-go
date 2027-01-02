@@ -1,0 +1,104 @@
+package actions
+
+import (
+	"context"
+	"errors"
+
+	tenancy "github.com/orhan17/laravel-tenancy-go"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+// ErrTypeExists means that the current space already has a type with this name,
+// whatever the case.
+var ErrTypeExists = errors.New("the current space already has a type with this name")
+
+// ItemTypeDetails is what people choose about a type of item.
+type ItemTypeDetails struct {
+	Name       string
+	Plural     string
+	Icon       string
+	Definition models.ItemDefinition
+	// CollectionIDs are the collections that accept the type.
+	CollectionIDs []int64
+	// FirstCollection is the name of a collection to create for the type, when
+	// the space has none. It is empty to create nothing.
+	FirstCollection string
+}
+
+// CreateItemType adds a type to the current space, after the others.
+func CreateItemType(ctx context.Context, details ItemTypeDetails) error {
+	return saveItemType(ctx, details, 0, func(ctx context.Context) (*models.ItemType, error) {
+		itemType := &models.ItemType{
+			Name:       details.Name,
+			Plural:     details.Plural,
+			Icon:       details.Icon,
+			Definition: db.NewJSON(details.Definition),
+		}
+
+		return itemType, model.Create(ctx, itemType)
+	})
+}
+
+// UpdateItemType changes the type, and puts it in the chosen collections only.
+func UpdateItemType(ctx context.Context, itemType *models.ItemType, details ItemTypeDetails) error {
+	return saveItemType(ctx, details, itemType.ID, func(ctx context.Context) (*models.ItemType, error) {
+		return itemType, model.Update(ctx, itemType, db.Values{
+			"name":       details.Name,
+			"plural":     details.Plural,
+			"icon":       details.Icon,
+			"definition": db.NewJSON(details.Definition),
+		})
+	})
+}
+
+// saveItemType writes the type and its collections in one transaction. The ID
+// is the one of the type being changed, or 0.
+func saveItemType(
+	ctx context.Context,
+	details ItemTypeDetails,
+	id int64,
+	save func(context.Context) (*models.ItemType, error),
+) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		taken, err := tenancy.Query[models.ItemType](ctx).
+			WhereRaw("lower(name) = lower(?)", details.Name).
+			Where("id", "!=", id).
+			Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if taken {
+			return ErrTypeExists
+		}
+
+		itemType, err := save(ctx)
+		if err != nil {
+			return err
+		}
+
+		return fileItemType(ctx, itemType, details)
+	})
+	// Another request may have taken the name since the check.
+	if db.IsUniqueViolation(err) {
+		return ErrTypeExists
+	}
+
+	return err
+}
+
+func fileItemType(ctx context.Context, itemType *models.ItemType, details ItemTypeDetails) error {
+	if details.FirstCollection != "" {
+		has, err := tenancy.Query[models.Collection](ctx).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if !has {
+			return CreateCollection(ctx, details.FirstCollection, []int64{itemType.ID})
+		}
+	}
+
+	return SetCollections(ctx, itemType, details.CollectionIDs)
+}

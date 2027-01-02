@@ -143,6 +143,11 @@ func (p Place) CollectionsPath() string {
 	return p.Path + "/collections"
 }
 
+// ItemTypesPath is the address of the list of types of item. It exists only for a space.
+func (p Place) ItemTypesPath() string {
+	return p.Path + "/item-types"
+}
+
 // SessionKey returns the key of a value that the session keeps for this place only.
 func (p Place) SessionKey(name string) string {
 	return "place:" + p.ID + ":" + name

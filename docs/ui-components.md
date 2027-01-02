@@ -54,17 +54,20 @@ To announce the result of a request that redirects:
 
 ## Ask before something is lost
 
-To confirm a deletion, use `ConfirmDialog`, from `@/components/confirm-dialog`.
+To confirm a deletion, use `ConfirmDialog`, from `@/components/confirm-dialog`. For the delete button of a row, use
+`DeleteButton`, from `@/components/delete-button`, which asks with it, then sends the request.
 
 For a form in a dialog, use `UnsavedDialog`, from `@/components/unsaved-dialog`. It asks for confirmation before it
 closes with changes, whether people use a close button, press Escape or click outside:
 
-1. Control it with `open` and `onOpenChange`. Give it the button that opens it as `trigger`, the content of this button as
-   `triggerChildren`, and a `DialogContent` as its child.
+1. Control it with `open` and `onOpenChange`, and give it a `DialogContent` as its child. Give it the button that opens
+   it as `trigger`, with the content of this button as `triggerChildren`, or leave both out and set `open` yourself.
 2. In a component inside that content, call `useUnsavedChanges(changed)`, for example with the `isDirty` of `useForm`.
 3. Once the changes are saved, set `open` to `false`: this closes it without asking.
 
 `resources/js/components/collection-dialog.tsx` is an example.
+
+Escape that cancels a drag inside the dialog doesn't close it.
 
 ## Let people order a list
 
@@ -77,10 +80,29 @@ list of one item has no handle.
 | `label` | A function that returns the name of an item, for screen readers |
 | `children` | A function that returns the content of the row of an item |
 | `onReorder` | A function that receives the items in their new order |
+| `className`, `itemClassName` | Optional classes of the list and of its rows |
 
-The list doesn't keep the new order: pass it back in `items`. `resources/js/pages/Collections/Index.tsx` is an example.
+The list doesn't keep the new order: pass it back in `items`. When the server keeps it, `useOrder`, from
+`@/lib/use-order`, saves it and shows it while it's being saved. `resources/js/pages/Collections/Index.tsx` is an example.
 
 It is built on [dnd-kit](https://dndkit.com). Its texts for screen readers are in `lang/fr.json`.
+
+## Let people check items in a list
+
+Use `CheckList`, from `@/components/check-list`:
+
+| Prop | Value |
+| --- | --- |
+| `items` | The items in order, each with a numeric `id` |
+| `checked` | The IDs of the checked items |
+| `onChange` | A function that receives the IDs of the checked items, in the order of the list |
+| `children` | A function that returns what the line of an item says |
+| `invalid` | Optional: marks the checkboxes as invalid |
+
+## Show that a list is empty
+
+Use `EmptyState`, from `@/components/empty-state`, with an `icon`, a `title`, a `description` and, optionally, as its
+children, the button that fills the list.
 
 ## Add a component
 

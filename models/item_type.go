@@ -22,6 +22,13 @@ const (
 // FieldKinds are all of them, in the order that people choose from.
 var FieldKinds = []FieldKind{TextField, LongTextField, NumberField, BooleanField}
 
+// TypeIcons are the icons that a type can have: the keys of typeIcons, in
+// resources/js/lib/type-icons.ts.
+var TypeIcons = []string{
+	"shapes", "book", "film", "utensils", "sprout", "dice", "music", "gamepad", "car", "shirt",
+	"wine", "camera", "wrench", "gem", "palette", "map", "users", "coins", "package", "tag",
+}
+
 // ItemType describes a kind of item of a space, such as its books. Its name is
 // unique in the space, whatever the case.
 type ItemType struct {
@@ -31,7 +38,7 @@ type ItemType struct {
 	TenantID string `json:"-"`
 	Name     string `json:"name"`
 	Plural   string `json:"plural"`
-	// Icon is a key of typeIcons, in resources/js/lib/type-icons.ts.
+	// Icon is one of TypeIcons.
 	Icon       string                  `json:"icon"`
 	Definition db.JSON[ItemDefinition] `json:"definition"`
 	// Position orders the types of a space, in every collection.

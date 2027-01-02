@@ -32,11 +32,20 @@ import {
     PopoverTitle,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { NavigationLayout } from '@/layouts/navigation-layout';
 import { toast } from '@/lib/toast';
+
+const kinds = [
+    { value: 'text', label: 'Text' },
+    { value: 'number', label: 'Number' },
+];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     const id = useId();
@@ -143,6 +152,52 @@ export default function Components() {
                         <Checkbox defaultChecked />
                         Available
                     </Label>
+                </Section>
+
+                <Section title="Switch">
+                    <Label>
+                        <Switch defaultChecked />
+                        Required
+                    </Label>
+                </Section>
+
+                <Section title="Radio group">
+                    <RadioGroup aria-label="Appearance" defaultValue="normal">
+                        <Label>
+                            <RadioGroupItem value="normal" />
+                            Normal
+                        </Label>
+                        <Label>
+                            <RadioGroupItem value="muted" />
+                            Muted
+                        </Label>
+                    </RadioGroup>
+                </Section>
+
+                <Section title="Select">
+                    <Select items={kinds} defaultValue="text">
+                        <SelectTrigger aria-label="Kind" className="w-48">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                            {kinds.map((kind) => (
+                                <SelectItem key={kind.value} value={kind.value}>
+                                    {kind.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Section>
+
+                <Section title="Tabs">
+                    <Tabs defaultValue="definition">
+                        <TabsList variant="line">
+                            <TabsTrigger value="definition">Definition</TabsTrigger>
+                            <TabsTrigger value="fields">Fields</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="definition">The name and the icon.</TabsContent>
+                        <TabsContent value="fields">What to note about each item.</TabsContent>
+                    </Tabs>
                 </Section>
 
                 <Section title="Card">

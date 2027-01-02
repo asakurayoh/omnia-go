@@ -51,4 +51,6 @@ After you upgrade Laravel for Go:
    with the texts of the framework.
 3. In `resources/js/lib/translate.ts`, add it to `Language` and `languages`, and make `translate` and `translateMessage`
    read its file.
-4. Make `TestEveryTextIsTranslated`, in `tests/feature/languages_test.go`, check its file too.
+4. In `resources/js/lib/plural.ts`, add its plural rule to `suggestedPlural`, which uses the English one for every language
+   but French.
+5. Make `TestEveryTextIsTranslated`, in `tests/feature/languages_test.go`, check its file too.
