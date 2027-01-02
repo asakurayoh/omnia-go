@@ -80,6 +80,7 @@ export default function Components() {
                         <Button size="sm">Small</Button>
                         <Button size="default">Default size</Button>
                         <Button size="lg">Large</Button>
+                        <Button size="xl">Extra large</Button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <Button size="icon-xs" aria-label="Add (extra small)">

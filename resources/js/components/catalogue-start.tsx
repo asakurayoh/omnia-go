@@ -46,7 +46,7 @@ export function CatalogueStart({ place, collections }: { place: Place; collectio
                     </li>
                 ))}
             </ol>
-            <Button onClick={() => setOpen(true)}>
+            <Button size="xl" className="max-md:w-full" onClick={() => setOpen(true)}>
                 <PlusIcon data-icon="inline-start" />
                 {t('Create my first type')}
             </Button>
