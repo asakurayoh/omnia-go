@@ -40,7 +40,7 @@ export function SetupDialog({ place, setup }: { place: Place; setup: Setup }) {
                 <DialogHeader>
                     <DialogTitle className="leading-snug">{t('Welcome to Omnia')}</DialogTitle>
                     <DialogDescription>
-                        {t(place.isSpace ? 'Finish setting up your space.' : 'Finish setting up the admin.')}
+                        {t(place.isSpace ? 'Finish setting up your space.' : 'Finish setting up the Atrium.')}
                     </DialogDescription>
                 </DialogHeader>
                 <Form
@@ -54,7 +54,7 @@ export function SetupDialog({ place, setup }: { place: Place; setup: Setup }) {
                             {setup.name && <NameField ref={field} label={t('Your name')} error={error(errors.name)} />}
                             {setup.language && (
                                 <LanguageField
-                                    label={t(place.isSpace ? 'Language of the space' : 'Language of the admin')}
+                                    label={t(place.isSpace ? 'Language of the space' : 'Language of the Atrium')}
                                     error={error(errors.language)}
                                     value={language}
                                     onChange={setLanguage}

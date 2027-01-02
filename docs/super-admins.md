@@ -1,8 +1,14 @@
 # Create a super admin
 
 How to give someone the super admin role, then sign in to the admin, at `/admin`. Only super admins have access to it.
-They also have access to every [space](spaces.md#who-can-enter-a-space). The pages call this role **Omnia admin**, or
-**Admin Omnia** in French.
+They also have access to every [space](spaces.md#who-can-enter-a-space).
+
+The pages use other names than the code and this documentation:
+
+| Here | In English | In French |
+| --- | --- | --- |
+| The admin | **Omnia Atrium**, or **Atrium** | **Atrium Omnia**, or **Atrium** |
+| Super admin | **Omnia admin** | **Admin Omnia** |
 
 ## Before you start
 
@@ -52,9 +58,9 @@ The [limits of sign-in](sign-in.md#limits) can also apply. Locally, `ddev larave
 If `/admin` answers with a 404 error, open it on the domain of `APP_URL`: it doesn't exist on any other, except
 [the address of another device](remote-access.md), locally.
 
-You arrive at the home page of the admin, which shows its address and your account. To see the spaces, select **Spaces**.
-From that list, you can [create one](create-space.md#steps) or [open one](create-space.md#open-a-space) without a new
-code.
+You arrive at the home page of the admin, **Omnia Atrium**, which shows its address and your account. To see the spaces,
+select **Spaces**. From that list, you can [create one](create-space.md#steps) or
+[open one](create-space.md#open-a-space) without a new code.
 
 To open your profile or sign out, use the account menu: the button with your name, at the bottom of the left column. On
 a small screen, select the **Your account** button, at the top right.

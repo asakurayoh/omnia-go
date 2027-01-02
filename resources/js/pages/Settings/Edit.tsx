@@ -82,7 +82,7 @@ function RefusedDeletion() {
                 {t('Delete the space')}
             </PopoverTrigger>
             <PopoverContent side="top" initialFocus={false}>
-                {t('A super admin deletes a space from the list of spaces, in the admin.')}
+                {t('An Omnia admin can delete this space from the Atrium.')}
             </PopoverContent>
         </Popover>
     );
@@ -96,7 +96,7 @@ function LanguageSetting({ place }: { place: Place }) {
     return (
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="language-label" className="text-sm font-medium">
-                {t(place.isSpace ? 'Language of the space' : 'Language of the admin')}
+                {t(place.isSpace ? 'Language of the space' : 'Language of the Atrium')}
             </h2>
             <LanguageControl
                 value={language}

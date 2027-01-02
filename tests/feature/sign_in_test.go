@@ -75,7 +75,7 @@ func TestSuperAdminsSignInWithTheEmailedCode(t *testing.T) {
 		AssertOK().
 		AssertInertia("SignInCodes/Create").
 		AssertTitle("Se connecter · Omnia").
-		AssertProp("place", map[string]string{"name": "Admin", "path": "/admin"})
+		AssertProp("place", map[string]string{"name": "Atrium", "path": "/admin"})
 
 	askForCode(client, " "+strings.ToUpper(admin.Email)+" ").
 		AssertRedirect("/admin/sign-in/code").

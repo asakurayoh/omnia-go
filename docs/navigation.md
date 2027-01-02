@@ -62,7 +62,7 @@ The home pages of the admin and of the spaces are a single page: `handlers/homes
 
 | Place | Title | Content |
 | --- | --- | --- |
-| Admin | **Admin** | Its address and your account |
+| Admin | **Omnia Atrium** | Its address and your account |
 | Space without a type | **Welcome to your catalogue** | The [welcome](catalogue.md#the-welcome-of-an-empty-space) |
 | Space with types and no collection | **Home** | A button to create a collection |
 | Space with types and collections | **Home** | Nothing else yet |
