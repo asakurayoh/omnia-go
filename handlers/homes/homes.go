@@ -23,7 +23,7 @@ func Show(r *web.Request) *web.Response {
 
 	props := inertia.Props{}
 	if place.Space != nil {
-		// For the welcome and the dialog of a first collection.
+		// For the welcome, the dialog of a first collection, and the numbers of items.
 		props, err = collections.Listed(r)
 		if err != nil {
 			return web.Fail(err)

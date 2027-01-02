@@ -82,6 +82,7 @@ func AcceptedBy(collectionID int64) func(*model.Builder[ItemType]) *model.Builde
 // TypeLink is what the pages show of a type that they only name, such as the menu.
 type TypeLink struct {
 	ID     int64  `json:"id"`
+	Name   string `json:"name"`
 	Plural string `json:"plural"`
 	Icon   string `json:"icon"`
 }
@@ -90,7 +91,7 @@ type TypeLink struct {
 func TypeLinks(types []ItemType) []TypeLink {
 	links := make([]TypeLink, len(types))
 	for i, itemType := range types {
-		links[i] = TypeLink{ID: itemType.ID, Plural: itemType.Plural, Icon: itemType.Icon}
+		links[i] = TypeLink{ID: itemType.ID, Name: itemType.Name, Plural: itemType.Plural, Icon: itemType.Icon}
 	}
 
 	return links

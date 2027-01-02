@@ -85,8 +85,8 @@ some of them:
 - A foreign key from `items` to `collection_item_type` refuses too, for an item added at the same moment. It uses "no
   action" rather than "restrict", which would also refuse the deletion of a collection with its items.
 
-`models.CountItems` counts the items of a space, by collection and type. The menu and the pages of types and of
-collections show these numbers too.
+`models.CountItems` counts the items of a space, by collection and type. The menu, the home page and the pages of types
+and of collections show these numbers too.
 
 ## What changing a type does to its items
 
@@ -183,9 +183,9 @@ a collection, the page says how many items go with it.
 
 ## The page of a collection
 
-It is at `/collections/{collection}`. The [menu of a space](navigation.md#the-menu-of-a-space), the page of collections
-and the [page of a type](#the-page-of-a-type-in-a-collection) link to it. For each type of the collection, in order, it
-shows:
+It is at `/collections/{collection}`. The [menu of a space](navigation.md#the-menu-of-a-space), its [home
+page](navigation.md#the-home-pages), the page of collections and the [page of a
+type](#the-page-of-a-type-in-a-collection) link to it. For each type of the collection, in order, it shows:
 
 - the number of items, which links to the page of the type
 - **Add**, which opens the dialog that adds an item, then leads to the page of the type
