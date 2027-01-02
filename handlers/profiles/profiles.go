@@ -49,6 +49,7 @@ func Update(r *web.Request) *web.Response {
 	}
 	// The back button must not show the previous name, which every page has.
 	inertia.ClearHistory(r)
+	inertia.Flash(r, "toast", "Your name was saved.")
 
 	return web.Redirect(places.Current(r).Path + "/profile")
 }

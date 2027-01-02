@@ -116,7 +116,8 @@ func TestCreatingASpaceCreatesTheAccountOfItsOwner(t *testing.T) {
 
 	createSpace(client, "  Vinyl Club ", " Vinyl ", " Marie@Example.com ").
 		AssertRedirect("/admin/spaces").
-		AssertInertia("Spaces/Index")
+		AssertInertia("Spaces/Index").
+		AssertFlash("toast", "The space was created.")
 
 	owner := findUser(t, client, "marie@example.com")
 	if owner.SuperAdmin {

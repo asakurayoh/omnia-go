@@ -34,7 +34,8 @@ A space with the **Subdomain** or **Domain** access has its own session: its own
    its **Settings**.
 6. Enter the **Owner's email**. If no account has this email, one is created, without a role. An existing account stays
    as it is.
-7. Select **Create and send the link**. The list of spaces shows the new one.
+7. Select **Create and send the link**. The list of spaces shows the new one, and a notification
+   confirms its creation.
 
 The owner receives an email with the address of the space. It only leads there: to sign in, they enter the same email,
 then the code that they receive. At their [first sign-in](first-sign-in.md), they're asked to finish setting up their

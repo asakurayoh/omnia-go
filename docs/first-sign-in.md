@@ -53,5 +53,5 @@ A new route behind sign-in goes through `signedIn`, in `routes/web.go`, which ad
 
 ## Change a name later
 
-People change their name on their **Profile** page, with the **Edit** button beside it. The browser's back
-button can't show the previous one.
+People change their name on their **Profile** page, with the **Edit** button beside it. A notification
+confirms the change, and the browser's back button can't show the previous name.
