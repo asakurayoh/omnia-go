@@ -190,8 +190,9 @@ func TestThePageOfATypeNamesItAndItsCollection(t *testing.T) {
 		AssertOK().
 		AssertInertia("CollectionTypes/Show").
 		AssertTitle(record.Plural+" · Omnia").
-		AssertProp("collection", map[string]any{"name": "Shelf"}).
-		AssertProp("type", map[string]any{"plural": record.Plural, "icon": "shapes"})
+		AssertProp("collection", map[string]any{"id": shelf.ID, "name": "Shelf"}).
+		AssertProp("type.plural", record.Plural).
+		AssertProp("type.icon", "shapes")
 }
 
 func TestThePageOfATypeIsNotFoundOutsideItsCollectionAndItsSpace(t *testing.T) {

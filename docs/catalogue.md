@@ -1,8 +1,8 @@
 # How the catalogue is organized
 
 A space describes what its owner collects with item types and collections. This page explains, for developers, what they
-are, how they're linked and ordered, which pages show them, and where the code is. The database can store items, but no
-page adds or shows them yet.
+are, how they're linked and ordered, which pages show them, and where the code is. Items can be added and listed, but
+an item has no page of its own yet, and can't be changed or deleted.
 
 ## Types and collections
 
@@ -37,6 +37,16 @@ The column `values` of `items` holds a `models.ItemValues`, as JSON: a text for 
 
 An empty field, or a `boolean` that is off, has no value. The column `version` is there to count the changes of an item.
 
+`ItemDefinition.Check`, in `models/item_values.go`, removes the spaces around what was typed, then accepts:
+
+| Kind of field | Accepted |
+| --- | --- |
+| `text` | 255 characters at most |
+| `long_text` | 20,000 characters at most |
+| `number` | Up to 20 digits, then up to 10 decimals after a point, with an optional minus sign. In French, a comma works too |
+
+It refuses an empty required field, and a value for a field that the type no longer has.
+
 ## Why a type with items stays where it is
 
 Without its type, an item would be unreadable. A type that has items can't be deleted, nor leave a collection that holds
@@ -61,8 +71,8 @@ items lose the value of each field, and how many lose their title because no hea
 editor sends these same sentences back in `confirmed_effects`. If they no longer match, because the items changed
 meanwhile, the server refuses again with the new ones.
 
-The type is locked during the change. Code that saves an item must first take a shared lock on its type, then check the
-values against it.
+The type is locked during the change. `actions.CreateItem` takes a shared lock on the type before it checks the values,
+and keeps it until the item is saved. Any other code that saves an item must do the same.
 
 ## What the definition of a type holds
 
@@ -92,8 +102,19 @@ A heading with an empty `needs` has no condition. When its title also has a requ
 editor warns that the headings after it are never used. The editor adds a new heading before the first one without a
 condition. The first field put in the title zone of that new heading becomes its condition, unless it already has one.
 
-No page shows items yet: only the warning about lost titles uses the headings, and nothing reads the page outside the
-editor.
+Nothing reads the page of the definition outside the editor yet.
+
+### How a name is written
+
+`ItemType.NameOf` writes the filled fields of the title zone, and those of the subtitle zone, each with its texts before
+and after:
+
+- A space is added between two fields, unless what comes before ends with a space or `(`, or the text before the second
+  starts with a space or a closing punctuation mark.
+- The text before the first field shown loses its leading spaces and separators, such as a comma or a dash: it was
+  meant to follow a field that is empty.
+- A `boolean` field that is on shows its own name.
+- In French, a number shows a comma before its decimals.
 
 ### Why fields have an ID
 
@@ -142,8 +163,15 @@ creates a type.
 ## The page of a type in a collection
 
 The [menu of a space](navigation.md#the-menu-of-a-space) links to `/collections/{collection}/item-types/{item_type}`. It
-shows the name of the collection above the plural of the type, and that there is nothing in it yet. It gives a 404 error
-when the collection doesn't accept the type, or when either belongs to another space.
+shows the items of the type in the collection, the last one added first, by their title and subtitle. It gives a 404
+error when the collection doesn't accept the type, or when either belongs to another space.
+
+People choose a list or a grid. The browser remembers the choice for each type, and starts with the list. The page loads
+50 items, then the next ones as people scroll near the end.
+
+The dialog that adds an item has one input for each field. It is sent to
+`/collections/{collection}/item-types/{item_type}/items`. When the server refuses an item because
+the type changed, the dialog shows the new fields and keeps what was typed in those that remain.
 
 ## Order
 
@@ -162,11 +190,14 @@ rows that the list misses after the others.
 | The list, and the creation, change and deletion of a collection | `handlers/collections/` |
 | The list, and the creation, change and deletion of a type | `handlers/itemtypes/` |
 | The page of a type in a collection | `handlers/collectiontypes/`, `resources/js/pages/CollectionTypes/Show.tsx` |
+| The addition of an item | `handlers/items/`, `actions/items.go`, `resources/js/components/item-dialog.tsx` |
+| How an item is shown in the list | `resources/js/components/item-name.tsx` and `item-thumbnail.tsx`, `resources/js/lib/use-item-display.ts` |
 | The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
 | Validation of a definition | `models/item_definition.go` |
+| Validation of the values of an item | `models/item_values.go` |
 | Items and their counts | `models/item.go`, `models/item_name.go`, `resources/js/lib/item-counts.ts` |
 | Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/item_type_effects.go`, `actions/order.go` |
 | Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
 | Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |
-| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/navigation_test.go` |
+| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/items_test.go`, `tests/feature/navigation_test.go` |
