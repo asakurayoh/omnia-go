@@ -40,8 +40,9 @@ type Place struct {
 const spaceIDPrefix = "space:"
 
 var Admin = Place{
-	ID:     "admin",
-	Name:   "Admin",
+	ID: "admin",
+	// The same in every language.
+	Name:   "Atrium",
 	Path:   "/admin",
 	RoleOf: (*models.User).AdminRole,
 }

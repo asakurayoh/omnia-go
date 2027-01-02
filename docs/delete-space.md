@@ -14,7 +14,8 @@ by default.
 
 ## Delete it from its settings
 
-Only the owner can, even if a super admin opened the space: for them, the **Delete the space** button only says to use
+Only the owner can, even if a super admin opened the space: for them, the **Delete the space** button only says
+that an Omnia admin can delete it from the Atrium, which they do from
 [the list of spaces](#delete-it-from-the-list-of-spaces).
 
 1. In the space, open the account menu, then select **Settings**. The menu is the button with your name, at the bottom

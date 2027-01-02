@@ -71,7 +71,7 @@ func TestTheHomePageOfTheAdmin(t *testing.T) {
 	client.ActingAs(&admin).Get("/admin").
 		AssertOK().
 		AssertInertia("Homes/Show").
-		AssertTitle("Admin · Omnia").
+		AssertTitle("Atrium · Omnia").
 		AssertProp("address", "http://example.com/admin").
 		AssertProp("email", admin.Email).
 		AssertProp("role", "super_admin")

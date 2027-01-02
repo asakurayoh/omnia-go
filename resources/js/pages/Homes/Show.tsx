@@ -32,7 +32,7 @@ export default function Show({ place, address, email, role, types, collections, 
             {types && collections && types.length === 0 ? (
                 <CatalogueStart place={place} collections={collections} />
             ) : (
-                <h1 className="text-2xl font-semibold">{place.name ?? t('Home')}</h1>
+                <h1 className="text-2xl font-semibold">{t(place.isSpace ? 'Home' : 'Omnia Atrium')}</h1>
             )}
             {address && email && role && (
                 <Details
