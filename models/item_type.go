@@ -1,0 +1,107 @@
+package models
+
+import (
+	"context"
+	"time"
+
+	tenancy "github.com/orhan17/laravel-tenancy-go"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+)
+
+// FieldKind is what a field of an item holds.
+type FieldKind string
+
+const (
+	TextField     FieldKind = "text"
+	LongTextField FieldKind = "long_text"
+	NumberField   FieldKind = "number"
+	BooleanField  FieldKind = "boolean"
+)
+
+// FieldKinds are all of them, in the order that people choose from.
+var FieldKinds = []FieldKind{TextField, LongTextField, NumberField, BooleanField}
+
+// ItemType describes a kind of item of a space, such as its books. Its name is
+// unique in the space, whatever the case.
+type ItemType struct {
+	model.Model
+
+	ID       int64  `json:"id"`
+	TenantID string `json:"-"`
+	Name     string `json:"name"`
+	Plural   string `json:"plural"`
+	// Icon is the name of an icon of Lucide.
+	Icon       string                  `json:"icon"`
+	Definition db.JSON[ItemDefinition] `json:"definition"`
+	// Position orders the types of a space, in every collection.
+	Position  int64     `json:"-"`
+	CreatedAt time.Time `json:"-"`
+	UpdatedAt time.Time `json:"-"`
+
+	Collections []Collection `json:"collections,omitzero" model:"belongs_to_many"`
+}
+
+func (t *ItemType) Creating(ctx context.Context) error {
+	if err := tenancy.Fill(ctx, &t.TenantID); err != nil {
+		return err
+	}
+
+	return placeLast[ItemType](ctx, &t.Position)
+}
+
+func (t *ItemType) Updating(ctx context.Context, _ db.Values) error {
+	return tenancy.Guard(ctx, t.TenantID)
+}
+
+func (t *ItemType) Deleting(ctx context.Context) error {
+	return tenancy.Guard(ctx, t.TenantID)
+}
+
+// ItemDefinition is what an item of a type holds and how its page shows it. The
+// headings and the page name the fields by their ID.
+type ItemDefinition struct {
+	// ImageLabel names the main image, which every item can have.
+	ImageLabel string      `json:"image_label"`
+	Fields     []ItemField `json:"fields"`
+	// Headings are in order of priority: an item uses the first one that suits it.
+	Headings []ItemHeading `json:"headings"`
+	Page     ItemPage      `json:"page"`
+}
+
+// ItemField is something to note about an item. Its ID never changes, so that a
+// renamed field keeps the values of the items.
+type ItemField struct {
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Kind     FieldKind `json:"kind"`
+	Required bool      `json:"required"`
+}
+
+// ItemHeading is a way to name an item, on its page and in the lists.
+type ItemHeading struct {
+	Title    []HeadingField `json:"title"`
+	Subtitle []HeadingField `json:"subtitle"`
+	// Needs are the fields that an item must have filled to use this heading.
+	Needs []string `json:"needs"`
+}
+
+// HeadingField is a field in a heading, between two texts that go with it.
+type HeadingField struct {
+	FieldID string `json:"field_id"`
+	Before  string `json:"before"`
+	After   string `json:"after"`
+	Muted   bool   `json:"muted"`
+}
+
+// ItemPage is where the page of an item shows its fields, under the heading.
+type ItemPage struct {
+	Wide   []PageField `json:"wide"`
+	Narrow []PageField `json:"narrow"`
+	Full   []PageField `json:"full"`
+}
+
+type PageField struct {
+	FieldID   string `json:"field_id"`
+	ShowLabel bool   `json:"show_label"`
+}
