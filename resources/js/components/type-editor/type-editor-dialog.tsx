@@ -149,6 +149,8 @@ function TypeEditor({
             method: type ? 'put' : 'post',
             data,
             preserveScroll: true,
+            // A refusal keeps the editor open, with what was typed.
+            preserveState: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
             onSuccess: () => {
