@@ -16,4 +16,6 @@ var All = []db.Migration{
 	{Name: "2027_01_01_090100_create_admin_settings_table", Run: createAdminSettingsTable},
 	{Name: "2027_01_01_110000_add_name_to_users_table", Run: addNameToUsers},
 	{Name: "2027_01_01_110100_add_language_confirmed_to_places", Run: addLanguageConfirmedToPlaces},
+	{Name: "2027_01_02_010000_create_item_types_table", Run: createItemTypesTable},
+	{Name: "2027_01_02_010100_create_collections_tables", Run: createCollectionsTables},
 }

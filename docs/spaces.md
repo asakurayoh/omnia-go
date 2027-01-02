@@ -85,6 +85,9 @@ tenant, so `bootstrap/app.go` sets the mode in code: the `TENANCY_DATABASE` envi
 | `tenants` | The package | A row per space, whose `id` is the short name |
 | `domains` | The package | Nothing: a space has one domain at most, in its own row |
 | `spaces` | Omnia | The name, the access, the domain, the owner, the language and whether the owner [confirmed it](first-sign-in.md), with the tenant's ID in `tenant_id` |
+| `item_types` | Omnia | The types of item of each space: their name, their icon, their fields and how a page shows them |
+| `collections` | Omnia | The collections of each space |
+| `collection_item_type` | Omnia | Which types each collection accepts |
 
 Foreign keys tie a space to its tenant and to its owner. Deleting the tenant deletes the space. The database refuses to
 delete an account that owns a space. It also refuses a domain that another space has, or that comes with another access
@@ -101,7 +104,7 @@ creation sends nothing, and a failed email doesn't undo the space.
 
 | Removed | Kept |
 | --- | --- |
-| The space and its tenant | Every account, including that of an owner who has no other space |
+| The space, its tenant, its types of item and its collections | Every account, including that of an owner who has no other space |
 | The sign-in codes and links created for the space | The sessions of the admin and of the internal spaces |
 | The access to its host, and [the session there](sign-in.md#the-sessions) | |
 
@@ -120,15 +123,22 @@ The foreign keys to `tenants` cascade: a table that holds the content of spaces 
 
 ## What keeps the data of spaces apart
 
-Sharing a database means that **nothing separates the spaces by itself**. No table holds the content of a space yet. A
-table that does needs:
+Sharing a database means that **nothing separates the spaces by itself**. A table that holds the content of a space, such
+as `item_types` or `collections`, needs:
 
 - a `tenant_id` column, with a foreign key to `tenants` that [cascades deletions](#what-deleting-a-space-removes)
 - queries through `tenancy.Query` or the `tenancy.Scope` scope, which keep the rows of the current tenant. `model.Find`,
   `model.FromRoute` and raw queries don't: use `tenancy.FromRoute` for an ID that comes from a request
-- `tenancy.Fill` in the model's `Creating` hook, and `tenancy.Guard` in its `Updating` and `Deleting` hooks
+- `tenancy.Fill` in the model's `Creating` hook, and `tenancy.Guard` in its `Updating` and `Deleting` hooks. Updates and
+  deletions made by a query run no hook: start them from `tenancy.Query`
+- `tenant_id` in the foreign keys between two such tables, as in `collection_item_type`: the database then refuses a
+  collection that accepts the type of another space. Each table they refer to needs a unique index on `tenant_id` and `id`
 
-The [package's documentation](https://github.com/orhan17/laravel-tenancy-go#schemas-and-single-database-tenancy) shows how.
+The [package's documentation](https://github.com/orhan17/laravel-tenancy-go#schemas-and-single-database-tenancy) shows
+how to write the queries and the hooks.
+
+`actions.SetItemTypes` and `actions.SetCollections` write the rows of `collection_item_type` with their `tenant_id`.
+`model.Attach` and `model.Sync` leave it out, and fail.
 
 The package doesn't check [who can enter a space](#who-can-enter-a-space): that is up to the application. Don't use its
 `ScopeSessions` middleware, which ties a session to one tenant: internal spaces
