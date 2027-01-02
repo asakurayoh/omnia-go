@@ -30,7 +30,8 @@ the `signIn` function adds the sign-in routes, and these middleware of `places/`
 - `RequireAccess` checks the access on **every** request, so that losing a role takes effect at once. It sends everyone
   else to the sign-in page, then back to the page they wanted. An account without access is treated like a visitor who
   isn't signed in, and can sign in as another account. For those with access, it also
-  [shares their account](navigation.md#the-signed-in-account) with the page.
+  [shares their account, and the menu of a space](navigation.md#what-the-navigation-shows-after-the-access-check), with
+  the page.
 - `RequireSetup`, after it, keeps people on the home page until they answer the questions of
   [their first sign-in](first-sign-in.md).
 - `RedirectIfAccess` skips the sign-in pages for people who already have access.

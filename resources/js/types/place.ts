@@ -16,6 +16,20 @@ export interface Account {
     email: string;
 }
 
+/** A type of item that a page only names: `TypeLink` of `models/item_type.go`. */
+export interface TypeLink {
+    id: number;
+    plural: string;
+    icon: string;
+}
+
+/** What the navigation of a space links to, shared with its pages behind sign-in: see `places/menu.go`. */
+export interface Menu {
+    collections: { id: number; name: string; types: TypeLink[] }[];
+    /** Whether the space has a type, in a collection or not. */
+    hasTypes: boolean;
+}
+
 /** What the first sign-in in a place still asks: `Setup` of `places/setup.go`. */
 export interface Setup {
     name: boolean;

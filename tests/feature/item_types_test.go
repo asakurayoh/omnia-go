@@ -126,11 +126,14 @@ func TestOwnersCreateATypeWithTheFirstCollectionOfTheirSpace(t *testing.T) {
 	client := tests.New(t)
 	owner, vinyl := ownerOfVinyl(t, client)
 
-	owner.From(vinylTypes).PostJSON(vinylTypes, withFirstCollection(typeBody("Book"), "  My collection ")).
-		AssertRedirect(vinylTypes).
-		AssertValid()
+	response := owner.From(vinylTypes).PostJSON(vinylTypes, withFirstCollection(typeBody("Book"), "  My collection "))
 
 	book := onlyType(t, vinyl)
+	collection, err := tenancy.Query[models.Collection](vinyl).First(vinyl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.AssertRedirect(typePage("/spaces/vinyl", collection, book)).AssertValid()
 	client.AssertDatabaseHas("item_types", db.Values{
 		"tenant_id": "vinyl", "name": "Book", "plural": "Books", "icon": "book", "position": 1,
 	})
@@ -150,16 +153,20 @@ func TestOwnersCreateATypeInTheirCollectionsOrInNone(t *testing.T) {
 	client := tests.New(t)
 	owner, vinyl := ownerOfVinyl(t, client)
 
-	owner.From(vinylTypes).PostJSON(vinylTypes, typeBody("Film")).AssertValid()
+	owner.From(vinylTypes).PostJSON(vinylTypes, typeBody("Film")).AssertRedirect(vinylTypes).AssertValid()
 	client.AssertDatabaseCount("collections", 0)
 
 	shelf := createCollection(t, vinyl, "Shelf")
 	createCollection(t, vinyl, "Attic")
 	// The space has a collection: the request for a first one is ignored.
-	owner.From(vinylTypes).PostJSON(vinylTypes, withFirstCollection(typeBody("Book", shelf), "My collection")).
-		AssertRedirect(vinylTypes).
-		AssertValid()
+	response := owner.From(vinylTypes).
+		PostJSON(vinylTypes, withFirstCollection(typeBody("Book", shelf), "My collection"))
 
+	book, err := tenancy.Query[models.ItemType](vinyl).WhereEq("name", "Book").First(vinyl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.AssertRedirect(typePage("/spaces/vinyl", shelf, book)).AssertValid()
 	assertTypes(t, vinyl, "Film", "Book")
 	client.AssertDatabaseCount("collections", 2)
 	client.AssertDatabaseCount("collection_item_type", 1)

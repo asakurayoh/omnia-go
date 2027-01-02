@@ -148,6 +148,12 @@ func (p Place) ItemTypesPath() string {
 	return p.Path + "/item-types"
 }
 
+// CollectionTypePath is the address of the page of a type in a collection. It
+// exists only for a space.
+func (p Place) CollectionTypePath(collectionID, itemTypeID int64) string {
+	return fmt.Sprintf("%s/%d/item-types/%d", p.CollectionsPath(), collectionID, itemTypeID)
+}
+
 // SessionKey returns the key of a value that the session keeps for this place only.
 func (p Place) SessionKey(name string) string {
 	return "place:" + p.ID + ":" + name

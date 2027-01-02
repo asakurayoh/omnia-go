@@ -28,10 +28,12 @@ type ItemTypeDetails struct {
 	FirstCollection string
 }
 
-// CreateItemType adds a type to the current space, after the others.
-func CreateItemType(ctx context.Context, details ItemTypeDetails) error {
-	return saveItemType(ctx, details, 0, func(ctx context.Context) (*models.ItemType, error) {
-		itemType := &models.ItemType{
+// CreateItemType adds a type to the current space, after the others. It returns
+// its ID and that of the first collection that accepts it, or 0 when none does.
+func CreateItemType(ctx context.Context, details ItemTypeDetails) (itemTypeID, collectionID int64, err error) {
+	var itemType *models.ItemType
+	err = saveItemType(ctx, details, 0, func(ctx context.Context) (*models.ItemType, error) {
+		itemType = &models.ItemType{
 			Name:       details.Name,
 			Plural:     details.Plural,
 			Icon:       details.Icon,
@@ -40,6 +42,22 @@ func CreateItemType(ctx context.Context, details ItemTypeDetails) error {
 
 		return itemType, model.Create(ctx, itemType)
 	})
+	if err != nil {
+		return 0, 0, err
+	}
+
+	collectionIDs, err := tenancy.Query[models.Collection](ctx).
+		HasWhere("item_types", func(q *model.Builder[models.ItemType]) *model.Builder[models.ItemType] {
+			return q.WhereEq("item_types.id", itemType.ID)
+		}).
+		Scope(models.InOrder).
+		Limit(1).
+		Pluck[int64](ctx, "id")
+	if err != nil || len(collectionIDs) == 0 {
+		return itemType.ID, 0, err
+	}
+
+	return itemType.ID, collectionIDs[0], nil
 }
 
 // UpdateItemType changes the type, and puts it in the chosen collections only.

@@ -65,6 +65,23 @@ func (t *ItemType) Deleting(ctx context.Context) error {
 	return tenancy.Guard(ctx, t.TenantID)
 }
 
+// TypeLink is what the pages show of a type that they only name, such as the menu.
+type TypeLink struct {
+	ID     int64  `json:"id"`
+	Plural string `json:"plural"`
+	Icon   string `json:"icon"`
+}
+
+// TypeLinks returns the links of the types, in the same order.
+func TypeLinks(types []ItemType) []TypeLink {
+	links := make([]TypeLink, len(types))
+	for i, itemType := range types {
+		links[i] = TypeLink{ID: itemType.ID, Plural: itemType.Plural, Icon: itemType.Icon}
+	}
+
+	return links
+}
+
 // ItemDefinition is what an item of a type holds and how its page shows it. The
 // headings and the page name the fields by their ID.
 type ItemDefinition struct {

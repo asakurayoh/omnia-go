@@ -2,6 +2,7 @@
 package collections
 
 import (
+	"context"
 	"errors"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
@@ -30,12 +31,6 @@ func (f *collectionForm) Rules() validation.Rules {
 	)
 }
 
-type listedType struct {
-	ID     int64  `json:"id"`
-	Plural string `json:"plural"`
-	Icon   string `json:"icon"`
-}
-
 type listedCollection struct {
 	ID      int64   `json:"id"`
 	Name    string  `json:"name"`
@@ -45,19 +40,27 @@ type listedCollection struct {
 func Index(r *web.Request) *web.Response {
 	head.Merge(r, head.Head{Title: lang.Get(r, "Collections")})
 
-	types, err := tenancy.Query[models.ItemType](r).Scope(models.InOrder).Get(r)
+	props, err := Listed(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	collections, err := tenancy.Query[models.Collection](r).With("item_types").Scope(models.InOrder).Get(r)
+	props["place"] = places.Current(r)
+
+	return inertia.Render("Collections/Index", props)
+}
+
+// Listed returns the props "types" and "collections" of the current space, both
+// in order, as the dialog of a collection needs them.
+func Listed(ctx context.Context) (inertia.Props, error) {
+	types, err := tenancy.Query[models.ItemType](ctx).Scope(models.InOrder).Get(ctx)
 	if err != nil {
-		return web.Fail(err)
+		return nil, err
+	}
+	collections, err := tenancy.Query[models.Collection](ctx).With("item_types").Scope(models.InOrder).Get(ctx)
+	if err != nil {
+		return nil, err
 	}
 
-	listedTypes := make([]listedType, len(types))
-	for i, itemType := range types {
-		listedTypes[i] = listedType{ID: itemType.ID, Plural: itemType.Plural, Icon: itemType.Icon}
-	}
 	listed := make([]listedCollection, len(collections))
 	for i, collection := range collections {
 		ids := make([]int64, len(collection.ItemTypes))
@@ -67,11 +70,7 @@ func Index(r *web.Request) *web.Response {
 		listed[i] = listedCollection{ID: collection.ID, Name: collection.Name, TypeIDs: ids}
 	}
 
-	return inertia.Render("Collections/Index", inertia.Props{
-		"place":       places.Current(r),
-		"types":       listedTypes,
-		"collections": listed,
-	})
+	return inertia.Props{"types": models.TypeLinks(types), "collections": listed}, nil
 }
 
 func Store(r *web.Request) *web.Response {

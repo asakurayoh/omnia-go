@@ -101,8 +101,8 @@ Use `CheckList`, from `@/components/check-list`:
 
 ## Show that a list is empty
 
-Use `EmptyState`, from `@/components/empty-state`, with an `icon`, a `title`, a `description` and, optionally, as its
-children, the button that fills the list.
+Use `EmptyState`, from `@/components/empty-state`, with an `icon` and a `title`. Add a `description`, and
+as its children the button that fills the list, when there is something to explain or to do.
 
 ## Add a component
 

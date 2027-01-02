@@ -10,7 +10,7 @@ export function EmptyState({
 }: {
     icon: LucideIcon;
     title: string;
-    description: string;
+    description?: string;
     /** What to do about it. */
     children?: ReactNode;
 }) {
@@ -21,7 +21,7 @@ export function EmptyState({
             </div>
             <div className="flex flex-col gap-1">
                 <h2 className="font-medium">{title}</h2>
-                <p className="text-sm text-muted-foreground">{description}</p>
+                {description && <p className="text-sm text-muted-foreground">{description}</p>}
             </div>
             {children}
         </div>
