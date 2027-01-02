@@ -76,6 +76,9 @@ func Start(r *web.Request, user *models.User) error {
 	if err := auth.Login(r, user, false); err != nil {
 		return err
 	}
+	if err := places.BindSession(r, user); err != nil {
+		return err
+	}
 	signincodes.Forget(r)
 	// The session may have belonged to another account.
 	inertia.ClearHistory(r)
@@ -88,18 +91,18 @@ func Start(r *web.Request, user *models.User) error {
 func Destroy(r *web.Request) *web.Response {
 	// Signing out empties the session, which knows it.
 	fromAdmin := places.OpenedFromAdmin(r)
+	if places.Current(r).ID == places.Admin.ID {
+		if err := places.EndAdminSignIn(r); err != nil {
+			return web.Fail(err)
+		}
+	}
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}
 	inertia.ClearHistory(r)
-
-	if !fromAdmin {
-		return web.Redirect(places.Current(r).SignInPath())
-	}
-	if places.SpaceOfHost(r) != nil {
-		return inertia.Location(places.Admin.Address(r))
+	if fromAdmin {
+		return places.RedirectToAdmin(r)
 	}
 
-	// An internal space stays on the current host, which isn't always the one of APP_URL.
-	return web.Redirect(places.Admin.HomePath())
+	return web.Redirect(places.Current(r).SignInPath())
 }

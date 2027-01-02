@@ -48,7 +48,8 @@ start if `APP_URL`, or `REMOTE_URL` locally, isn't a full address, such as `http
 | One for each space with a subdomain or a domain | That space |
 
 Each session holds one account at a time. Signing in or out of one changes nothing in the others, so a super admin stays
-signed in to the admin while they are the owner, or nobody, in the internal spaces.
+signed in to the admin while they are the owner, or nobody, in the internal spaces. One exception: signing out of the
+admin [closes the spaces opened from there](#signing-out-of-the-admin).
 
 Internal spaces share a session so that an owner goes from one of theirs to another without a new code. Signing out of
 one signs out of all of them, and signing in as another account replaces the first one everywhere.
@@ -89,10 +90,11 @@ The email that an owner receives [when a space is created](create-space.md) only
 signs nobody in.
 
 Signing out ends the session and leads to the sign-in page. A super admin who [opened the space from the
-admin](#the-link-that-opens-a-space) returns to `/admin` instead, even from a space that they own.
+admin](#the-link-that-opens-a-space) returns to `/admin` instead, even from a space that they own, and stays signed in
+there.
 
 After signing out, after signing in as another account, or after [deleting a space](delete-space.md), the browser's back
-button can't show the earlier pages again.
+button can't show the earlier pages again, except in [a tab left open](#signing-out-of-the-admin) elsewhere.
 
 ## The link of the code
 
@@ -115,6 +117,7 @@ a signed link that they never see:
 1. The button sends a form to `signinlinks.Store`, which only super admins reach. `actions.CreateSignInLink` adds a row
    to `sign_in_links` and signs the link. The answer redirects the new tab to it, at the address of the space.
    An internal space opens on the host of the request, which can be that of [another device](remote-access.md).
+   The row also holds the number of the [sign-in to the admin](#signing-out-of-the-admin) that it comes from.
 2. There, `signinlinks.Show` calls `actions.RedeemSignInLink`, which checks the signature, deletes the row, and checks
    that the account is still a super admin.
 3. The [session](#the-sessions) of the space gets a new ID and the account, in place of any other, and the right to enter
@@ -139,6 +142,34 @@ The button is a plain HTML form, and not one of Inertia, which can't follow a re
 don't send `Sec-Fetch-Site` need the CSRF token that the page holds. It is stale once the session changes in another
 tab: `renderError`, in `bootstrap/app.go`, then leads to the list of spaces, or to the sign-in page of the admin, rather
 than to an error.
+
+## Signing out of the admin
+
+Signing out of the admin also signs out of the spaces that were opened from there, on any host, the ones that the super
+admin owns included. The admin can't reach the sessions of the other hosts, so each space checks by itself:
+
+1. Signing in to the admin adds a row to `admin_sign_ins` and writes its number in the session of the admin.
+2. The link that opens a space passes this number to the session of the space.
+3. Signing out of the admin deletes the row, and with it the links not yet used.
+4. At its next request, the space finds no row and ends its session. A page behind sign-in does nothing of what was
+   asked, and leads to `/admin`. A sign-in page appears as usual.
+
+The internal spaces share one session, which ends once: the first tab leads to `/admin`, and the next ones to the
+sign-in page of their space.
+
+Until its next request, a tab still shows the page that it had loaded, and its back button the earlier ones. In a space
+with its own host, fully reloading the tab doesn't change that: the browser kept these pages, where nothing works
+anymore.
+
+What stays open:
+
+- **The spaces entered with a code.** But the internal spaces share one session: opening one of them from the admin ties
+  them all to it.
+- **What was opened from another sign-in to the admin**, such as one on another computer.
+- **The spaces opened from a session of the admin that expired.** Only signing out deletes the row: a super admin at work
+  in a space doesn't lose it because the tab of the admin is idle. The row stays in the table, so signing out of a later
+  sign-in doesn't close these spaces. But opening an internal space from that later sign-in closes the internal spaces
+  opened before, except those that the super admin owns.
 
 ## What an answer reveals
 

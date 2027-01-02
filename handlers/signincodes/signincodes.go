@@ -34,6 +34,9 @@ func (f *newSignInCode) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
+	// The session can have ended in another tab, or with the one of the admin: the
+	// back button of this one must not show the earlier pages again.
+	inertia.ClearHistory(r)
 	head.Merge(r, head.Head{Title: lang.Get(r, "Sign in")})
 
 	return inertia.Render("SignInCodes/Create", inertia.Props{"place": places.Current(r)})
