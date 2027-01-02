@@ -114,7 +114,7 @@ export default function DevtoolsMenu({
                 {/* On the host of a space, it leads to another one, where Inertia can't go. */}
                 <a href={addresses.admin} className={row}>
                     <ShieldIcon data-icon="inline-start" />
-                    Admin
+                    Atrium
                 </a>
                 {addresses.mailpit && (
                     <a href={addresses.mailpit} target="_blank" className={row} onClick={() => setOpen(false)}>
