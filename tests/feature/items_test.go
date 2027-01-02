@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"reflect"
 	"strings"
@@ -216,4 +217,103 @@ func TestTheNameOfAnItemFollowsTheHeadings(t *testing.T) {
 	if name := temperature.NameOf(client.Context(), models.ItemValues{"degrees": "-5"}).String(); name != "-5 °C" {
 		t.Errorf("a negative number at the start is written %q", name)
 	}
+}
+
+func itemPage(item models.Item) string {
+	return fmt.Sprintf("/spaces/vinyl/collections/%d/item-types/%d/items/%d", item.CollectionID, item.ItemTypeID, item.ID)
+}
+
+func withVersion(version int, values map[string]string) map[string]any {
+	return map[string]any{"values": values, "version": version}
+}
+
+func TestOwnersSeeChangeAndDeleteAnItem(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf, book, list := bookShelf(t, vinyl, owner)
+	dune := createItem(t, vinyl, shelf, book, func(i *models.Item) {
+		i.Values = db.NewJSON(models.ItemValues{"title": "Dune", "volume": "1.5"})
+	})
+	kept := createItem(t, vinyl, shelf, book, named("Emma"))
+	page := itemPage(dune)
+
+	owner.Get(page).
+		AssertOK().
+		AssertInertia("Items/Show").
+		AssertTitle("Dune, volume 1,5 · Omnia").
+		AssertProp("collection", map[string]any{"id": shelf.ID, "name": "Shelf"}).
+		AssertProp("type.name", "Book").
+		AssertProp("item.version", 1).
+		AssertProp("item.values", map[string]any{"title": "Dune", "volume": "1.5"}).
+		AssertProp("item.title.0.text", "Dune")
+
+	owner.From(page).PutJSON(page, withVersion(1, map[string]string{"title": "Dune Messiah", "read": "true"})).
+		AssertRedirect(page).
+		AssertValid().
+		AssertFlash("toast", "The changes were saved.")
+	assertItems(t, vinyl, models.ItemValues{"title": "Dune Messiah", "read": models.Checked}, kept.Values.V)
+	client.AssertDatabaseHas("items", db.Values{"id": dune.ID, "version": 2})
+
+	owner.From(page).PutJSON(page, withVersion(2, map[string]string{"title": ""})).
+		AssertInvalidMessage("values.title", "Ce champ est obligatoire.")
+
+	owner.From(page).Delete(page).
+		AssertRedirect(list).
+		AssertFlash("toast", "The item was deleted.")
+	assertItems(t, vinyl, kept.Values.V)
+	owner.Get(page).AssertNotFound()
+}
+
+func TestAnItemChangedElsewhereIsNotOverwritten(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf, book, _ := bookShelf(t, vinyl, owner)
+	dune := createItem(t, vinyl, shelf, book, named("Dune"))
+	page := itemPage(dune)
+	owner.From(page).PutJSON(page, withVersion(1, map[string]string{"title": "Dune Messiah"})).AssertValid()
+
+	// Even when something else is wrong too: correcting it would be for nothing.
+	for _, title := range []string{"Children of Dune", ""} {
+		owner.From(page).PutJSON(page, withVersion(1, map[string]string{"title": title})).AssertInvalidMessage("version",
+			"Cet élément a été modifié ailleurs depuis que vous l’avez ouvert. "+
+				"Copiez votre saisie, puis fermez cette fenêtre et recommencez.")
+	}
+
+	assertItems(t, vinyl, models.ItemValues{"title": "Dune Messiah"})
+}
+
+func TestAnItemIsOnlyFoundAtItsAddress(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf, book, _ := bookShelf(t, vinyl, owner)
+	attic := createCollection(t, vinyl, "Attic", book)
+	dune := createItem(t, vinyl, shelf, book, named("Dune"))
+	stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "paul@example.com"))
+	stamp := createType(t, stamps)
+	penny := createItem(t, stamps, createCollection(t, stamps, "Album", stamp), stamp)
+	elsewhere, foreign := dune, dune
+	elsewhere.CollectionID, foreign.ID = attic.ID, penny.ID
+
+	for name, item := range map[string]models.Item{
+		"another collection": elsewhere, "another space": penny, "the item of another space": foreign,
+	} {
+		t.Log(name)
+		page := itemPage(item)
+		owner.Get(page).AssertNotFound()
+		owner.PutJSON(page, withVersion(1, map[string]string{"title": "Mine"})).AssertNotFound()
+		owner.Delete(page).AssertNotFound()
+	}
+	for name, browser := range map[string]*laraveltest.Client{
+		"a guest":       client.NewBrowser(),
+		"another owner": actingAs(t, client, "paul@example.com"),
+	} {
+		t.Log(name)
+		page := itemPage(dune)
+		browser.Get(page).AssertRedirect("/spaces/vinyl/sign-in").AssertPropMissing("item")
+		browser.Put(page, nil).AssertRedirect("/spaces/vinyl/sign-in")
+		browser.Delete(page).AssertRedirect("/spaces/vinyl/sign-in")
+	}
+
+	assertItems(t, vinyl, models.ItemValues{"title": "Dune"})
+	client.AssertDatabaseCount("items", 2)
 }

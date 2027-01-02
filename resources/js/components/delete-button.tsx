@@ -10,8 +10,8 @@ import { translateMessage, useLanguage, useTranslate } from '@/lib/translate';
 interface Props {
     /** The address of what to delete. */
     address: string;
-    /** What the button calls it. */
-    name: string;
+    /** What the button of a row calls it. Without it, the button says "Delete" next to its icon. */
+    name?: string;
     /** The question of the confirmation, and what the deletion does. */
     title: string;
     description: string;
@@ -19,7 +19,7 @@ interface Props {
     blocked?: boolean;
 }
 
-/** The button of a row that deletes it, once confirmed. */
+/** A button that deletes something, once confirmed. */
 export function DeleteButton({ address, name, title, description, blocked }: Props) {
     const t = useTranslate();
     const language = useLanguage();
@@ -30,7 +30,13 @@ export function DeleteButton({ address, name, title, description, blocked }: Pro
         <ConfirmDialog
             open={open}
             onOpenChange={setOpen}
-            trigger={<Button variant="ghost" size="icon" aria-label={t('Delete :name', { name })} />}
+            trigger={
+                name === undefined ? (
+                    <Button variant="destructive" />
+                ) : (
+                    <Button variant="ghost" size="icon" aria-label={t('Delete :name', { name })} />
+                )
+            }
             title={title}
             description={description}
             confirm={blocked ? undefined : t('Delete')}
@@ -48,7 +54,8 @@ export function DeleteButton({ address, name, title, description, blocked }: Pro
                 })
             }
         >
-            <Trash2Icon />
+            <Trash2Icon data-icon={name === undefined ? 'inline-start' : undefined} />
+            {name === undefined && t('Delete')}
         </ConfirmDialog>
     );
 }

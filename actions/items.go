@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"errors"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
 	"go.laravel.com/db"
@@ -40,6 +41,35 @@ func CreateItem(ctx context.Context, collectionID, itemTypeID int64, typed map[s
 		}
 
 		return err
+	})
+}
+
+// ErrItemChanged means that an item was saved since the page that changes it opened.
+var ErrItemChanged = errors.New("the item has another version by now")
+
+// UpdateItem replaces the values of the item with what someone typed in its fields,
+// by their ID. The version is the one that they saw: the error is ErrItemChanged when
+// the item has another one by now.
+func UpdateItem(ctx context.Context, item models.Item, version int64, typed map[string]string) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		// The type first, as UpdateItemType does: the other order could lock them both out.
+		values, invalid := checkValues(ctx, item.ItemTypeID, typed)
+		if _, refused := errors.AsType[*InvalidItemError](invalid); invalid != nil && !refused {
+			return invalid
+		}
+
+		current, err := tenancy.Query[models.Item](ctx).LockForUpdate().Find(ctx, item.ID)
+		if err != nil {
+			return err
+		}
+		if current.Version != version {
+			return ErrItemChanged
+		}
+		if invalid != nil {
+			return invalid
+		}
+
+		return model.Update(ctx, &current, db.Values{"values": db.NewJSON(values), "version": version + 1})
 	})
 }
 

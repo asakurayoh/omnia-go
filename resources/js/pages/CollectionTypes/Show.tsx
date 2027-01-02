@@ -1,4 +1,4 @@
-import { InfiniteScroll } from '@inertiajs/react';
+import { InfiniteScroll, Link } from '@inertiajs/react';
 import { LayoutGridIcon, ListIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
@@ -14,7 +14,8 @@ import { cardList, segment } from '@/lib/styles';
 import { type Text, useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
 import { type ItemDisplay, useItemDisplay } from '@/lib/use-item-display';
-import type { Place } from '@/types/place';
+import { cn } from '@/lib/utils';
+import { collectionTypePath, type Place } from '@/types/place';
 
 interface Props {
     place: Place;
@@ -36,6 +37,7 @@ export default function Show({ place, collection, type, items }: Props) {
     const [answers, setAnswers] = useState(0);
     const empty = items.data.length === 0;
     const grid = display === 'grid';
+    const itemsAddress = `${collectionTypePath(place, collection.id, type.id)}/items`;
 
     return (
         <PlaceLayout place={place}>
@@ -107,14 +109,23 @@ export default function Show({ place, collection, type, items }: Props) {
                         {items.data.map((item) => (
                             <li
                                 key={item.id}
-                                className={
-                                    grid
-                                        ? 'flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2 ring-1 ring-foreground/10'
-                                        : 'flex items-center gap-3 px-4 py-3'
-                                }
+                                className={grid ? 'flex min-w-0 rounded-xl bg-card ring-1 ring-foreground/10' : 'flex'}
                             >
-                                <ItemThumbnail icon={type.icon} className={grid ? 'aspect-4/3 w-full' : 'size-10'} />
-                                <ItemName name={item} />
+                                <Link
+                                    href={`${itemsAddress}/${item.id}`}
+                                    className={cn(
+                                        'group flex w-full min-w-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                                        grid
+                                            ? 'flex-col gap-2 rounded-xl p-2'
+                                            : 'items-center gap-3 rounded-lg px-4 py-3 focus-visible:ring-inset',
+                                    )}
+                                >
+                                    <ItemThumbnail
+                                        icon={type.icon}
+                                        className={grid ? 'aspect-4/3 w-full' : 'size-10'}
+                                    />
+                                    <ItemName name={item} />
+                                </Link>
                             </li>
                         ))}
                     </InfiniteScroll>
@@ -124,7 +135,7 @@ export default function Show({ place, collection, type, items }: Props) {
             <ItemDialog
                 open={adding}
                 onOpenChange={setAdding}
-                address={`${place.path}/collections/${collection.id}/item-types/${type.id}/items`}
+                address={itemsAddress}
                 type={type}
                 onAnswered={() => setAnswers((count) => count + 1)}
             />

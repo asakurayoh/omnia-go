@@ -51,3 +51,8 @@ export function homePath(place: Place) {
 export function spacesPath(admin: Place) {
     return `${admin.path}/spaces`;
 }
+
+/** The address of the items of a type in a collection: `CollectionTypePath` of `places/place.go`. */
+export function collectionTypePath(place: Place, collectionId: number, typeId: number) {
+    return `${place.path}/collections/${collectionId}/item-types/${typeId}`;
+}

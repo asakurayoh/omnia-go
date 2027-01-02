@@ -57,9 +57,10 @@ To announce the result of a request that redirects:
 To confirm a deletion, use `ConfirmDialog`, from `@/components/confirm-dialog`. Each line of its `description` is shown on
 a line of its own.
 
-For the delete button of a row, use `DeleteButton`, from `@/components/delete-button`, which asks with it, then sends
-the request. It shows a refusal of the server as a notification. When the thing can't be deleted, give the button
-`blocked`, and say why in `title` and `description`: the dialog then only closes.
+To delete something, use `DeleteButton`, from `@/components/delete-button`, which asks with it, then sends the request.
+With a `name`, it is the icon button of a row. Without one, it is a button that says **Delete**. It shows a refusal of
+the server as a notification. When the thing can't be deleted, give the button `blocked`, and say why in `title` and
+`description`: the dialog then only closes.
 
 For a form in a dialog, use `UnsavedDialog`, from `@/components/unsaved-dialog`. It asks for confirmation before it
 closes with changes, whether people use a close button, press Escape or click outside:
