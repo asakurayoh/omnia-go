@@ -3,6 +3,7 @@ import { type FormEvent, type ReactElement, type ReactNode, type RefObject, useR
 
 import { CheckList } from '@/components/check-list';
 import { FieldError } from '@/components/field-error';
+import { OptionalMark } from '@/components/optional-mark';
 import { SubmitButton } from '@/components/submit-button';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -111,7 +112,10 @@ function CollectionForm({
                     aria-describedby={errors.types && 'collection-types-error'}
                     className="flex min-w-0 flex-col gap-2"
                 >
-                    <legend className="mb-2 font-medium">{t('What does it contain?')}</legend>
+                    <legend className="mb-2 font-medium">
+                        {t('What does it contain?')}
+                        <OptionalMark />
+                    </legend>
                     <CheckList
                         items={types}
                         checked={data.types}

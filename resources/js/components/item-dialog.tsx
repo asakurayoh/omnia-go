@@ -3,6 +3,7 @@ import { type ChangeEvent, type FormEvent, type RefObject, useEffect, useId, use
 
 import { FieldError } from '@/components/field-error';
 import { ItemThumbnail } from '@/components/item-thumbnail';
+import { OptionalMark } from '@/components/optional-mark';
 import { SubmitButton } from '@/components/submit-button';
 import type { Field } from '@/components/type-editor/draft';
 import { Button } from '@/components/ui/button';
@@ -179,9 +180,7 @@ function ItemForm({
                             <>
                                 <Label htmlFor={id} className="block leading-normal wrap-anywhere">
                                     {field.name}
-                                    {!field.required && (
-                                        <span className="font-normal text-muted-foreground"> {t('(optional)')}</span>
-                                    )}
+                                    {!field.required && <OptionalMark />}
                                 </Label>
                                 {field.kind === 'long_text' ? (
                                     <Textarea
@@ -263,7 +262,7 @@ function ImageField({
         <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
             <span id={`${id}-label`} className="text-sm leading-normal font-medium wrap-anywhere">
                 {label}
-                <span className="font-normal text-muted-foreground"> {t('(optional)')}</span>
+                <OptionalMark />
             </span>
             <div className="flex items-center gap-3">
                 <ItemThumbnail icon={icon} src={shown} className="size-20" />

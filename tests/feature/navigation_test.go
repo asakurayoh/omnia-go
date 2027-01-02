@@ -105,11 +105,10 @@ func TestACollectionWithoutATypeIsNotInTheMenuButCanBeManaged(t *testing.T) {
 
 	owner.From(vinylCollections).Put(address, collectionFields("Cellar")).AssertRedirect(vinylCollections).AssertValid()
 	assertCollections(t, vinyl, "Cellar")
-	submit(owner, collectionFields("Shelf"), vinylCollections).AssertInvalid("types")
 
-	// As soon as there is a type to choose, the collection needs one.
+	// With a type that it doesn't accept either.
 	createType(t, vinyl)
-	owner.From(vinylCollections).Put(address, collectionFields("Attic")).AssertInvalid("types")
+	owner.Get("/spaces/vinyl").AssertProp("menu", menuProp(true))
 
 	owner.From(vinylCollections).Delete(address).AssertRedirect(vinylCollections)
 	assertCollections(t, vinyl)

@@ -117,7 +117,7 @@ func TestOwnersCreateChangeAndDeleteCollections(t *testing.T) {
 	client.AssertDatabaseCount("item_types", 2)
 }
 
-func TestACollectionNeedsANameAndATypeOfItsSpace(t *testing.T) {
+func TestACollectionNeedsANameAndAcceptsTheTypesOfItsSpaceOnly(t *testing.T) {
 	client := tests.New(t)
 	owner, vinyl := ownerOfVinyl(t, client)
 	record := createType(t, vinyl)
@@ -132,7 +132,6 @@ func TestACollectionNeedsANameAndATypeOfItsSpace(t *testing.T) {
 	}{
 		"no name":        {collectionFields("  ", record), "name", "Entrez un nom."},
 		"a long name":    {collectionFields(strings.Repeat("a", 256), record), "name", "Utilisez au plus 255 caractères."},
-		"no type":        {collectionFields("Attic"), "types", "Choisissez au moins un type."},
 		"a foreign type": {collectionFields("Attic", record, stamp), "types", "L’un de ces types n’existe plus. Rechargez la page."},
 	} {
 		t.Log(name)
@@ -146,6 +145,20 @@ func TestACollectionNeedsANameAndATypeOfItsSpace(t *testing.T) {
 	client.AssertDatabaseCount("collections", 1)
 	client.AssertDatabaseHas("collections", db.Values{"id": shelf.ID, "name": "Shelf"})
 	client.AssertDatabaseCount("collection_item_type", 1)
+}
+
+func TestACollectionCanHaveNoType(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf := createCollection(t, vinyl, "Shelf", createType(t, vinyl))
+
+	submit(owner, collectionFields("Attic"), vinylCollections).AssertRedirect(vinylCollections).AssertValid()
+	owner.From(vinylCollections).Put(fmt.Sprintf("%s/%d", vinylCollections, shelf.ID), collectionFields("Shelf")).
+		AssertRedirect(vinylCollections).
+		AssertValid()
+
+	assertCollections(t, vinyl, "Shelf", "Attic")
+	client.AssertDatabaseCount("collection_item_type", 0)
 }
 
 func TestTheCollectionOfAnotherSpaceIsNotFound(t *testing.T) {
@@ -252,8 +265,10 @@ func TestACollectionKeepsTheTypesOfItsItems(t *testing.T) {
 	createItem(t, vinyl, shelf, record)
 	address := fmt.Sprintf("%s/%d", vinylCollections, shelf.ID)
 
-	owner.From(vinylCollections).Put(address, collectionFields("Attic", poster)).
-		AssertInvalidMessage("types", "Un type qui a encore des éléments dans la collection ne peut pas être retiré.")
+	for _, kept := range [][]models.ItemType{{poster}, {}} {
+		owner.From(vinylCollections).Put(address, collectionFields("Attic", kept...)).
+			AssertInvalidMessage("types", "Un type qui a encore des éléments dans la collection ne peut pas être retiré.")
+	}
 
 	// Nothing was saved, not even the name.
 	assertCollections(t, vinyl, "Shelf")

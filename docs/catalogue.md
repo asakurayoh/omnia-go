@@ -11,7 +11,7 @@ are, how they're linked and ordered, which pages show them, and where the code i
 | Model | `ItemType`, in `models/item_type.go` | `Collection`, in `models/collection.go` |
 | Page | `/item-types`, in the space | `/collections`, in the space |
 
-A collection accepts one or several types, and a type can be in several collections. The table `collection_item_type`
+A collection accepts any number of types, and a type can be in several collections. The table `collection_item_type`
 holds these links. Deleting a collection removes its links and its items, and keeps its types.
 
 An item, the model `Item` in `models/item.go`, has one type and is in one collection that accepts this type.
@@ -175,10 +175,10 @@ The plural that the editor suggests follows the language of the space, in `resou
 ## The page of collections
 
 Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its
-collections. The dialog asks for a name and at least one type. While the space has no type, its collections can still be
-renamed, ordered and deleted, but none can be created. The home page offers the dialog too while a space with types has
-no collection. A creation leads to the page of collections. The first collection of a space starts with a name and every
-type. Before it deletes a collection, the page says how many items go with it.
+collections. The dialog asks for a name, and for types, which are optional. While the space has no type, its collections
+can still be renamed, ordered and deleted, but the page doesn't offer to create one. The home page offers the dialog too
+while a space with types has no collection. A creation leads to the page of collections. The first collection of a space
+starts with a name and every type. Before it deletes a collection, the page says how many items go with it.
 
 ## The welcome of an empty space
 
