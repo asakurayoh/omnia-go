@@ -9,7 +9,8 @@ export const totalOf = (counts: ItemCounts) => Object.values(counts).reduce((sum
 export function useItemCount() {
     const t = useTranslate();
     const language = useLanguage();
-    const formatted = (count: number) => count.toLocaleString(language === 'fr' ? 'fr-CA' : 'en-CA');
+    // `writtenCount` of `actions/item_type_effects.go` writes them the same way.
+    const formatted = (count: number) => (language === 'fr' ? String(count) : count.toLocaleString('en-CA'));
 
     return {
         formatted,

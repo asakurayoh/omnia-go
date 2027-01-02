@@ -533,6 +533,31 @@ func TestOwnersConfirmWhatAChangeOfTypeErases(t *testing.T) {
 	client.AssertDatabaseMissing("items", db.Values{"item_type_id": book.ID, "version": 1})
 }
 
+func TestTheEffectsOfAChangeOfTypeWriteLargeNumbersInTheLanguageOfTheSpace(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	shelf, _, address := typeOfBooks(t, vinyl, owner)
+	// Two items have a volume.
+	if _, err := db.Exec(vinyl, `insert into items (tenant_id, collection_id, item_type_id, "values", version, created_at, updated_at)
+		select tenant_id, collection_id, item_type_id, '{"title": "Dune", "volume": "1"}', 1, now(), now()
+		from (select * from items limit 1) as item, generate_series(1, 1198)`); err != nil {
+		t.Fatal(err)
+	}
+	changed := typeBody("Book", shelf)
+	at(changed, "definition", "fields", 1)["kind"] = "boolean"
+
+	for language, effect := range map[models.Language]string{
+		models.French:  "1200 éléments : la valeur du champ « Volume » sera effacée.",
+		models.English: "1,200 items: the value of the field “Volume” will be erased.",
+	} {
+		if _, err := db.Table("spaces").Update(vinyl, db.Values{"language": language}); err != nil {
+			t.Fatal(err)
+		}
+		changed["confirmed_effects"] = ""
+		owner.From(vinylTypes).PutJSON(address, changed).AssertInvalidMessage("effects", effect)
+	}
+}
+
 func TestAChangeThatCostsTheItemsNothingNeedsNoConfirmation(t *testing.T) {
 	client := tests.New(t)
 	owner, vinyl := ownerOfVinyl(t, client)

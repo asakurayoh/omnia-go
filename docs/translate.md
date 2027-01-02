@@ -29,8 +29,9 @@ To announce the result of a request on the next page, see [Show a notification](
 ## Write French
 
 Texts are in Québec French and address the reader with « vous ». Use *courriel*, the apostrophe `’`, the quotation marks
-`« »` with no-break spaces, a no-break space before a colon, and no space before `;`, `!` and `?`. Don't let a sentence
-contract an article with a placeholder: write *l’espace « :name »* rather than *de :name*.
+`« »` with no-break spaces, a no-break space before a colon, and no space before `;`, `!` and `?`. Put nothing between the
+thousands of a number: *1200 éléments*. Don't let a sentence contract an article with a placeholder: write *l’espace
+« :name »* rather than *de :name*.
 
 ## Update the texts of the framework
 
