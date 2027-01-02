@@ -97,10 +97,12 @@ func TestOwnersSeeTheirTypesInOrderWithTheirCollections(t *testing.T) {
 	shelf := createCollection(t, vinyl, "Shelf", record)
 	stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com"))
 	createCollection(t, stamps, "Album", createType(t, stamps))
-	listed := func(itemType models.ItemType, collections ...any) map[string]any {
+	createItem(t, vinyl, shelf, record)
+	listed := func(itemType models.ItemType, counts map[string]any, collections ...any) map[string]any {
 		return map[string]any{
 			"id": itemType.ID, "name": itemType.Name, "plural": itemType.Plural, "icon": "shapes",
 			"collectionIds": append([]any{}, collections...),
+			"itemCounts":    counts,
 			"definition": map[string]any{
 				"image_label": "Image",
 				"fields":      []any{map[string]any{"id": "title", "name": "Title", "kind": "text", "required": true}},
@@ -118,7 +120,9 @@ func TestOwnersSeeTheirTypesInOrderWithTheirCollections(t *testing.T) {
 		AssertOK().
 		AssertInertia("ItemTypes/Index").
 		AssertTitle("Types d’élément · Omnia").
-		AssertProp("types", []any{listed(record, shelf.ID), listed(poster)}).
+		AssertProp("types", []any{
+			listed(record, map[string]any{fmt.Sprint(shelf.ID): 1}, shelf.ID), listed(poster, map[string]any{}),
+		}).
 		AssertProp("collections", []any{map[string]any{"id": shelf.ID, "name": "Shelf"}})
 }
 
@@ -439,4 +443,21 @@ func TestTheIconsOfTheTypesAreThoseThatThePagesKnow(t *testing.T) {
 	if !slices.Equal(keys, models.TypeIcons) {
 		t.Errorf("type-icons.ts has the icons %v, and models.TypeIcons %v", keys, models.TypeIcons)
 	}
+}
+
+func TestATypeWithItemsIsNotDeletedNorTakenOutOfTheirCollection(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	record := createType(t, vinyl)
+	createItem(t, vinyl, createCollection(t, vinyl, "Shelf", record), record)
+	address := fmt.Sprintf("%s/%d", vinylTypes, record.ID)
+
+	owner.From(vinylTypes).Delete(address).
+		AssertRedirect(vinylTypes).
+		AssertInvalidMessage("item_type", "Ce type a encore des éléments. Supprimez-les avant de supprimer le type.")
+	owner.From(vinylTypes).PutJSON(address, typeBody("Book")).
+		AssertInvalidMessage("collections", "Une collection qui a encore des éléments de ce type ne peut pas être retirée.")
+
+	assertTypes(t, vinyl, record.Name)
+	client.AssertDatabaseCount("collection_item_type", 1)
 }

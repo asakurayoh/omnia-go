@@ -207,3 +207,123 @@ func TestLinkingReplacesTheEarlierLinks(t *testing.T) {
 	}
 	assertLinks()
 }
+
+// createItem adds an item of the type, which has the fields of the factory, to the collection.
+func createItem(t *testing.T, ctx context.Context, collection models.Collection, itemType models.ItemType, states ...func(*models.Item)) models.Item {
+	t.Helper()
+	item, err := factories.Item.Create(ctx, append([]func(*models.Item){func(i *models.Item) {
+		i.CollectionID, i.ItemTypeID = collection.ID, itemType.ID
+	}}, states...)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return item
+}
+
+func TestTheItemsOfASpaceStayInIt(t *testing.T) {
+	client := tests.New(t)
+	space := ownedSpace(t, client, "vinyl", "marie@example.com")
+	vinyl := inSpace(t, client, space)
+	stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com"))
+	record, stamp := createType(t, vinyl), createType(t, stamps)
+	shelf, album := createCollection(t, vinyl, "Shelf", record), createCollection(t, stamps, "Album", stamp)
+	createItem(t, vinyl, shelf, record)
+	penny := createItem(t, stamps, album, stamp)
+
+	for name, write := range map[string]func() error{
+		"update an item": func() error { return model.Update(vinyl, &penny, db.Values{"version": 2}) },
+		"delete an item": func() error { return model.Delete(vinyl, &penny) },
+	} {
+		if _, refused := errors.AsType[*tenancy.OtherTenantError](write()); !refused {
+			t.Errorf("another space could %s", name)
+		}
+	}
+	counts, err := models.CountItems(vinyl)
+	if want := (models.ItemCount{CollectionID: shelf.ID, ItemTypeID: record.ID, Count: 1}); err != nil || len(counts) != 1 || counts[0] != want {
+		t.Errorf("the counts are %v, %v", counts, err)
+	}
+
+	deleteFromSettings(actingAs(t, client, "marie@example.com"), space, "vinyl").AssertValid()
+	client.AssertDatabaseCount("items", 1)
+	client.AssertModelExists(&penny)
+}
+
+func TestTheDatabaseRefusesAnItemWhoseTypeIsNotInItsCollection(t *testing.T) {
+	client := tests.New(t)
+	vinyl := inSpace(t, client, ownedSpace(t, client, "vinyl", "marie@example.com"))
+	shelf, poster := createCollection(t, vinyl, "Shelf"), createType(t, vinyl)
+
+	_, err := factories.Item.Create(vinyl, func(i *models.Item) { i.CollectionID, i.ItemTypeID = shelf.ID, poster.ID })
+
+	if db.FailureOf(err) != db.ForeignKeyViolation {
+		t.Errorf("the database answered %v", err)
+	}
+}
+
+func TestATypeWithItemsStaysInTheirCollection(t *testing.T) {
+	client := tests.New(t)
+	vinyl := inSpace(t, client, ownedSpace(t, client, "vinyl", "marie@example.com"))
+	record, poster := createType(t, vinyl), createType(t, vinyl)
+	shelf, attic := createCollection(t, vinyl, "Shelf", record, poster), createCollection(t, vinyl, "Attic", record)
+	createItem(t, vinyl, shelf, record)
+
+	for name, refused := range map[string]error{
+		"deleting the type":               actions.DeleteItemType(vinyl, &record),
+		"emptying the collection":         actions.SetItemTypes(vinyl, &shelf, nil),
+		"replacing the types":             actions.SetItemTypes(vinyl, &shelf, []int64{poster.ID}),
+		"moving the type":                 actions.SetCollections(vinyl, &record, []int64{attic.ID}),
+		"taking the type out of them all": actions.SetCollections(vinyl, &record, nil),
+	} {
+		if !errors.Is(refused, actions.ErrTypeInUse) {
+			t.Errorf("%s gave %v", name, refused)
+		}
+	}
+	client.AssertDatabaseCount("collection_item_type", 3)
+
+	// What holds no item can go.
+	if err := errors.Join(
+		actions.SetItemTypes(vinyl, &shelf, []int64{record.ID}),
+		actions.SetCollections(vinyl, &record, []int64{shelf.ID}),
+		actions.DeleteItemType(vinyl, &poster),
+	); err != nil {
+		t.Error(err)
+	}
+	client.AssertDatabaseCount("collection_item_type", 1)
+}
+
+// The checks of the actions can miss an item that another request adds at the same time.
+func TestTheDatabaseKeepsATypeThatHasItems(t *testing.T) {
+	for name, query := range map[string]string{
+		"its deletion":             "delete from item_types",
+		"its removal from a shelf": "delete from collection_item_type",
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := tests.New(t)
+			vinyl := inSpace(t, client, ownedSpace(t, client, "vinyl", "marie@example.com"))
+			record := createType(t, vinyl)
+			createItem(t, vinyl, createCollection(t, vinyl, "Shelf", record), record)
+
+			if _, err := db.Exec(client.Context(), query); db.FailureOf(err) != db.ForeignKeyViolation {
+				t.Errorf("the database answered %v", err)
+			}
+		})
+	}
+}
+
+func TestDeletingACollectionDeletesItsItems(t *testing.T) {
+	client := tests.New(t)
+	vinyl := inSpace(t, client, ownedSpace(t, client, "vinyl", "marie@example.com"))
+	record := createType(t, vinyl)
+	shelf, attic := createCollection(t, vinyl, "Shelf", record), createCollection(t, vinyl, "Attic", record)
+	createItem(t, vinyl, shelf, record)
+	kept := createItem(t, vinyl, attic, record)
+
+	if err := model.Delete(vinyl, &shelf); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("items", 1)
+	client.AssertModelExists(&kept)
+	client.AssertModelExists(&record)
+}

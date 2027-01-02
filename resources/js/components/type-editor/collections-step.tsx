@@ -3,16 +3,20 @@ import type { Draft, ListedCollection } from '@/components/type-editor/draft';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { type ItemCounts, useLockedByItems } from '@/lib/item-counts';
 import { useTranslate } from '@/lib/translate';
 
 interface Props {
     draft: Draft;
     change: (change: (draft: Draft) => Draft) => void;
     collections: ListedCollection[];
+    /** How many items of the type each collection has. */
+    itemCounts?: ItemCounts;
 }
 
-export function CollectionsStep({ draft, change, collections }: Props) {
+export function CollectionsStep({ draft, change, collections, itemCounts }: Props) {
     const t = useTranslate();
+    const locked = useLockedByItems(itemCounts);
 
     return (
         <>
@@ -20,6 +24,7 @@ export function CollectionsStep({ draft, change, collections }: Props) {
                 <CheckList
                     items={collections}
                     checked={draft.collections}
+                    locked={locked}
                     onChange={(ids) => change((old) => ({ ...old, collections: ids }))}
                 >
                     {(collection) => <span className="min-w-0 leading-normal wrap-anywhere">{collection.name}</span>}

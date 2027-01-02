@@ -1,7 +1,8 @@
 # How the catalogue is organized
 
 A space describes what its owner collects with item types and collections. This page explains, for developers, what they
-are, how they're linked and ordered, which pages show them, and where the code is. Items don't exist yet.
+are, how they're linked and ordered, which pages show them, and where the code is. The database can store items, but no
+page adds or shows them yet.
 
 ## Types and collections
 
@@ -12,14 +13,41 @@ are, how they're linked and ordered, which pages show them, and where the code i
 | Page | `/item-types`, in the space | `/collections`, in the space |
 
 A collection accepts one or several types, and a type can be in several collections. The table `collection_item_type`
-holds these links. Deleting a collection removes its links and keeps its types.
+holds these links. Deleting a collection removes its links and its items, and keeps its types.
 
-Both belong to one space. Before you query or write them, read
+An item, the model `Item` in `models/item.go`, has one type and is in one collection that accepts this type.
+Nothing moves an item to another collection.
+
+All three belong to one space. Before you query or write them, read
 [What keeps the data of spaces apart](spaces.md#what-keeps-the-data-of-spaces-apart).
 
 A type stores the key of its icon. `resources/js/lib/type-icons.ts` maps each key to a
 [Lucide](https://lucide.dev/icons/) component and a label, and an unknown key shows the shapes icon. The server accepts
 the keys of `models.TypeIcons` only, and a test fails when the two lists differ.
+
+## What an item holds
+
+The column `values` of `items` holds a `models.ItemValues`, as JSON: a text for each filled field, by the ID of the field.
+
+| Kind of field | Its value |
+| --- | --- |
+| `text`, `long_text` | The text |
+| `number` | Its digits as typed, with a point before the decimals |
+| `boolean` | `true` when it's on |
+
+An empty field, or a `boolean` that is off, has no value. The column `version` is there to count the changes of an item.
+
+## Why a type with items stays where it is
+
+Without its type, an item would be unreadable. A type that has items can't be deleted, nor leave a collection that holds
+some of them:
+
+- The pages say how many items remain, and lock the checkbox of the collection or of the type.
+- `actions.DeleteItemType`, `actions.SetItemTypes` and `actions.SetCollections` refuse with `actions.ErrTypeInUse`.
+- A foreign key from `items` to `collection_item_type` refuses too, for an item added at the same moment. It uses "no
+  action" rather than "restrict", which would also refuse the deletion of a collection with its items.
+
+`models.CountItems` counts the items of a space, by collection and type.
 
 ## What the definition of a type holds
 
@@ -48,7 +76,7 @@ A heading with an empty `needs` suits every item, so the editor warns that those
 heading before it. The first field put in the title zone of that new heading becomes its condition, unless it already has
 one.
 
-Items don't exist yet, so nothing reads the headings or the page outside the editor.
+No page shows items yet, so nothing reads the headings or the page outside the editor.
 
 ### Why fields have an ID
 
@@ -58,8 +86,9 @@ A field can therefore be renamed without leaving its headings or the page.
 ## The page of types
 
 Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its types.
-Deleting a type removes it from the collections that accept it, and keeps the collections. Deleting the last type of the
-space leads to the home page. A name is unique in the space, whatever the case.
+Deleting a type removes it from the collections that accept it, and keeps the collections. A type
+[with items can't be deleted](#why-a-type-with-items-stays-where-it-is). Deleting the last type of the space leads to the
+home page. A name is unique in the space, whatever the case.
 
 A creation leads to the page of the type in its first collection, in the order of the collections. A type without a
 collection leads to the list of types, as does an edited type.
@@ -84,7 +113,7 @@ Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create,
 collections. The dialog asks for a name and at least one type. While the space has no type, its collections can still be
 renamed, ordered and deleted, but none can be created. The home page offers the dialog too while a space with types has
 no collection. A creation leads to the page of collections. The first collection of a space starts with a name and every
-type.
+type. Before it deletes a collection, the page says how many items go with it.
 
 ## The welcome of an empty space
 
@@ -119,6 +148,7 @@ rows that the list misses after the others.
 | The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
 | Validation of a definition | `models/item_definition.go` |
+| Items and their counts | `models/item.go`, `resources/js/lib/item-counts.ts` |
 | Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/order.go` |
 | Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
 | Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |

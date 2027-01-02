@@ -4,7 +4,8 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { useTranslate } from '@/lib/translate';
+import { toast } from '@/lib/toast';
+import { translateMessage, useLanguage, useTranslate } from '@/lib/translate';
 
 interface Props {
     /** The address of what to delete. */
@@ -14,11 +15,14 @@ interface Props {
     /** The question of the confirmation, and what the deletion does. */
     title: string;
     description: string;
+    /** Whether it can't be deleted, for the reason that the title and the description give. */
+    blocked?: boolean;
 }
 
 /** The button of a row that deletes it, once confirmed. */
-export function DeleteButton({ address, name, title, description }: Props) {
+export function DeleteButton({ address, name, title, description, blocked }: Props) {
     const t = useTranslate();
+    const language = useLanguage();
     const [open, setOpen] = useState(false);
     const [processing, setProcessing] = useState(false);
 
@@ -29,13 +33,18 @@ export function DeleteButton({ address, name, title, description }: Props) {
             trigger={<Button variant="ghost" size="icon" aria-label={t('Delete :name', { name })} />}
             title={title}
             description={description}
-            confirm={t('Delete')}
+            confirm={blocked ? undefined : t('Delete')}
             processing={processing}
             onConfirm={() =>
                 router.delete(address, {
                     preserveScroll: true,
                     onStart: () => setProcessing(true),
                     onFinish: () => setProcessing(false),
+                    // It was refused for something that changed since the page opened.
+                    onError: (errors) => {
+                        setOpen(false);
+                        toast.error(translateMessage(language, Object.values(errors)[0]));
+                    },
                 })
             }
         >

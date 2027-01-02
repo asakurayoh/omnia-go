@@ -15,6 +15,10 @@ import (
 // it was deleted, or belongs to another space.
 var ErrNotInSpace = errors.New("the current space has no row with this ID")
 
+// ErrTypeInUse means that a type still has items: it can't be deleted, nor leave
+// the collection that holds them.
+var ErrTypeInUse = errors.New("items of this type would be left without it")
+
 // CreateCollection adds a collection that accepts these types to the current
 // space, after the others.
 func CreateCollection(ctx context.Context, name string, typeIDs []int64) error {
@@ -41,16 +45,27 @@ func UpdateCollection(ctx context.Context, collection *models.Collection, name s
 
 // SetItemTypes makes the collection accept these types of its space, and no other.
 func SetItemTypes(ctx context.Context, collection *models.Collection, typeIDs []int64) error {
-	return link[models.ItemType](ctx, collection, "item_types", collection.TenantID, typeIDs)
+	left := tenancy.Query[models.Item](ctx).WhereEq("collection_id", collection.ID).WhereNotIn("item_type_id", typeIDs)
+
+	return link[models.ItemType](ctx, collection, "item_types", collection.TenantID, typeIDs, left)
 }
 
 // SetCollections puts the type in these collections of its space, and in no other.
 func SetCollections(ctx context.Context, itemType *models.ItemType, collectionIDs []int64) error {
-	return link[models.Collection](ctx, itemType, "collections", itemType.TenantID, collectionIDs)
+	left := tenancy.Query[models.Item](ctx).WhereEq("item_type_id", itemType.ID).WhereNotIn("collection_id", collectionIDs)
+
+	return link[models.Collection](ctx, itemType, "collections", itemType.TenantID, collectionIDs, left)
 }
 
-// link replaces the rows of collection_item_type that the relation of the owner reads.
-func link[Related, Owner any](ctx context.Context, owner *Owner, relation, tenantID string, ids []int64) error {
+// link replaces the rows of collection_item_type that the relation of the owner
+// reads. It refuses when there are items left, those of the links to remove.
+func link[Related, Owner any](
+	ctx context.Context,
+	owner *Owner,
+	relation, tenantID string,
+	ids []int64,
+	left *model.Builder[models.Item],
+) error {
 	if err := tenancy.Guard(ctx, tenantID); err != nil {
 		return err
 	}
@@ -69,7 +84,19 @@ func link[Related, Owner any](ctx context.Context, owner *Owner, relation, tenan
 		return ErrNotInSpace
 	}
 
+	inUse, err := left.Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if inUse {
+		return ErrTypeInUse
+	}
+
 	_, err = model.SyncWith(ctx, owner, relation, links)
+	// Another request may have added an item since the check.
+	if db.FailureOf(err) == db.ForeignKeyViolation {
+		return ErrTypeInUse
+	}
 
 	return err
 }
