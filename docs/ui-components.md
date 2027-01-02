@@ -1,9 +1,10 @@
 # Interface components
 
-How to use, add and change the interface components. They come from [shadcn/ui](https://ui.shadcn.com/docs/components),
-which copies their code into `resources/js/components/ui/`: the project owns it, and you can edit it.
+How to use, add and change the interface components. The base ones come from
+[shadcn/ui](https://ui.shadcn.com/docs/components), which copies their code into `resources/js/components/ui/`: the
+project owns it, and you can edit it. Those built on top of them are in `resources/js/components/`.
 
-To see every component, open `/_components` (<https://omnia-go.ddev.site/_components>). This page only exists when
+To see every base component, open `/_components` (<https://omnia-go.ddev.site/_components>). This page only exists when
 `APP_ENV=local`. It has the [navigation](navigation.md) of the pages behind sign-in, with the logo only.
 
 ## Use a component
@@ -50,6 +51,36 @@ To announce the result of a request that redirects:
    English, without `lang.Get`: the page that the redirect leads to [translates it](languages.md#where-the-texts-are), and
    shows it as a success.
 2. Add the message to `lang/fr.json`. Nothing checks that it is there: without it, the message appears in English.
+
+## Ask before something is lost
+
+To confirm a deletion, use `ConfirmDialog`, from `@/components/confirm-dialog`.
+
+For a form in a dialog, use `UnsavedDialog`, from `@/components/unsaved-dialog`. It asks for confirmation before it
+closes with changes, whether people use a close button, press Escape or click outside:
+
+1. Control it with `open` and `onOpenChange`. Give it the button that opens it as `trigger`, the content of this button as
+   `triggerChildren`, and a `DialogContent` as its child.
+2. In a component inside that content, call `useUnsavedChanges(changed)`, for example with the `isDirty` of `useForm`.
+3. Once the changes are saved, set `open` to `false`: this closes it without asking.
+
+`resources/js/components/collection-dialog.tsx` is an example.
+
+## Let people order a list
+
+Use `SortableList`, from `@/components/sortable-list`. Its rows move by dragging their handle, or with the keyboard. A
+list of one item has no handle.
+
+| Prop | Value |
+| --- | --- |
+| `items` | The items in order, each with an `id` |
+| `label` | A function that returns the name of an item, for screen readers |
+| `children` | A function that returns the content of the row of an item |
+| `onReorder` | A function that receives the items in their new order |
+
+The list doesn't keep the new order: pass it back in `items`. `resources/js/pages/Collections/Index.tsx` is an example.
+
+It is built on [dnd-kit](https://dndkit.com). Its texts for screen readers are in `lang/fr.json`.
 
 ## Add a component
 

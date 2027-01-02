@@ -31,7 +31,7 @@ type ItemType struct {
 	TenantID string `json:"-"`
 	Name     string `json:"name"`
 	Plural   string `json:"plural"`
-	// Icon is the name of an icon of Lucide.
+	// Icon is a key of typeIcons, in resources/js/lib/type-icons.ts.
 	Icon       string                  `json:"icon"`
 	Definition db.JSON[ItemDefinition] `json:"definition"`
 	// Position orders the types of a space, in every collection.

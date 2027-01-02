@@ -15,6 +15,30 @@ import (
 // it was deleted, or belongs to another space.
 var ErrNotInSpace = errors.New("the current space has no row with this ID")
 
+// CreateCollection adds a collection that accepts these types to the current
+// space, after the others.
+func CreateCollection(ctx context.Context, name string, typeIDs []int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		collection := models.Collection{Name: name}
+		if err := model.Create(ctx, &collection); err != nil {
+			return err
+		}
+
+		return SetItemTypes(ctx, &collection, typeIDs)
+	})
+}
+
+// UpdateCollection renames the collection, and makes it accept these types only.
+func UpdateCollection(ctx context.Context, collection *models.Collection, name string, typeIDs []int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Update(ctx, collection, db.Values{"name": name}); err != nil {
+			return err
+		}
+
+		return SetItemTypes(ctx, collection, typeIDs)
+	})
+}
+
 // SetItemTypes makes the collection accept these types of its space, and no other.
 func SetItemTypes(ctx context.Context, collection *models.Collection, typeIDs []int64) error {
 	return link[models.ItemType](ctx, collection, "item_types", collection.TenantID, typeIDs)

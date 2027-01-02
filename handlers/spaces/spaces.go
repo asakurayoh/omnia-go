@@ -39,10 +39,7 @@ type newSpace struct {
 
 func (f *newSpace) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Name,
-			rule.Required.Message("Enter a name."),
-			rule.Max(255).Message("Use 255 characters or fewer."),
-		),
+		rule.Field(&f.Name, models.LabelRules()...),
 		rule.Field(&f.ShortName,
 			append(models.ShortNameRules(), rule.Unique("tenants", "id").Message(shortNameTaken))...,
 		),
