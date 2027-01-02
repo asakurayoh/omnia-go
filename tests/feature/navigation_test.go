@@ -29,8 +29,8 @@ func menuGroup(collection models.Collection, types ...models.ItemType) map[strin
 	return map[string]any{"id": collection.ID, "name": collection.Name, "types": links}
 }
 
-func menuProp(hasTypes bool, groups ...any) map[string]any {
-	return map[string]any{"collections": append([]any{}, groups...), "hasTypes": hasTypes}
+func menuProp(canOrganize bool, groups ...any) map[string]any {
+	return map[string]any{"collections": append([]any{}, groups...), "canOrganize": canOrganize}
 }
 
 func typePage(root string, collection models.Collection, itemType models.ItemType) string {
@@ -68,7 +68,7 @@ func TestEveryPageBehindSignInOfASpaceHasItsMenu(t *testing.T) {
 			stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com"))
 			createCollection(t, stamps, "Album", createType(t, stamps))
 
-			want := menuProp(true, menuGroup(wall, poster), menuGroup(shelf, poster, record), menuGroup(attic))
+			want := menuProp(true, menuGroup(wall, poster), menuGroup(shelf, poster, record))
 			home := root
 			if host != "" {
 				home = root + "/"
@@ -91,8 +91,40 @@ func TestTheMenuTellsThatATypeInNoCollectionExists(t *testing.T) {
 	createType(t, vinyl)
 
 	owner.Get("/spaces/vinyl").AssertProp("menu", menuProp(true))
+}
+
+func TestACollectionWithoutATypeIsNotInTheMenuButCanBeManaged(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
 	attic := createCollection(t, vinyl, "Attic")
-	owner.Get("/spaces/vinyl").AssertProp("menu", menuProp(true, menuGroup(attic)))
+	address := fmt.Sprintf("%s/%d", vinylCollections, attic.ID)
+
+	owner.Get("/spaces/vinyl").AssertProp("menu", menuProp(true))
+
+	owner.From(vinylCollections).Put(address, collectionFields("Cellar")).AssertRedirect(vinylCollections).AssertValid()
+	assertCollections(t, vinyl, "Cellar")
+	submit(owner, collectionFields("Shelf"), vinylCollections).AssertInvalid("types")
+
+	// As soon as there is a type to choose, the collection needs one.
+	createType(t, vinyl)
+	owner.From(vinylCollections).Put(address, collectionFields("Attic")).AssertInvalid("types")
+
+	owner.From(vinylCollections).Delete(address).AssertRedirect(vinylCollections)
+	assertCollections(t, vinyl)
+}
+
+func TestDeletingTheLastTypeLeadsToTheHomePage(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	record, poster := createType(t, vinyl), createType(t, vinyl)
+	// The types of another space don't count.
+	createType(t, inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com")))
+
+	owner.From(vinylTypes).Delete(fmt.Sprintf("%s/%d", vinylTypes, record.ID)).AssertRedirect(vinylTypes)
+	owner.From(vinylTypes).Delete(fmt.Sprintf("%s/%d", vinylTypes, poster.ID)).
+		AssertRedirect("/spaces/vinyl").
+		AssertInertia("Homes/Show").
+		AssertFlash("toast", "The type was deleted.")
 }
 
 func TestOnlyThePagesBehindSignInOfASpaceHaveAMenu(t *testing.T) {

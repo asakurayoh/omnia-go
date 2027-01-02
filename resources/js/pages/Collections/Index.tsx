@@ -23,8 +23,7 @@ export default function Index({ place, types, collections }: Props) {
     const address = `${place.path}/collections`;
     const [shown, reorder] = useOrder(collections, `${place.path}/collection-order`);
 
-    // A collection needs a type.
-    if (types.length === 0) {
+    if (types.length === 0 && collections.length === 0) {
         return (
             <PlaceLayout place={place}>
                 <CatalogueStart place={place} collections={collections} />
@@ -36,10 +35,18 @@ export default function Index({ place, types, collections }: Props) {
         <PlaceLayout place={place}>
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold">{t('Collections')}</h1>
-                <CollectionDialog address={address} types={types} first={collections.length === 0} trigger={<Button />}>
-                    <PlusIcon data-icon="inline-start" />
-                    {t('New collection')}
-                </CollectionDialog>
+                {/* A new collection needs a type. */}
+                {types.length > 0 && (
+                    <CollectionDialog
+                        address={address}
+                        types={types}
+                        first={collections.length === 0}
+                        trigger={<Button />}
+                    >
+                        <PlusIcon data-icon="inline-start" />
+                        {t('New collection')}
+                    </CollectionDialog>
+                )}
             </div>
             {shown.length === 0 ? (
                 <EmptyState
@@ -89,7 +96,11 @@ export default function Index({ place, types, collections }: Props) {
                                     address={`${address}/${collection.id}`}
                                     name={collection.name}
                                     title={t('Delete :name?', { name: collection.name })}
-                                    description={t('Its types stay in your space.')}
+                                    description={t(
+                                        collection.typeIds.length
+                                            ? 'Its types stay in your space.'
+                                            : 'The collection is empty.',
+                                    )}
                                 />
                             </>
                         )}

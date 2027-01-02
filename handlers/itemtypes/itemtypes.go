@@ -123,8 +123,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Redirect(places.Current(r).CollectionTypePath(collectionID, itemTypeID))
 	}
 
-	// The page says that it worked, with the name of the type.
-	return done(r, err, "")
+	return done(r, err)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -137,7 +136,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return done(r, actions.UpdateItemType(r, &itemType, form.details()), "")
+	return done(r, actions.UpdateItemType(r, &itemType, form.details()))
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -146,12 +145,26 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return done(r, model.Delete(r, &itemType), "The type was deleted.")
+	if err := model.Delete(r, &itemType); err != nil {
+		return web.Fail(err)
+	}
+	inertia.Flash(r, "toast", "The type was deleted.")
+
+	// Without a type, there is nothing to do but start again from the home page.
+	remain, err := models.HasItemTypes(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !remain {
+		return web.Redirect(places.Current(r).HomePath())
+	}
+
+	return web.Redirect(places.Current(r).ItemTypesPath())
 }
 
-// done answers a change: back to the list with the message, if any, or with what
-// went wrong.
-func done(r *web.Request, err error, message string) *web.Response {
+// done answers a change: back to the list, or with what went wrong. The page says
+// that it worked, with the name of the type.
+func done(r *web.Request, err error) *web.Response {
 	if errors.Is(err, actions.ErrTypeExists) {
 		return web.Invalid("name", lang.Get(r, "This type already exists."))
 	}
@@ -160,10 +173,6 @@ func done(r *web.Request, err error, message string) *web.Response {
 	}
 	if err != nil {
 		return web.Fail(err)
-	}
-
-	if message != "" {
-		inertia.Flash(r, "toast", message)
 	}
 
 	return web.Redirect(places.Current(r).ItemTypesPath())

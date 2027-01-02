@@ -2,7 +2,6 @@ package places
 
 import (
 	"context"
-	"slices"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
 
@@ -11,9 +10,10 @@ import (
 
 // menu is what the navigation of a space links to.
 type menu struct {
+	// Collections are those that accept a type: the others lead nowhere.
 	Collections []menuCollection `json:"collections"`
-	// HasTypes tells whether the space has a type, in a collection or not.
-	HasTypes bool `json:"hasTypes"`
+	// CanOrganize tells whether the space has a type or a collection to manage.
+	CanOrganize bool `json:"canOrganize"`
 }
 
 type menuCollection struct {
@@ -33,16 +33,19 @@ func menuOf(ctx context.Context) (menu, error) {
 		return menu{}, err
 	}
 
-	listed := make([]menuCollection, len(collections))
-	for i, collection := range collections {
-		listed[i] = menuCollection{ID: collection.ID, Name: collection.Name, Types: models.TypeLinks(collection.ItemTypes)}
+	listed := []menuCollection{}
+	for _, collection := range collections {
+		if len(collection.ItemTypes) > 0 {
+			listed = append(listed, menuCollection{
+				ID: collection.ID, Name: collection.Name, Types: models.TypeLinks(collection.ItemTypes),
+			})
+		}
 	}
 
-	// A type can be in no collection: ask only when none of them holds one.
-	hasTypes := slices.ContainsFunc(listed, func(c menuCollection) bool { return len(c.Types) > 0 })
-	if !hasTypes {
-		hasTypes, err = tenancy.Query[models.ItemType](ctx).Exists(ctx)
+	canOrganize := len(collections) > 0
+	if !canOrganize {
+		canOrganize, err = models.HasItemTypes(ctx)
 	}
 
-	return menu{Collections: listed, HasTypes: hasTypes}, err
+	return menu{Collections: listed, CanOrganize: canOrganize}, err
 }

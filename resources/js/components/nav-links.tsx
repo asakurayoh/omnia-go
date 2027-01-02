@@ -67,12 +67,9 @@ export function NavLinks({
                             )}
                         </li>
                     ))}
-                    {collection.types.length === 0 && (
-                        <li className="px-2.5 py-1 text-muted-foreground">{t('No types')}</li>
-                    )}
                 </Group>
             ))}
-            {menu?.hasTypes && (
+            {menu?.canOrganize && (
                 <Group heading={t('Organize')} headingClassName="pb-1 text-xs text-muted-foreground">
                     <li>{link(`${place.path}/collections`, t('Collections'), LibraryIcon)}</li>
                     <li>{link(`${place.path}/item-types`, t('Item types'), ShapesIcon)}</li>
