@@ -3,11 +3,13 @@ package actions
 import (
 	"context"
 	"maps"
+	"strconv"
 	"strings"
 
 	tenancy "github.com/orhan17/laravel-tenancy-go"
 	"go.laravel.com/db"
 	"go.laravel.com/lang"
+	"go.laravel.com/number"
 
 	"app/models"
 )
@@ -100,15 +102,25 @@ func describeEffects(
 			effects = append(effects, lang.Choice(ctx, count,
 				":count item: the value of the field “:field” will be erased.",
 				":count items: the value of the field “:field” will be erased.",
-				"field", field.Name))
+				"field", field.Name, "count", writtenCount(ctx, count)))
 		}
 	}
 	if untitled > 0 {
 		effects = append(effects, lang.Choice(ctx, untitled,
 			":count item: no header model suits it. Omnia will call it “:type without a title”.",
 			":count items: no header model suits them. Omnia will call them “:type without a title”.",
-			"type", itemType.Name))
+			"type", itemType.Name, "count", writtenCount(ctx, untitled)))
 	}
 
 	return strings.Join(effects, "\n")
+}
+
+// writtenCount writes a number of items as the pages do: French puts nothing between
+// the thousands.
+func writtenCount(ctx context.Context, count int) string {
+	if lang.Locale(ctx) == string(models.French) {
+		return strconv.Itoa(count)
+	}
+
+	return number.Format(count)
 }
