@@ -40,7 +40,7 @@ export interface Setup {
 /** What gives access to a place: `Role` of `models/user.go`. */
 export type Role = 'owner' | 'super_admin';
 
-export const roleLabels = { owner: 'Owner', super_admin: 'Super admin' } satisfies Record<Role, Text>;
+export const roleLabels = { owner: 'Owner', super_admin: 'Omnia admin' } satisfies Record<Role, Text>;
 
 /** The address of the home page of the place. */
 export function homePath(place: Place) {

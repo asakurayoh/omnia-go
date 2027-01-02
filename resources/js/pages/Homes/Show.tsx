@@ -38,7 +38,7 @@ export default function Show({ place, address, email, role, types, collections, 
                 <Details
                     items={[
                         { label: t('Address'), value: address },
-                        { label: t('Signed in as'), value: `${email} (${t(roleLabels[role]).toLowerCase()})` },
+                        { label: t('Signed in as'), value: `${email} (${t(roleLabels[role])})` },
                     ]}
                 />
             )}
