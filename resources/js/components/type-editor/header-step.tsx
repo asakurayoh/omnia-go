@@ -44,7 +44,7 @@ export function HeaderStep({ draft, change }: Props) {
     const [configured, setConfigured] = useState<Configured>();
     const many = draft.headings.length > 1;
     // The number of the first model that suits every item, or 0.
-    const always = draft.headings.findIndex(alwaysSuits) + 1;
+    const always = draft.headings.findIndex((heading) => alwaysSuits(heading, draft.fields)) + 1;
 
     return (
         <>
@@ -179,7 +179,13 @@ function Model({
                             </span>
                         ) : (
                             heading.needs.length === 0 && (
-                                <span className="text-muted-foreground">{t('No field checked: it always suits.')}</span>
+                                <span className="text-muted-foreground">
+                                    {t(
+                                        alwaysSuits(heading, draft.fields)
+                                            ? 'No field checked: it always suits.'
+                                            : 'No field checked: it suits unless its title is empty.',
+                                    )}
+                                </span>
                             )
                         )}
                     </div>

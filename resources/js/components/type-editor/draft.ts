@@ -186,12 +186,19 @@ export const fieldName = (fields: Field[], id: string) => fields.find((field) =>
 export const replaceEntry = <Entry extends { field_id: string }>(entries: Entry[], saved: Entry) =>
     entries.map((entry) => (entry.field_id === saved.field_id ? saved : entry));
 
-/** A model without a condition suits every item. */
-export const alwaysSuits = (heading: Heading) => heading.needs.length === 0;
+const hasNoCondition = (heading: Heading) => heading.needs.length === 0;
 
-/** Adds a model before the one that always suits, which would keep it from being used. */
+/**
+ * Whether the model suits every item: it has no condition, and a required field keeps its title from being empty. An
+ * item skips a model whose title would be: see `HeadingFor` in `models/item_name.go`.
+ */
+export const alwaysSuits = (heading: Heading, fields: Field[]) =>
+    hasNoCondition(heading) &&
+    heading.title.some((entry) => fields.some((field) => field.id === entry.field_id && field.required));
+
+/** Adds a model before the one without a condition, which could keep it from being used. */
 export function addHeading(draft: Draft): Draft {
-    const always = draft.headings.findIndex(alwaysSuits);
+    const always = draft.headings.findIndex(hasNoCondition);
     const added: Heading = { key: randomId(), title: [], subtitle: [], needs: [], fresh: true };
 
     return { ...draft, headings: draft.headings.toSpliced(always < 0 ? draft.headings.length : always, 0, added) };
