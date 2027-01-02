@@ -177,8 +177,26 @@ The plural that the editor suggests follows the language of the space, in `resou
 Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its
 collections. The dialog asks for a name, and for types, which are optional. While the space has no type, its collections
 can still be renamed, ordered and deleted, but the page doesn't offer to create one. The home page offers the dialog too
-while a space with types has no collection. A creation leads to the page of collections. The first collection of a space
-starts with a name and every type. Before it deletes a collection, the page says how many items go with it.
+while a space with types has no collection. A creation leads to [the page of the collection](#the-page-of-a-collection),
+or to the list when it has no type. The first collection of a space starts with a name and every type. Before it deletes
+a collection, the page says how many items go with it.
+
+## The page of a collection
+
+It is at `/collections/{collection}`. The [menu of a space](navigation.md#the-menu-of-a-space), the page of collections
+and the [page of a type](#the-page-of-a-type-in-a-collection) link to it. For each type of the collection, in order, it
+shows:
+
+- the number of items, which links to the page of the type
+- **Add**, which opens the dialog that adds an item, then leads to the page of the type
+- the last five items added, each with the day when it was added
+
+Changing an item doesn't bring it back to the top. The browser counts the days, in the time zone of the device:
+"Added today", "Added yesterday", then the number of days, as in "Added 6 days ago", up to 30 days. After that, it shows
+the date.
+
+A collection without a type shows a link to the page of collections, where people choose its types, or to the page of
+types when the space has none. Nothing on the page of a collection changes or deletes it.
 
 ## The welcome of an empty space
 
@@ -233,11 +251,11 @@ rows that the list misses after the others.
 | Part | Place |
 | --- | --- |
 | Routes | `space` in `routes/web.go` |
-| The list, and the creation, change and deletion of a collection | `handlers/collections/` |
+| The list of collections, the page of each one, and their creation, change and deletion | `handlers/collections/` |
 | The list, and the creation, change and deletion of a type | `handlers/itemtypes/` |
 | The page of a type in a collection | `handlers/collectiontypes/`, `resources/js/pages/CollectionTypes/Show.tsx` |
 | The page of an item, and its addition, change and deletion | `handlers/items/`, `actions/items.go`, `resources/js/pages/Items/Show.tsx`, `resources/js/components/item-dialog.tsx` |
-| How an item is shown | `resources/js/components/item-name.tsx` and `item-thumbnail.tsx`, `resources/js/lib/item-values.ts` and `use-item-display.ts` |
+| How an item is shown | `resources/js/components/item-name.tsx`, `item-row.tsx` and `item-thumbnail.tsx`, `resources/js/lib/item-values.ts`, `use-item-display.ts` and `use-added-date.ts` |
 | The images of items | `actions/item_images.go`, `images/`, `handlers/itemimages/` |
 | The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
@@ -245,6 +263,6 @@ rows that the list misses after the others.
 | Validation of the values of an item | `models/item_values.go` |
 | Items and their counts | `models/item.go`, `models/item_name.go`, `resources/js/lib/item-counts.ts` |
 | Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/item_type_effects.go`, `actions/order.go` |
-| Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
+| Pages and dialog of collections | `resources/js/pages/Collections/`, `resources/js/components/collection-dialog.tsx` and `type-count.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
 | Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |
 | Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/items_test.go`, `tests/feature/item_images_test.go`, `tests/feature/navigation_test.go` |

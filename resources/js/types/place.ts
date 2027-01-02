@@ -52,7 +52,12 @@ export function spacesPath(admin: Place) {
     return `${admin.path}/spaces`;
 }
 
+/** The address of the page of a collection: `CollectionPath` of `places/place.go`. */
+export function collectionPath(place: Place, collectionId: number) {
+    return `${place.path}/collections/${collectionId}`;
+}
+
 /** The address of the items of a type in a collection: `CollectionTypePath` of `places/place.go`. */
 export function collectionTypePath(place: Place, collectionId: number, typeId: number) {
-    return `${place.path}/collections/${collectionId}/item-types/${typeId}`;
+    return `${collectionPath(place, collectionId)}/item-types/${typeId}`;
 }

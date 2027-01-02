@@ -20,16 +20,18 @@ var ErrNotInSpace = errors.New("the current space has no row with this ID")
 var ErrTypeInUse = errors.New("items of this type would be left without it")
 
 // CreateCollection adds a collection that accepts these types to the current
-// space, after the others.
-func CreateCollection(ctx context.Context, name string, typeIDs []int64) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		collection := models.Collection{Name: name}
+// space, after the others, and returns it.
+func CreateCollection(ctx context.Context, name string, typeIDs []int64) (models.Collection, error) {
+	collection := models.Collection{Name: name}
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if err := model.Create(ctx, &collection); err != nil {
 			return err
 		}
 
 		return SetItemTypes(ctx, &collection, typeIDs)
 	})
+
+	return collection, err
 }
 
 // UpdateCollection renames the collection, and makes it accept these types only.

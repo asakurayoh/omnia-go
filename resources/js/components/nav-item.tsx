@@ -11,7 +11,8 @@ export interface NavCount {
 
 interface Props {
     label: string;
-    Icon: LucideIcon;
+    /** The name of a group of links has none. */
+    Icon?: LucideIcon;
     /** How many things are behind it. */
     count?: NavCount;
     /** The page that it leads to. Without one, it is a button. */
@@ -35,7 +36,7 @@ export function NavItem({ label, Icon, count, href, active = false, onClick, cla
     if (href === undefined) {
         return (
             <button type="button" onClick={onClick} className={style}>
-                <Icon />
+                {Icon && <Icon />}
                 <span className="truncate">{label}</span>
             </button>
         );
@@ -43,7 +44,7 @@ export function NavItem({ label, Icon, count, href, active = false, onClick, cla
 
     return (
         <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined} className={style}>
-            <Icon />
+            {Icon && <Icon />}
             <span className="truncate" title={label}>
                 {label}
             </span>

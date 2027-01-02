@@ -5,7 +5,6 @@ import (
 	tenancy "github.com/orhan17/laravel-tenancy-go"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/pagination"
 	"go.laravel.com/web"
 
@@ -41,11 +40,21 @@ func Shown(collection models.Collection, itemType models.ItemType) (ShownCollect
 	}
 }
 
-type listedItem struct {
+// ListedItem is what a list of items shows of each.
+type ListedItem struct {
 	ID int64 `json:"id"`
 	// Thumbnail is an address, or empty.
 	Thumbnail string `json:"thumbnail"`
 	models.ItemName
+}
+
+// Listed returns the item as a list shows it.
+func Listed(r *web.Request, item models.Item, itemType models.ItemType) ListedItem {
+	return ListedItem{
+		ID:        item.ID,
+		Thumbnail: places.Current(r).ItemImagePath(item, item.Thumbnail),
+		ItemName:  itemType.NameOf(r, item.Values.V),
+	}
 }
 
 // FromRoute returns the collection and the type of the address. A type that the
@@ -56,9 +65,7 @@ func FromRoute(r *web.Request) (models.Collection, models.ItemType, error) {
 		return models.Collection{}, models.ItemType{}, err
 	}
 	itemType, err := tenancy.Query[models.ItemType](r).
-		HasWhere("collections", func(q *model.Builder[models.Collection]) *model.Builder[models.Collection] {
-			return q.WhereEq("collections.id", collection.ID)
-		}).
+		Scope(models.AcceptedBy(collection.ID)).
 		FromRoute(r, "item_type")
 
 	return collection, itemType, err
@@ -95,7 +102,7 @@ func itemsOf(
 	r *web.Request,
 	collection models.Collection,
 	itemType models.ItemType,
-) (*pagination.Paginator[listedItem], error) {
+) (*pagination.Paginator[ListedItem], error) {
 	items, err := tenancy.Query[models.Item](r).
 		WhereEq("collection_id", collection.ID).
 		WhereEq("item_type_id", itemType.ID).
@@ -105,11 +112,5 @@ func itemsOf(
 		return nil, err
 	}
 
-	return items.OnEachSide(1).Map(func(item models.Item) listedItem {
-		return listedItem{
-			ID:        item.ID,
-			Thumbnail: places.Current(r).ItemImagePath(item, item.Thumbnail),
-			ItemName:  itemType.NameOf(r, item.Values.V),
-		}
-	}), nil
+	return items.OnEachSide(1).Map(func(item models.Item) ListedItem { return Listed(r, item, itemType) }), nil
 }

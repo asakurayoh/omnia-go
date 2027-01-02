@@ -149,10 +149,15 @@ func (p Place) ItemTypesPath() string {
 	return p.Path + "/item-types"
 }
 
+// CollectionPath is the address of the page of a collection. It exists only for a space.
+func (p Place) CollectionPath(collectionID int64) string {
+	return fmt.Sprintf("%s/%d", p.CollectionsPath(), collectionID)
+}
+
 // CollectionTypePath is the address of the page of a type in a collection. It
 // exists only for a space.
 func (p Place) CollectionTypePath(collectionID, itemTypeID int64) string {
-	return fmt.Sprintf("%s/%d/item-types/%d", p.CollectionsPath(), collectionID, itemTypeID)
+	return fmt.Sprintf("%s/item-types/%d", p.CollectionPath(collectionID), itemTypeID)
 }
 
 // ItemPath is the page of an item, under the one of its type in its collection.

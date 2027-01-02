@@ -8,7 +8,7 @@ import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
 import { useCurrentPath } from '@/lib/use-current-path';
 import { cn } from '@/lib/utils';
-import { collectionTypePath, homePath, type Menu, type Place, spacesPath } from '@/types/place';
+import { collectionPath, collectionTypePath, homePath, type Menu, type Place, spacesPath } from '@/types/place';
 
 /** The links to the parts of a place, with the one of the current page marked. */
 export function NavLinks({
@@ -60,8 +60,15 @@ export function NavLinks({
             {menu?.collections.map((collection) => (
                 <Group
                     key={collection.id}
-                    heading={collection.name}
-                    headingClassName="py-1.5 font-semibold text-foreground"
+                    heading={
+                        <NavItem
+                            href={collectionPath(place, collection.id)}
+                            label={collection.name}
+                            active={path === collectionPath(place, collection.id)}
+                            onClick={onNavigate}
+                            className={cn(linkClassName, 'font-semibold text-foreground')}
+                        />
+                    }
                 >
                     {collection.types.map((type) => {
                         const href = collectionTypePath(place, collection.id, type.id);
@@ -78,7 +85,7 @@ export function NavLinks({
                 </Group>
             ))}
             {menu?.canOrganize && (
-                <Group heading={t('Organize')} headingClassName="pb-1 text-xs text-muted-foreground">
+                <Group heading={<span className="px-2.5 pb-1 text-xs text-muted-foreground">{t('Organize')}</span>}>
                     <li>{link(`${place.path}/collections`, t('Collections'), LibraryIcon)}</li>
                     <li>{link(`${place.path}/item-types`, t('Item types'), ShapesIcon)}</li>
                 </Group>
@@ -88,21 +95,13 @@ export function NavLinks({
 }
 
 /** A heading and the list that it names. */
-function Group({
-    heading,
-    headingClassName,
-    children,
-}: {
-    heading: string;
-    headingClassName: string;
-    children: ReactNode;
-}) {
+function Group({ heading, children }: { heading: ReactNode; children: ReactNode }) {
     // The column and the panel of small screens can both be in the page.
     const id = useId();
 
     return (
         <div className="mt-3 flex shrink-0 flex-col">
-            <h2 id={id} title={heading} className={cn('truncate px-2.5', headingClassName)}>
+            <h2 id={id} className="flex flex-col">
                 {heading}
             </h2>
             <ul aria-labelledby={id} className="flex flex-col gap-1">

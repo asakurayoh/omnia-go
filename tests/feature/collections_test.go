@@ -89,10 +89,7 @@ func TestOwnersCreateChangeAndDeleteCollections(t *testing.T) {
 	owner, vinyl := ownerOfVinyl(t, client)
 	record, poster := createType(t, vinyl), createType(t, vinyl)
 
-	submit(owner, collectionFields("Shelf", record, poster), vinylCollections).
-		AssertRedirect(vinylCollections).
-		AssertValid().
-		AssertFlash("toast", "The collection was created.")
+	created := submit(owner, collectionFields("Shelf", record, poster), vinylCollections)
 	client.AssertDatabaseHas("collections", db.Values{"tenant_id": "vinyl", "name": "Shelf", "position": 1})
 	client.AssertDatabaseCount("collection_item_type", 2)
 	shelf, err := tenancy.Query[models.Collection](vinyl).First(vinyl)
@@ -100,6 +97,7 @@ func TestOwnersCreateChangeAndDeleteCollections(t *testing.T) {
 		t.Fatal(err)
 	}
 	address := fmt.Sprintf("%s/%d", vinylCollections, shelf.ID)
+	created.AssertRedirect(address).AssertValid().AssertFlash("toast", "The collection was created.")
 
 	owner.From(vinylCollections).Put(address, collectionFields("Attic", poster)).
 		AssertRedirect(vinylCollections).
@@ -169,6 +167,7 @@ func TestTheCollectionOfAnotherSpaceIsNotFound(t *testing.T) {
 	album := createCollection(t, stamps, "Album", createType(t, stamps))
 	address := fmt.Sprintf("%s/%d", vinylCollections, album.ID)
 
+	owner.Get(address).AssertNotFound()
 	owner.From(vinylCollections).Put(address, collectionFields("Mine", record)).AssertNotFound()
 	owner.From(vinylCollections).Delete(address).AssertNotFound()
 
@@ -211,6 +210,7 @@ func TestCollectionsNeedAccessToTheSpace(t *testing.T) {
 		t.Log(name)
 		browser.Get(vinylCollections).AssertRedirect("/spaces/vinyl/sign-in")
 		submit(browser, collectionFields("Attic", record), vinylCollections).AssertRedirect("/spaces/vinyl/sign-in")
+		browser.Get(address).AssertRedirect("/spaces/vinyl/sign-in").AssertPropMissing("types")
 		browser.Put(address, collectionFields("Attic", record)).AssertRedirect("/spaces/vinyl/sign-in")
 		browser.Delete(address).AssertRedirect("/spaces/vinyl/sign-in")
 		browser.Put("/spaces/vinyl/collection-order", orderFields(shelf)).AssertRedirect("/spaces/vinyl/sign-in")
@@ -239,13 +239,15 @@ func TestCollectionsWorkWhereverTheSpaceAnswers(t *testing.T) {
 			page := place.root + list
 
 			owner.Get(page).AssertInertia("Collections/Index")
-			owner.From(page).Post(page, collectionFields("Shelf", record)).AssertRedirect(list).AssertValid()
-			owner.From(page).Post(page, collectionFields("Attic", record)).AssertRedirect(list).AssertValid()
+			created := owner.From(page).Post(page, collectionFields("Shelf", record)).AssertValid()
+			owner.From(page).Post(page, collectionFields("Attic")).AssertRedirect(list).AssertValid()
 			collections, err := tenancy.Query[models.Collection](acme).Scope(models.InOrder).Get(acme)
 			if err != nil || len(collections) != 2 {
 				t.Fatalf("the collections are %v, %v", collections, err)
 			}
 			first := fmt.Sprintf("%s/%d", page, collections[0].ID)
+			created.AssertRedirect(fmt.Sprintf("%s/%d", list, collections[0].ID))
+			owner.Get(first).AssertInertia("Collections/Show")
 			owner.From(page).Put(first, collectionFields("Office", record)).AssertRedirect(list).AssertValid()
 			owner.From(page).Put(place.root+place.path+"/collection-order", orderFields(collections[1], collections[0])).
 				AssertRedirect(list).
@@ -273,4 +275,51 @@ func TestACollectionKeepsTheTypesOfItsItems(t *testing.T) {
 	// Nothing was saved, not even the name.
 	assertCollections(t, vinyl, "Shelf")
 	client.AssertDatabaseCount("collection_item_type", 2)
+}
+
+func TestThePageOfACollectionShowsTheLastItemsOfEachType(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	record, poster, stamp := createType(t, vinyl), createType(t, vinyl), createType(t, vinyl)
+	shelf := createCollection(t, vinyl, "Shelf", record, poster)
+	attic := createCollection(t, vinyl, "Attic", record, stamp)
+	// Another order than the one of the creation.
+	setOrder[models.ItemType](t, vinyl, poster.ID, record.ID, stamp.ID)
+	for i := range 7 {
+		createItem(t, vinyl, shelf, record, named(fmt.Sprint("Record ", i+1)))
+	}
+	// Neither the items of another collection nor those of another type take their place.
+	only := createItem(t, vinyl, shelf, poster, named("Poster"))
+	createItem(t, vinyl, attic, record)
+
+	page := owner.Get(fmt.Sprintf("%s/%d", vinylCollections, shelf.ID)).
+		AssertOK().
+		AssertInertia("Collections/Show").
+		AssertTitle("Shelf · Omnia").
+		AssertProp("collection", map[string]any{"id": shelf.ID, "name": "Shelf"}).
+		AssertPropCount("types", 2).
+		AssertProp("types.0.id", poster.ID).
+		AssertProp("types.0.count", 1).
+		AssertPropCount("types.0.newest", 1).
+		AssertProp("types.0.newest.0.id", only.ID).
+		AssertProp("types.1.id", record.ID).
+		AssertProp("types.1.count", 7).
+		AssertPropCount("types.1.newest", 5)
+	for i := range 5 {
+		page.AssertProp(fmt.Sprintf("types.1.newest.%d.title.0.text", i), fmt.Sprint("Record ", 7-i))
+	}
+}
+
+func TestThePageOfACollectionWithoutATypeIsEmpty(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	// The type of another space can't be chosen.
+	createType(t, inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com")))
+	attic := createCollection(t, vinyl, "Attic")
+	page := fmt.Sprintf("%s/%d", vinylCollections, attic.ID)
+
+	owner.Get(page).AssertOK().AssertProp("types", []any{}).AssertProp("spaceHasTypes", false)
+
+	createType(t, vinyl)
+	owner.Get(page).AssertProp("types", []any{}).AssertProp("spaceHasTypes", true)
 }

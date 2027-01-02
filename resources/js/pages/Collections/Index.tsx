@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { LibraryIcon, PencilIcon, PlusIcon } from 'lucide-react';
 
 import { CatalogueStart } from '@/components/catalogue-start';
@@ -11,7 +12,7 @@ import { totalOf, useItemCount } from '@/lib/item-counts';
 import { cardList } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { useOrder } from '@/lib/use-order';
-import type { Place, TypeLink } from '@/types/place';
+import { collectionPath, type Place, type TypeLink } from '@/types/place';
 
 interface Props {
     place: Place;
@@ -84,7 +85,12 @@ export default function Index({ place, types, collections }: Props) {
                         {(collection) => (
                             <>
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                    <span className="font-medium wrap-anywhere">{collection.name}</span>
+                                    <Link
+                                        href={collectionPath(place, collection.id)}
+                                        className="self-start rounded-sm font-medium wrap-anywhere outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    >
+                                        {collection.name}
+                                    </Link>
                                     <span className="text-sm wrap-anywhere text-muted-foreground">
                                         {types
                                             .filter((type) => collection.typeIds.includes(type.id))
