@@ -386,18 +386,58 @@ func TestTheSessionOfALinkWorksOnItsHostOnly(t *testing.T) {
 	}
 }
 
-func TestSigningOutOfASpaceOpenedByALinkLeavesTheAdminSignedIn(t *testing.T) {
+func TestSigningOutOfASpaceOpenedFromTheAdminLeadsBackThere(t *testing.T) {
+	remote := "https://my-computer.example.ts.net"
+	for name, test := range map[string]struct {
+		access       models.SpaceAccess
+		owner        string
+		root, leaves string
+	}{
+		"internal":               {models.InternalSpace, "marie@example.com", "http://example.com/spaces/acme", "/admin"},
+		"internal, other device": {models.InternalSpace, "marie@example.com", remote + "/spaces/acme", "/admin"},
+		"subdomain":              {models.SubdomainSpace, "marie@example.com", subdomainAddress, "http://example.com/admin"},
+		"domain":                 {models.DomainSpace, "marie@example.com", domainAddress, "http://example.com/admin"},
+		"their own space":        {models.SubdomainSpace, "admin@example.com", subdomainAddress, "http://example.com/admin"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "local", "REMOTE_URL": remote}))
+			emails := mailtest.New(client)
+			admin := createSuperAdmin(client, "admin@example.com")
+			details := newSpace("acme", test.owner)
+			details.Access, details.Domain = test.access, "collection-acme.test"
+			space := spaceWith(t, client, details)
+			askForCode(client, admin.Email)
+			enterCode(client, lastCode(t, emails)).AssertRedirect("/admin")
+			tab, link := client.NewBrowser(), signInLink(t, client, space)
+			if strings.HasPrefix(link, "/") {
+				link = strings.TrimSuffix(test.root, space.Path()) + link
+			}
+			tab.Get(link).AssertAuthenticatedAs(&admin)
+
+			res := tab.WithoutRedirects().WithHeader("X-Inertia", "true").Post(test.root+"/sign-out", nil).AssertGuest()
+
+			header := "Location"
+			if test.access != models.InternalSpace {
+				// Inertia can't follow a redirect to another host.
+				res.AssertStatus(http.StatusConflict)
+				header = "X-Inertia-Location"
+			}
+			res.AssertHeader(header, test.leaves)
+			tab.Get(test.root + "/profile").AssertRedirectContains("/sign-in")
+			client.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
+		})
+	}
+}
+
+func TestSigningOutOfASpaceEnteredWithACodeLeadsToItsSignInPage(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
-	space, admin, _ := acmeOpenedBy(t, client)
-	askForCode(client, admin.Email)
-	enterCode(client, lastCode(t, emails)).AssertRedirect("/admin")
-	tab := client.NewBrowser()
-	tab.Get(signInLink(t, client, space)).AssertAuthenticatedAs(&admin)
+	admin := createSuperAdmin(client, "admin@example.com")
+	subdomainSpace(t, client, "acme", admin.Email)
+	askForCodeAt(client, subdomainAddress, admin.Email)
+	enterCodeAt(client, subdomainAddress, lastCode(t, emails)).AssertAuthenticatedAs(&admin)
 
-	tab.Post(subdomainAddress+"/sign-out", nil).AssertRedirect("/sign-in").AssertGuest()
-
-	client.Get("/admin").AssertOK().AssertAuthenticatedAs(&admin)
+	client.Post(subdomainAddress+"/sign-out", nil).AssertRedirect("/sign-in").AssertGuest()
 }
 
 // Browsers that don't send Sec-Fetch-Site need the token of the page, which is

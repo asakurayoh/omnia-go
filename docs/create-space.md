@@ -57,7 +57,8 @@ The spaces don't share the [session](sign-in.md#the-sessions) of the admin:
 
 - If another account was signed in to the space in this browser, yours replaces it. The internal spaces share one
   session: yours replaces the other account in all of them.
-- Signing out of a space leaves you signed in to the admin, and the reverse.
+- Signing out of a space that you opened leads back to the admin, where you are still signed in. Signing out of the admin
+  leaves you signed in to the space.
 
 If the sign-in page of the space appears instead, go back to the list and select **Open** again: the space must open
 within 10 seconds. If the sign-in page of the admin appears, your session there has ended: sign in, then select **Open**

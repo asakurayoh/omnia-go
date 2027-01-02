@@ -88,8 +88,11 @@ email](#the-link-of-the-code).
 The email that an owner receives [when a space is created](create-space.md) only holds the address of the space: it
 signs nobody in.
 
-Signing out ends the session. After it, after signing in as another account, or after
-[deleting a space](delete-space.md), the browser's back button can't show the earlier pages again.
+Signing out ends the session and leads to the sign-in page. A super admin who [opened the space from the
+admin](#the-link-that-opens-a-space) returns to `/admin` instead, even from a space that they own.
+
+After signing out, after signing in as another account, or after [deleting a space](delete-space.md), the browser's back
+button can't show the earlier pages again.
 
 ## The link of the code
 
