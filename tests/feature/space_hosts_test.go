@@ -80,8 +80,8 @@ func TestOwnersUseTheirSpaceAtTheRootOfItsHost(t *testing.T) {
 				AssertInertia("Homes/Show").
 				AssertTitle("Omnia").
 				AssertDontSee("Acme Club").
-				AssertProp("address", address).
-				AssertProp("email", owner.Email)
+				AssertProp("account", map[string]string{"name": "Marie Tremblay", "email": owner.Email})
+			client.Get(address+"/profile").AssertProp("email", owner.Email).AssertProp("role", "owner")
 			client.Get(address + "/sign-in").AssertRedirect("/")
 			client.Get(address + "/settings").AssertOK().AssertInertia("Settings/Edit")
 
@@ -332,8 +332,8 @@ func TestSuperAdminsGetNoCodeForTheSpaceOfAnother(t *testing.T) {
 
 	askForCodeAt(client, "http://stamps.example.com", admin.Email)
 	enterCodeAt(client, "http://stamps.example.com", lastCode(t, emails)).
-		AssertAuthenticatedAs(&admin).
-		AssertProp("role", "owner")
+		AssertAuthenticatedAs(&admin)
+	client.Get("http://stamps.example.com/profile").AssertOK().AssertProp("role", "owner")
 }
 
 // A code can outlive the ownership of its account.

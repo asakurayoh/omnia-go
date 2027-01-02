@@ -27,7 +27,7 @@ export function MobileMenus({ place }: { place: Place }) {
     return (
         <>
             <Panel title={t('Menu')} icon={<MenuIcon />}>
-                {(close) => <NavLinks place={place} onNavigate={close} linkClassName={item} />}
+                {(close) => <NavLinks place={place} onNavigate={close} className="text-base" linkClassName={item} />}
             </Panel>
             <Panel title={t('Your account')} icon={<UserIcon className="size-4.5" />} buttonClassName={accountButton}>
                 {(close) => (

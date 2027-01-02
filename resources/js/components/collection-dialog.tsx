@@ -13,12 +13,7 @@ import { inOrder } from '@/lib/in-order';
 import { scrollingDialog } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
-
-export interface ItemType {
-    id: number;
-    plural: string;
-    icon: string;
-}
+import type { TypeLink } from '@/types/place';
 
 export interface Collection {
     id: number;
@@ -30,7 +25,7 @@ interface Props {
     /** The address of the list of collections. */
     address: string;
     /** The types of the space, in order. */
-    types: ItemType[];
+    types: TypeLink[];
     /** The collection to edit. Without it, the dialog creates one. */
     collection?: Collection;
     /** Whether it would be the first collection of the space, which starts filled in. */

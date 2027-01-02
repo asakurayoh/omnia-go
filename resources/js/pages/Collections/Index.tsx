@@ -1,6 +1,7 @@
 import { LibraryIcon, PencilIcon, PlusIcon } from 'lucide-react';
 
-import { type Collection, CollectionDialog, type ItemType } from '@/components/collection-dialog';
+import { CatalogueStart } from '@/components/catalogue-start';
+import { type Collection, CollectionDialog } from '@/components/collection-dialog';
 import { DeleteButton } from '@/components/delete-button';
 import { EmptyState } from '@/components/empty-state';
 import { SortableList } from '@/components/sortable-list';
@@ -9,11 +10,11 @@ import { PlaceLayout } from '@/layouts/place-layout';
 import { cardList } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { useOrder } from '@/lib/use-order';
-import type { Place } from '@/types/place';
+import type { Place, TypeLink } from '@/types/place';
 
 interface Props {
     place: Place;
-    types: ItemType[];
+    types: TypeLink[];
     collections: Collection[];
 }
 
@@ -22,22 +23,23 @@ export default function Index({ place, types, collections }: Props) {
     const address = `${place.path}/collections`;
     const [shown, reorder] = useOrder(collections, `${place.path}/collection-order`);
 
+    // A collection needs a type.
+    if (types.length === 0) {
+        return (
+            <PlaceLayout place={place}>
+                <CatalogueStart place={place} collections={collections} />
+            </PlaceLayout>
+        );
+    }
+
     return (
         <PlaceLayout place={place}>
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold">{t('Collections')}</h1>
-                {/* A collection needs a type. */}
-                {types.length > 0 && (
-                    <CollectionDialog
-                        address={address}
-                        types={types}
-                        first={collections.length === 0}
-                        trigger={<Button />}
-                    >
-                        <PlusIcon data-icon="inline-start" />
-                        {t('New collection')}
-                    </CollectionDialog>
-                )}
+                <CollectionDialog address={address} types={types} first={collections.length === 0} trigger={<Button />}>
+                    <PlusIcon data-icon="inline-start" />
+                    {t('New collection')}
+                </CollectionDialog>
             </div>
             {shown.length === 0 ? (
                 <EmptyState

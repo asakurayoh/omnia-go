@@ -123,9 +123,7 @@ func TestOwnersSignInToTheirSpaceWithTheEmailedCode(t *testing.T) {
 		AssertInertia("Homes/Show").
 		AssertTitle("Omnia").
 		AssertDontSee("Vinyl Club").
-		AssertProp("address", "http://example.com/spaces/vinyl").
-		AssertProp("email", owner.Email).
-		AssertProp("role", "owner")
+		AssertProp("account", map[string]string{"name": "Marie Tremblay", "email": owner.Email})
 	client.Get("/spaces/vinyl/profile").
 		AssertInertia("Profiles/Show").
 		AssertProp("email", owner.Email).
@@ -167,10 +165,10 @@ func TestSuperAdminsEnterOnlyTheInternalSpacesThatTheyOpened(t *testing.T) {
 	enter(t, client, vinyl)
 	client.Get("/spaces/vinyl/profile").AssertOK().AssertProp("role", "super_admin")
 	client.Get("/spaces/stamps").AssertRedirect("/spaces/stamps/sign-in").AssertPropMissing("account")
-	client.Get("/spaces/cameras").AssertOK().AssertProp("role", "owner")
+	client.Get("/spaces/cameras/profile").AssertOK().AssertProp("role", "owner")
 
 	enter(t, client, stamps)
-	client.Get("/spaces/vinyl").AssertOK().AssertProp("role", "super_admin")
+	client.Get("/spaces/vinyl/profile").AssertOK().AssertProp("role", "super_admin")
 
 	removeRole(t, client, &admin)
 	client.Get("/spaces/vinyl").AssertRedirect("/spaces/vinyl/sign-in")

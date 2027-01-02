@@ -1,7 +1,7 @@
 # How the catalogue is organized
 
 A space describes what its owner collects with item types and collections. This page explains, for developers, what they
-are, how they're linked and ordered, and where the code is. Items don't exist yet.
+are, how they're linked and ordered, which pages show them, and where the code is. Items don't exist yet.
 
 ## Types and collections
 
@@ -61,6 +61,9 @@ Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create,
 Deleting a type removes it from the collections that accept it, and keeps the collections. A name is unique in the
 space, whatever the case.
 
+A creation leads to the page of the type in its first collection, in the order of the collections. A type without a
+collection leads to the list of types, as does an edited type.
+
 The editor creates a type in five steps and edits it in five tabs: definition, fields, header, page and collections. A
 new type starts with the shapes icon, a main image named "Image" and a required text field, "Title", in the title zone of
 its only heading.
@@ -78,14 +81,27 @@ The plural that the editor suggests follows the language of the space, in `resou
 ## The page of collections
 
 Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its
-collections. The dialog asks for a name and at least one type, so the button to create a collection is hidden while the
-space has no type. The first collection of a space starts with a name and every type.
+collections. The dialog asks for a name and at least one type, so a space without a type shows
+[the welcome](#the-welcome-of-an-empty-space) instead. The home page offers the dialog too while a space with types has
+no collection. A creation leads to the page of collections. The first collection of a space starts with a name and every
+type.
+
+## The welcome of an empty space
+
+While a space has no type, its home page and its pages of collections and of types show the same welcome,
+`resources/js/components/catalogue-start.tsx`: three steps, and a button that opens the editor of the first type.
+
+## The page of a type in a collection
+
+The [menu of a space](navigation.md#the-menu-of-a-space) links to `/collections/{collection}/item-types/{item_type}`. It
+shows the name of the collection above the plural of the type, and that there is nothing in it yet. It gives a 404 error
+when the collection doesn't accept the type, or when either belongs to another space.
 
 ## Order
 
 The column `position` orders the types and the collections of a space. A new row comes last. Two rows created at once can
-share a position: sort with the scope `models.InOrder`, which compares their ID next. The page lists the types of a
-collection in the order of the types.
+share a position: sort with the scope `models.InOrder`, which compares their ID next. The menu of the space and the page
+of collections list the types of a collection in the order of the types.
 
 `actions.SetOrder` saves a new order from a list of IDs. It ignores the IDs that the space doesn't have, and puts the
 rows that the list misses after the others.
@@ -97,9 +113,11 @@ rows that the list misses after the others.
 | Routes | `space` in `routes/web.go` |
 | The list, and the creation, change and deletion of a collection | `handlers/collections/` |
 | The list, and the creation, change and deletion of a type | `handlers/itemtypes/` |
+| The page of a type in a collection | `handlers/collectiontypes/`, `resources/js/pages/CollectionTypes/Show.tsx` |
+| The menu of a space | `places/menu.go`, `resources/js/components/nav-links.tsx` |
 | The order of collections and of types | `handlers/orders/` |
 | Validation of a definition | `models/item_definition.go` |
 | Writes in several steps | `actions/collections.go`, `actions/item_types.go`, `actions/order.go` |
 | Page and dialog | `resources/js/pages/Collections/Index.tsx`, `resources/js/components/collection-dialog.tsx`, with the [shared dialogs and sortable list](ui-components.md#ask-before-something-is-lost) |
 | Page and editor of types | `resources/js/pages/ItemTypes/Index.tsx`, `resources/js/components/type-editor/`: `draft.ts` holds what the editor changes, and `pill-board.tsx` the fields that people drag between zones |
-| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go` |
+| Tests | `tests/feature/item_types_test.go`, `tests/feature/collections_test.go`, `tests/feature/catalogue_test.go`, `tests/feature/navigation_test.go` |

@@ -92,13 +92,13 @@ func TestSuperAdminsOpenASpaceOnItsHostAlreadySignedIn(t *testing.T) {
 					browser := client.NewBrowser()
 					arrival := browser.WithoutRedirects().Get(link).AssertStatus(http.StatusFound).AssertHeader("Location", "/")
 					assertKeepsTheLinkPrivate(t, arrival)
-					browser.Get(space.Address(client.Context())+"/").
+					browser.Get(space.Address(client.Context()) + "/").
 						AssertOK().
 						AssertAuthenticatedAs(&admin).
 						AssertInertia("Homes/Show").
-						AssertProp("role", "super_admin").
 						AssertSee(`"clearHistory":true`).
 						AssertDontSee("signature=")
+					browser.Get(space.Address(client.Context())+"/profile").AssertOK().AssertProp("role", "super_admin")
 				})
 			}
 		}
@@ -132,10 +132,11 @@ func TestAnInternalSpaceOpensOnTheHostOfTheRequest(t *testing.T) {
 			t.Fatalf("the admin leads to %q", link)
 		}
 
-		client.NewBrowser().Get(host+link).
+		browser := client.NewBrowser()
+		browser.Get(host + link).
 			AssertRedirect("/spaces/vinyl").
-			AssertAuthenticatedAs(&admin).
-			AssertProp("role", "super_admin")
+			AssertAuthenticatedAs(&admin)
+		browser.Get(host+"/spaces/vinyl/profile").AssertOK().AssertProp("role", "super_admin")
 	}
 }
 

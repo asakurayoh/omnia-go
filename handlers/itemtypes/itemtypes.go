@@ -118,8 +118,13 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	itemTypeID, collectionID, err := actions.CreateItemType(r, form.details())
+	if err == nil && collectionID != 0 {
+		return web.Redirect(places.Current(r).CollectionTypePath(collectionID, itemTypeID))
+	}
+
 	// The page says that it worked, with the name of the type.
-	return done(r, actions.CreateItemType(r, form.details()), "")
+	return done(r, err, "")
 }
 
 func Update(r *web.Request) *web.Response {

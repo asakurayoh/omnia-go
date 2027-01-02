@@ -1,6 +1,7 @@
 package places
 
 import (
+	"context"
 	"net/http"
 
 	"go.laravel.com/inertia"
@@ -22,7 +23,8 @@ type account struct {
 }
 
 // RequireAccess sends people without access to the current place to its sign-in
-// page, and shares their account with the pages of those who have it.
+// page, and shares their account with the pages of those who have it, with the
+// menu of the space when the place is one.
 type RequireAccess struct{}
 
 func (RequireAccess) Handle(r *web.Request, next web.Next) *web.Response {
@@ -30,6 +32,11 @@ func (RequireAccess) Handle(r *web.Request, next web.Next) *web.Response {
 		// Only here: sign-in pages must answer the same to everyone.
 		user := models.CurrentUser(r)
 		inertia.Share(r, "account", account{Name: user.Name, Email: user.Email})
+		if Current(r).Space != nil {
+			// Read when a page renders: after the change that the request makes, and
+			// never for a redirect. Only r is sure to run for the tenant of the space.
+			inertia.Share(r, "menu", inertia.Lazy(func(context.Context) (menu, error) { return menuOf(r) }))
+		}
 
 		return next(r)
 	}

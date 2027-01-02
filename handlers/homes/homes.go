@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/handlers/collections"
 	"app/models"
 	"app/places"
 )
@@ -20,12 +21,19 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	props := inertia.Props{
-		"place":   place,
-		"address": place.Address(r),
-		"email":   user.Email,
-		"role":    place.RoleOf(user),
+	props := inertia.Props{}
+	if place.Space != nil {
+		// For the welcome and the dialog of a first collection.
+		props, err = collections.Listed(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+	} else {
+		props["address"] = place.Address(r)
+		props["email"] = user.Email
+		props["role"] = place.RoleOf(user)
 	}
+	props["place"] = place
 	if setup.Pending() {
 		props["setup"] = setup
 	}
