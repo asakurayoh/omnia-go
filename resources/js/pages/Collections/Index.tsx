@@ -49,7 +49,7 @@ export default function Index({ place, types, collections }: Props) {
         <PlaceLayout place={place}>
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold">{t('Collections')}</h1>
-                {/* A new collection needs a type. */}
+                {/* People start a space with a type, not with a collection. */}
                 {types.length > 0 && (
                     <CollectionDialog
                         address={address}
