@@ -80,6 +80,7 @@ func space(route *routing.Router, cfg *config.Config) {
 		route.Delete("/", spaces.Destroy)
 		route.Get("/collections", collections.Index)
 		route.Post("/collections", collections.Store)
+		route.Get("/collections/{collection}", collections.Show)
 		route.Put("/collections/{collection}", collections.Update)
 		route.Delete("/collections/{collection}", collections.Destroy)
 		route.Get("/collections/{collection}/item-types/{item_type}", collectiontypes.Show)

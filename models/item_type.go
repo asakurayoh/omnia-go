@@ -70,6 +70,15 @@ func HasItemTypes(ctx context.Context) (bool, error) {
 	return tenancy.Query[ItemType](ctx).Exists(ctx)
 }
 
+// AcceptedBy keeps the types that the collection accepts.
+func AcceptedBy(collectionID int64) func(*model.Builder[ItemType]) *model.Builder[ItemType] {
+	return func(q *model.Builder[ItemType]) *model.Builder[ItemType] {
+		return q.HasWhere("collections", func(q *model.Builder[Collection]) *model.Builder[Collection] {
+			return q.WhereEq("collections.id", collectionID)
+		})
+	}
+}
+
 // TypeLink is what the pages show of a type that they only name, such as the menu.
 type TypeLink struct {
 	ID     int64  `json:"id"`

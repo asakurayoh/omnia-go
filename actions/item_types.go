@@ -153,7 +153,9 @@ func fileItemType(ctx context.Context, itemType *models.ItemType, details ItemTy
 			return err
 		}
 		if !has {
-			return CreateCollection(ctx, details.FirstCollection, []int64{itemType.ID})
+			_, err := CreateCollection(ctx, details.FirstCollection, []int64{itemType.ID})
+
+			return err
 		}
 	}
 

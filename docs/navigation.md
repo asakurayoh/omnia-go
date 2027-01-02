@@ -33,10 +33,10 @@ rounded background of the content is a separate element, fixed behind it, so tha
 | **Home**, **Spaces** in the admin, and the [menu of a space](#the-menu-of-a-space) | `components/nav-links.tsx` | The column and the **Menu** panel |
 | **Profile**, **Settings** and **Sign out** | `lib/account-items.ts` | The account menu (`components/user-menu.tsx`) and the **Your account** panel (`components/mobile-menus.tsx`). The dialog of the [first sign-in](first-sign-in.md) also uses **Sign out** |
 
-**Home** is marked as the current page on the home page of the place only. **Spaces** is marked on the list of spaces and
-on every page under it. In a space, a type is marked on its page in that collection and on the pages of its items there,
-and **Collections** and **Item types** on their own page only. On the profile and settings pages, no link is marked. The
-**Your account** panel marks the current page; the account menu of the column doesn't.
+**Home** is marked as the current page on the home page of the place only. **Spaces** is marked on the list of spaces
+and on every page under it. In a space, a type is marked on its page in that collection and on the pages of its items
+there, and a collection, **Collections** and **Item types** on their own page only. On the profile and settings pages,
+no link is marked. The **Your account** panel marks the current page; the account menu of the column doesn't.
 
 `NavItem`, in `components/nav-item.tsx`, draws the links of the column and the items of both panels, so that they share one
 style. It cuts a long label short.
@@ -47,9 +47,9 @@ The address of the list of spaces is `places.AdminSpacesPath` in Go, and `spaces
 
 Under **Home**, the menu lists:
 
-1. Each [collection](catalogue.md#types-and-collections) that accepts a type, in order. Its name is a heading, not a
-   link. Under it are its types, in order, each with its number of items. Each one links to
-   [its page in that collection](catalogue.md#the-page-of-a-type-in-a-collection).
+1. Each [collection](catalogue.md#types-and-collections) that accepts a type, in order. Its name is a heading, which
+   links to [its page](catalogue.md#the-page-of-a-collection). Under it are its types, in order, each with its number of
+   items. Each one links to [its page in that collection](catalogue.md#the-page-of-a-type-in-a-collection).
 2. **Organize**, with **Collections** and **Item types**, as long as the space has a type or a collection. A collection
    without a type is managed there.
 
