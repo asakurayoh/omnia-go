@@ -177,7 +177,7 @@ func TestTheHomePageOfASpaceHasWhatItsWelcomeAndItsDialogNeed(t *testing.T) {
 	shelf := createCollection(t, vinyl, "Shelf", record)
 	home()
 	owner.Get("/spaces/vinyl").
-		AssertProp("collections", []any{map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID}}})
+		AssertProp("collections", []any{map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID}, "itemCounts": map[string]any{}}})
 }
 
 func TestThePageOfATypeNamesItAndItsCollection(t *testing.T) {

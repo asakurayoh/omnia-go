@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/lang"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -66,6 +65,8 @@ type listedType struct {
 	Icon          string                `json:"icon"`
 	Definition    models.ItemDefinition `json:"definition"`
 	CollectionIDs []int64               `json:"collectionIds"`
+	// ItemCounts are by the ID of the collection.
+	ItemCounts map[int64]int `json:"itemCounts"`
 }
 
 type listedCollection struct {
@@ -81,6 +82,11 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	collections, err := tenancy.Query[models.Collection](r).Scope(models.InOrder).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	counts, err := models.CountItems(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -102,6 +108,7 @@ func Index(r *web.Request) *web.Response {
 			Icon:          itemType.Icon,
 			Definition:    itemType.Definition.V,
 			CollectionIDs: ids,
+			ItemCounts:    counts.ByCollection(itemType.ID),
 		}
 	}
 
@@ -145,7 +152,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Delete(r, &itemType); err != nil {
+	err = actions.DeleteItemType(r, &itemType)
+	if errors.Is(err, actions.ErrTypeInUse) {
+		return web.Invalid("item_type", lang.Get(r, "This type still has items. Delete them before you delete the type."))
+	}
+	if err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "The type was deleted.")
@@ -170,6 +181,9 @@ func done(r *web.Request, err error) *web.Response {
 	}
 	if errors.Is(err, actions.ErrNotInSpace) {
 		return web.Invalid("collections", lang.Get(r, "One of these collections no longer exists. Reload the page."))
+	}
+	if errors.Is(err, actions.ErrTypeInUse) {
+		return web.Invalid("collections", lang.Get(r, "A collection that still has items of this type can't be removed."))
 	}
 	if err != nil {
 		return web.Fail(err)

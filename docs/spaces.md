@@ -88,6 +88,7 @@ tenant, so `bootstrap/app.go` sets the mode in code: the `TENANCY_DATABASE` envi
 | `item_types` | Omnia | The types of item of each space: their name, their icon, their fields and how a page shows them |
 | `collections` | Omnia | The collections of each space |
 | `collection_item_type` | Omnia | Which types each collection accepts |
+| `items` | Omnia | The items of each space |
 
 Foreign keys tie a space to its tenant and to its owner. Deleting the tenant deletes the space. The database refuses to
 delete an account that owns a space. It also refuses a domain that another space has, or that comes with another access
@@ -104,7 +105,7 @@ creation sends nothing, and a failed email doesn't undo the space.
 
 | Removed | Kept |
 | --- | --- |
-| The space, its tenant, its types of item and its collections | Every account, including that of an owner who has no other space |
+| The space, its tenant, its types of item, its collections and its items | Every account, including that of an owner who has no other space |
 | The sign-in codes and links created for the space | The sessions of the admin and of the internal spaces |
 | The access to its host, and [the session there](sign-in.md#the-sessions) | |
 
@@ -132,7 +133,7 @@ as `item_types` or `collections`, needs:
 - `tenancy.Fill` in the model's `Creating` hook, and `tenancy.Guard` in its `Updating` and `Deleting` hooks. Updates and
   deletions made by a query run no hook: start them from `tenancy.Query`
 - `tenant_id` in the foreign keys between two such tables, as in `collection_item_type`: the database then refuses a
-  collection that accepts the type of another space. Each table they refer to needs a unique index on `tenant_id` and `id`
+  collection that accepts the type of another space. The columns they refer to, `tenant_id` included, need a unique index
 
 The [package's documentation](https://github.com/orhan17/laravel-tenancy-go#schemas-and-single-database-tenancy) shows
 how to write the queries and the hooks.

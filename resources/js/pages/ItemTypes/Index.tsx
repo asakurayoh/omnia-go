@@ -9,6 +9,7 @@ import type { ListedCollection, ListedType } from '@/components/type-editor/draf
 import { TypeEditorDialog } from '@/components/type-editor/type-editor-dialog';
 import { Button } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
+import { totalOf } from '@/lib/item-counts';
 import { cardList } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
@@ -79,6 +80,7 @@ export default function Index({ place, types, collections }: Props) {
                             .filter((collection) => type.collectionIds.includes(collection.id))
                             .map((collection) => collection.name);
                         const count = type.definition.fields.length;
+                        const items = totalOf(type.itemCounts);
 
                         return (
                             <>
@@ -119,8 +121,22 @@ export default function Index({ place, types, collections }: Props) {
                                 <DeleteButton
                                     address={`${address}/${type.id}`}
                                     name={type.name}
-                                    title={t('Delete the type “:name”?', { name: type.name })}
-                                    description={t('It will also be removed from the collections that accept it.')}
+                                    blocked={items > 0}
+                                    title={
+                                        items
+                                            ? t('“:name” is in use', { name: type.name })
+                                            : t('Delete the type “:name”?', { name: type.name })
+                                    }
+                                    description={
+                                        items === 0
+                                            ? t('It will also be removed from the collections that accept it.')
+                                            : items === 1
+                                              ? t('1 item of this type remains. Delete it before you delete the type.')
+                                              : t(
+                                                    ':count items of this type remain. Delete them before you delete the type.',
+                                                    { count: items },
+                                                )
+                                    }
                                 />
                             </>
                         );

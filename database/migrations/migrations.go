@@ -19,4 +19,5 @@ var All = []db.Migration{
 	{Name: "2027_01_02_010000_create_item_types_table", Run: createItemTypesTable},
 	{Name: "2027_01_02_010100_create_collections_tables", Run: createCollectionsTables},
 	{Name: "2027_01_02_020000_create_admin_sign_ins_table", Run: createAdminSignInsTable},
+	{Name: "2027_01_03_010000_create_items_table", Run: createItemsTable},
 }

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { SortableList } from '@/components/sortable-list';
 import { Button } from '@/components/ui/button';
 import { PlaceLayout } from '@/layouts/place-layout';
+import { totalOf } from '@/lib/item-counts';
 import { cardList } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { useOrder } from '@/lib/use-order';
@@ -22,6 +23,18 @@ export default function Index({ place, types, collections }: Props) {
     const t = useTranslate();
     const address = `${place.path}/collections`;
     const [shown, reorder] = useOrder(collections, `${place.path}/collection-order`);
+
+    function deletionOf(collection: Collection) {
+        const count = totalOf(collection.itemCounts);
+        const items =
+            count === 0
+                ? t('The collection is empty.')
+                : count === 1
+                  ? t('1 item will be deleted with the collection.')
+                  : t(':count items will be deleted with the collection.', { count });
+
+        return collection.typeIds.length ? `${items} ${t('Its types stay in your space.')}` : items;
+    }
 
     if (types.length === 0 && collections.length === 0) {
         return (
@@ -96,11 +109,7 @@ export default function Index({ place, types, collections }: Props) {
                                     address={`${address}/${collection.id}`}
                                     name={collection.name}
                                     title={t('Delete :name?', { name: collection.name })}
-                                    description={t(
-                                        collection.typeIds.length
-                                            ? 'Its types stay in your space.'
-                                            : 'The collection is empty.',
-                                    )}
+                                    description={deletionOf(collection)}
                                 />
                             </>
                         )}

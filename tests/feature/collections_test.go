@@ -66,6 +66,7 @@ func TestOwnersSeeTheirCollectionsInOrderWithTheirTypes(t *testing.T) {
 	record, poster := createType(t, vinyl), createType(t, vinyl)
 	shelf := createCollection(t, vinyl, "Shelf", poster, record)
 	attic := createCollection(t, vinyl, "Attic")
+	createItem(t, vinyl, shelf, poster)
 	stamps := inSpace(t, client, ownedSpace(t, client, "stamps", "marie@example.com"))
 	createCollection(t, stamps, "Album", createType(t, stamps))
 
@@ -78,8 +79,8 @@ func TestOwnersSeeTheirCollectionsInOrderWithTheirTypes(t *testing.T) {
 			map[string]any{"id": poster.ID, "plural": poster.Plural, "icon": "shapes"},
 		}).
 		AssertProp("collections", []any{
-			map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID, poster.ID}},
-			map[string]any{"id": attic.ID, "name": "Attic", "typeIds": []any{}},
+			map[string]any{"id": shelf.ID, "name": "Shelf", "typeIds": []any{record.ID, poster.ID}, "itemCounts": map[string]any{fmt.Sprint(poster.ID): 1}},
+			map[string]any{"id": attic.ID, "name": "Attic", "typeIds": []any{}, "itemCounts": map[string]any{}},
 		})
 }
 
@@ -241,4 +242,20 @@ func TestCollectionsWorkWhereverTheSpaceAnswers(t *testing.T) {
 			assertCollections(t, acme, "Attic")
 		})
 	}
+}
+
+func TestACollectionKeepsTheTypesOfItsItems(t *testing.T) {
+	client := tests.New(t)
+	owner, vinyl := ownerOfVinyl(t, client)
+	record, poster := createType(t, vinyl), createType(t, vinyl)
+	shelf := createCollection(t, vinyl, "Shelf", record, poster)
+	createItem(t, vinyl, shelf, record)
+	address := fmt.Sprintf("%s/%d", vinylCollections, shelf.ID)
+
+	owner.From(vinylCollections).Put(address, collectionFields("Attic", poster)).
+		AssertInvalidMessage("types", "Un type qui a encore des éléments dans la collection ne peut pas être retiré.")
+
+	// Nothing was saved, not even the name.
+	assertCollections(t, vinyl, "Shelf")
+	client.AssertDatabaseCount("collection_item_type", 2)
 }

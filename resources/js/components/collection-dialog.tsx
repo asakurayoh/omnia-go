@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UnsavedDialog, useUnsavedChanges } from '@/components/unsaved-dialog';
 import { inOrder } from '@/lib/in-order';
+import { type ItemCounts, useLockedByItems } from '@/lib/item-counts';
 import { scrollingDialog } from '@/lib/styles';
 import { useTranslate } from '@/lib/translate';
 import { typeIcon } from '@/lib/type-icons';
@@ -19,6 +20,8 @@ export interface Collection {
     id: number;
     name: string;
     typeIds: number[];
+    /** How many items of each type it has, by the ID of the type. Those without any are left out. */
+    itemCounts: ItemCounts;
 }
 
 interface Props {
@@ -65,6 +68,7 @@ function CollectionForm({
     onSaved,
 }: Omit<Props, 'trigger' | 'children'> & { nameField: RefObject<HTMLInputElement | null>; onSaved: () => void }) {
     const t = useTranslate();
+    const locked = useLockedByItems(collection?.itemCounts);
     const typeList = useRef<HTMLFieldSetElement>(null);
     const form = useForm({
         name: collection?.name ?? (first ? t('My collection') : ''),
@@ -111,6 +115,7 @@ function CollectionForm({
                     <CheckList
                         items={types}
                         checked={data.types}
+                        locked={locked}
                         onChange={(ids) => form.setData('types', ids)}
                         invalid={errors.types !== undefined}
                     >

@@ -72,6 +72,27 @@ func UpdateItemType(ctx context.Context, itemType *models.ItemType, details Item
 	})
 }
 
+// DeleteItemType deletes the type, unless it has items.
+func DeleteItemType(ctx context.Context, itemType *models.ItemType) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		inUse, err := tenancy.Query[models.Item](ctx).WhereEq("item_type_id", itemType.ID).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return ErrTypeInUse
+		}
+
+		err = model.Delete(ctx, itemType)
+		// Another request may have added an item since the check.
+		if db.FailureOf(err) == db.ForeignKeyViolation {
+			return ErrTypeInUse
+		}
+
+		return err
+	})
+}
+
 // saveItemType writes the type and its collections in one transaction. The ID
 // is the one of the type being changed, or 0.
 func saveItemType(

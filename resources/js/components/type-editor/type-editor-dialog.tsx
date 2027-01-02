@@ -233,7 +233,14 @@ function TypeEditor({
                     {step === 1 && <FieldsStep draft={draft} change={change} />}
                     {step === 2 && <HeaderStep draft={draft} change={change} />}
                     {step === 3 && <PageStep draft={draft} change={change} />}
-                    {step === 4 && <CollectionsStep draft={draft} change={change} collections={collections} />}
+                    {step === 4 && (
+                        <CollectionsStep
+                            draft={draft}
+                            change={change}
+                            collections={collections}
+                            itemCounts={type?.itemCounts}
+                        />
+                    )}
                 </StepPanel>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-muted/50 p-4">

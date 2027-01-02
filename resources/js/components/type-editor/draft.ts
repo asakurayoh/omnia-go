@@ -1,6 +1,7 @@
 // What the editor of a type changes, and the pure functions that change it.
 import { inOrder } from '@/lib/in-order';
 import { suggestedPlural } from '@/lib/plural';
+import type { ItemCounts } from '@/lib/item-counts';
 import type { Language, Text } from '@/lib/translate';
 
 export type FieldKind = 'text' | 'long_text' | 'number' | 'boolean';
@@ -57,6 +58,8 @@ export interface ListedType {
     icon: string;
     definition: { image_label: string; fields: Field[]; headings: SavedHeading[]; page: PageAreas };
     collectionIds: number[];
+    /** How many items of the type each collection has, by its ID. Those without any are left out. */
+    itemCounts: ItemCounts;
 }
 
 export interface ListedCollection {

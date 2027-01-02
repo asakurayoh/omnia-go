@@ -44,6 +44,8 @@ type listedCollection struct {
 	ID      int64   `json:"id"`
 	Name    string  `json:"name"`
 	TypeIDs []int64 `json:"typeIds"`
+	// ItemCounts are by the ID of the type.
+	ItemCounts map[int64]int `json:"itemCounts"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -70,13 +72,23 @@ func Listed(ctx context.Context) (inertia.Props, error) {
 		return nil, err
 	}
 
+	counts, err := models.CountItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	listed := make([]listedCollection, len(collections))
 	for i, collection := range collections {
 		ids := make([]int64, len(collection.ItemTypes))
 		for j, itemType := range collection.ItemTypes {
 			ids[j] = itemType.ID
 		}
-		listed[i] = listedCollection{ID: collection.ID, Name: collection.Name, TypeIDs: ids}
+		listed[i] = listedCollection{
+			ID:         collection.ID,
+			Name:       collection.Name,
+			TypeIDs:    ids,
+			ItemCounts: counts.ByType(collection.ID),
+		}
 	}
 
 	return inertia.Props{"types": models.TypeLinks(types), "collections": listed}, nil
@@ -117,6 +129,9 @@ func Destroy(r *web.Request) *web.Response {
 func done(r *web.Request, err error, message string) *web.Response {
 	if errors.Is(err, actions.ErrNotInSpace) {
 		return web.Invalid("types", lang.Get(r, "One of these types no longer exists. Reload the page."))
+	}
+	if errors.Is(err, actions.ErrTypeInUse) {
+		return web.Invalid("types", lang.Get(r, "A type that still has items in the collection can't be removed."))
 	}
 	if err != nil {
 		return web.Fail(err)

@@ -23,10 +23,10 @@ interface Props {
     children?: ReactNode;
     title: string;
     description: string;
-    /** The text of the button that confirms. */
-    confirm: string;
+    /** The text of the button that confirms. Without it, the dialog only says why nothing can be done. */
+    confirm?: string;
     processing?: boolean;
-    onConfirm: () => void;
+    onConfirm?: () => void;
 }
 
 /** Asks before something is lost. */
@@ -42,15 +42,17 @@ export function ConfirmDialog({ trigger, children, title, description, confirm, 
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <DialogClose render={<Button variant="outline" />}>{t('Cancel')}</DialogClose>
-                    <SubmitButton
-                        type="button"
-                        variant="destructive"
-                        processing={processing ?? false}
-                        onClick={props.onConfirm}
-                    >
-                        {confirm}
-                    </SubmitButton>
+                    <DialogClose render={<Button variant="outline" />}>{t(confirm ? 'Cancel' : 'Close')}</DialogClose>
+                    {confirm && (
+                        <SubmitButton
+                            type="button"
+                            variant="destructive"
+                            processing={processing ?? false}
+                            onClick={props.onConfirm}
+                        >
+                            {confirm}
+                        </SubmitButton>
+                    )}
                 </DialogFooter>
             </DialogContent>
         </Dialog>
