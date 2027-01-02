@@ -58,8 +58,8 @@ A field can therefore be renamed without leaving its headings or the page.
 ## The page of types
 
 Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its types.
-Deleting a type removes it from the collections that accept it, and keeps the collections. A name is unique in the
-space, whatever the case.
+Deleting a type removes it from the collections that accept it, and keeps the collections. Deleting the last type of the
+space leads to the home page. A name is unique in the space, whatever the case.
 
 A creation leads to the page of the type in its first collection, in the order of the collections. A type without a
 collection leads to the list of types, as does an edited type.
@@ -81,15 +81,17 @@ The plural that the editor suggests follows the language of the space, in `resou
 ## The page of collections
 
 Everyone with [access to the space](spaces.md#who-can-enter-a-space) can create, change, order and delete its
-collections. The dialog asks for a name and at least one type, so a space without a type shows
-[the welcome](#the-welcome-of-an-empty-space) instead. The home page offers the dialog too while a space with types has
+collections. The dialog asks for a name and at least one type. While the space has no type, its collections can still be
+renamed, ordered and deleted, but none can be created. The home page offers the dialog too while a space with types has
 no collection. A creation leads to the page of collections. The first collection of a space starts with a name and every
 type.
 
 ## The welcome of an empty space
 
-While a space has no type, its home page and its pages of collections and of types show the same welcome,
-`resources/js/components/catalogue-start.tsx`: three steps, and a button that opens the editor of the first type.
+While a space has no type, its home page shows a welcome, as do its pages of collections and of types when it has no
+collection either. The welcome is `resources/js/components/catalogue-start.tsx`: three steps, and a button that opens the
+editor of the first type. With a collection but no type, the page of types shows an empty state with the button that
+creates a type.
 
 ## The page of a type in a collection
 

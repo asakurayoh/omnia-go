@@ -100,31 +100,34 @@ function CollectionForm({
                 />
                 <FieldError id="collection-name-error" message={errors.name} />
             </div>
-            <fieldset
-                ref={typeList}
-                aria-describedby={errors.types && 'collection-types-error'}
-                className="flex min-w-0 flex-col gap-2"
-            >
-                <legend className="mb-2 font-medium">{t('What does it contain?')}</legend>
-                <CheckList
-                    items={types}
-                    checked={data.types}
-                    onChange={(ids) => form.setData('types', ids)}
-                    invalid={errors.types !== undefined}
+            {/* Without any type in the space, only the name can change. */}
+            {types.length > 0 && (
+                <fieldset
+                    ref={typeList}
+                    aria-describedby={errors.types && 'collection-types-error'}
+                    className="flex min-w-0 flex-col gap-2"
                 >
-                    {(type) => {
-                        const Icon = typeIcon(type.icon);
+                    <legend className="mb-2 font-medium">{t('What does it contain?')}</legend>
+                    <CheckList
+                        items={types}
+                        checked={data.types}
+                        onChange={(ids) => form.setData('types', ids)}
+                        invalid={errors.types !== undefined}
+                    >
+                        {(type) => {
+                            const Icon = typeIcon(type.icon);
 
-                        return (
-                            <>
-                                <Icon className="size-4 shrink-0 text-muted-foreground" />
-                                <span className="min-w-0 leading-normal wrap-anywhere">{type.plural}</span>
-                            </>
-                        );
-                    }}
-                </CheckList>
-                <FieldError id="collection-types-error" message={errors.types} />
-            </fieldset>
+                            return (
+                                <>
+                                    <Icon className="size-4 shrink-0 text-muted-foreground" />
+                                    <span className="min-w-0 leading-normal wrap-anywhere">{type.plural}</span>
+                                </>
+                            );
+                        }}
+                    </CheckList>
+                    <FieldError id="collection-types-error" message={errors.types} />
+                </fieldset>
+            )}
             <DialogFooter>
                 <DialogClose render={<Button variant="outline" />}>{t('Cancel')}</DialogClose>
                 <SubmitButton processing={processing}>{t(collection ? 'Save' : 'Create the collection')}</SubmitButton>

@@ -25,9 +25,10 @@ export interface TypeLink {
 
 /** What the navigation of a space links to, shared with its pages behind sign-in: see `places/menu.go`. */
 export interface Menu {
+    /** Those that accept a type. */
     collections: { id: number; name: string; types: TypeLink[] }[];
-    /** Whether the space has a type, in a collection or not. */
-    hasTypes: boolean;
+    /** Whether the space has a type or a collection to manage. */
+    canOrganize: boolean;
 }
 
 /** What the first sign-in in a place still asks: `Setup` of `places/setup.go`. */

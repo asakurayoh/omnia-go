@@ -65,6 +65,11 @@ func (t *ItemType) Deleting(ctx context.Context) error {
 	return tenancy.Guard(ctx, t.TenantID)
 }
 
+// HasItemTypes tells whether the current space has a type, in a collection or not.
+func HasItemTypes(ctx context.Context) (bool, error) {
+	return tenancy.Query[ItemType](ctx).Exists(ctx)
+}
+
 // TypeLink is what the pages show of a type that they only name, such as the menu.
 type TypeLink struct {
 	ID     int64  `json:"id"`

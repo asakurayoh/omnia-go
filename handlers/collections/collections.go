@@ -24,11 +24,20 @@ type collectionForm struct {
 	TypeIDs []int64 `json:"types"`
 }
 
-func (f *collectionForm) Rules() validation.Rules {
+func (f *collectionForm) Rules(r *web.Request) (validation.Rules, error) {
+	// Without any type in the space, a collection can still be renamed.
+	needsType := r.PathValue("collection") == ""
+	if !needsType {
+		var err error
+		if needsType, err = models.HasItemTypes(r); err != nil {
+			return validation.Rules{}, err
+		}
+	}
+
 	return validation.For(f,
 		rule.Field(&f.Name, models.LabelRules()...),
-		rule.Field(&f.TypeIDs, rule.Required.Message("Choose at least one type.")),
-	)
+		rule.Field(&f.TypeIDs, rule.When(needsType, rule.Required.Message("Choose at least one type."))),
+	), nil
 }
 
 type listedCollection struct {

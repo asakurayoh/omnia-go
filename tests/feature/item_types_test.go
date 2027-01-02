@@ -193,7 +193,7 @@ func TestOwnersChangeAndDeleteTheirTypes(t *testing.T) {
 
 	owner.From(vinylTypes).PutJSON(address, typeBody("book", shelf)).AssertValid()
 	owner.From(vinylTypes).Delete(address).
-		AssertRedirect(vinylTypes).
+		AssertRedirect("/spaces/vinyl").
 		AssertFlash("toast", "The type was deleted.")
 	client.AssertDatabaseCount("item_types", 0)
 	client.AssertDatabaseCount("collection_item_type", 0)
