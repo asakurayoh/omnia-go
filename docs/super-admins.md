@@ -1,7 +1,8 @@
 # Create a super admin
 
 How to give someone the super admin role, then sign in to the admin, at `/admin`. Only super admins have access to it.
-They also have access to every [space](spaces.md#who-can-enter-a-space).
+They also have access to every [space](spaces.md#who-can-enter-a-space). The pages call this role **Omnia admin**, or
+**Admin Omnia** in French.
 
 ## Before you start
 
