@@ -13,7 +13,7 @@ to reach it with the keyboard while a dialog is open.
 | --- | --- |
 | Monitor, sun and moon buttons | Show the application in the system's color mode, in light mode or in dark mode. The browser remembers the choice |
 | EN and FR | Change the [language](languages.md#the-language-belongs-to-the-place) of the space of the page, or that of the admin on every other page. It is the saved one: everyone reads the place in it, and its next emails are in it. Works without signing in |
-| Admin | Opens [the admin](super-admins.md#sign-in-to-the-admin), on the main domain |
+| Atrium | Opens [the admin](super-admins.md#sign-in-to-the-admin), on the main domain |
 | Mailpit | Opens [Mailpit](installation.md#read-local-emails) in a new tab. Missing at the [address of another device](remote-access.md), which can't reach it |
 | Components | Opens the page that shows every [interface component](ui-components.md). Missing on the subdomains and domains of spaces, where this page doesn't exist |
 
